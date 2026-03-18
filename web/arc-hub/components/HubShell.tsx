@@ -39,13 +39,6 @@ export function HubShell({ children }: { children: ReactNode }) {
 
   if (isPublic) return <>{children}</>;
 
-  if (isLoading || !isAuthenticated) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-arc-black">
-        <div className="w-8 h-8 border-2 border-arc-gold-1 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
 
   return (
     <div className="flex min-h-screen bg-arc-black">

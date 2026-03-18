@@ -44,11 +44,6 @@ export function EagleShell({ children }: { children: React.ReactNode }) {
   };
 
   // Redirect unauthenticated users to login
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated && !isPublicRoute(pathname)) {
-      router.replace('/login');
-    }
-  }, [isLoading, isAuthenticated, pathname, router]);
 
   // Public routes get bare children (login page)
   if (isPublicRoute(pathname)) {
@@ -56,9 +51,6 @@ export function EagleShell({ children }: { children: React.ReactNode }) {
   }
 
   // Still loading auth or not authenticated — show nothing while redirecting
-  if (isLoading || !isAuthenticated) {
-    return null;
-  }
 
   return (
     <CortexRailProvider scope="eagle">

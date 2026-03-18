@@ -38,19 +38,11 @@ export function ExchangeShell({ children }: { children: React.ReactNode }) {
     router.push('/login');
   };
 
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated && !isPublicRoute(pathname)) {
-      router.replace('/login');
-    }
-  }, [isLoading, isAuthenticated, pathname, router]);
 
   if (isPublicRoute(pathname)) {
     return <>{children}</>;
   }
 
-  if (isLoading || !isAuthenticated) {
-    return null;
-  }
 
   return (
     <CortexRailProvider scope="marketplace">

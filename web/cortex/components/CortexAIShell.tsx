@@ -15,26 +15,12 @@ export function CortexAIShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { logout, isAuthenticated, isLoading, actor } = useAuth();
-  const { connected } = useEventStream({ autoConnect: !isPublicRoute(pathname) });
+  const { connected } = useEventStream({ autoConnect: true });
 
   const handleSignOut = async () => {
     await logout();
     router.push('/login');
   };
-
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated && !isPublicRoute(pathname)) {
-      router.replace('/login');
-    }
-  }, [isLoading, isAuthenticated, pathname, router]);
-
-  if (isPublicRoute(pathname)) {
-    return <>{children}</>;
-  }
-
-  if (isLoading || !isAuthenticated) {
-    return null;
-  }
 
   return (
     <div className="flex h-screen flex-col overflow-hidden">

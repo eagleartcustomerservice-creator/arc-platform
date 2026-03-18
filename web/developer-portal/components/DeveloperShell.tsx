@@ -203,11 +203,6 @@ export function DeveloperShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { isAuthenticated, isLoading, actor, logout } = useAuth();
 
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated && !isPublicRoute(pathname)) {
-      router.replace('/login');
-    }
-  }, [isLoading, isAuthenticated, pathname, router]);
 
   const handleSignOut = async () => {
     await logout();
@@ -228,9 +223,6 @@ export function DeveloperShell({ children }: { children: React.ReactNode }) {
   }
 
   // ── Auth loading / redirect guard ────────────────────────────────────
-  if (isLoading || !isAuthenticated) {
-    return null;
-  }
 
   // ── Authenticated mode ───────────────────────────────────────────────
   function isNavActive(href: string): boolean {

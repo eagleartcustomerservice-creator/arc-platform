@@ -78,19 +78,11 @@ export function CortexShell({ children }: { children: React.ReactNode }) {
     router.push('/login');
   };
 
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated && !isPublicRoute(pathname)) {
-      router.replace('/login');
-    }
-  }, [isLoading, isAuthenticated, pathname, router]);
 
   if (isPublicRoute(pathname)) {
     return <>{children}</>;
   }
 
-  if (isLoading || !isAuthenticated) {
-    return null;
-  }
 
   return (
     <div className="flex h-screen overflow-hidden">
