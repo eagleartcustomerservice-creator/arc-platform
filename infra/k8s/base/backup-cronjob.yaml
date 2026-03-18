@@ -1,0 +1,174 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — Database Backup CronJob
+#
+# Runs daily at 3:00 AM UTC to create a full SQLite backup
+# and upload to S3-compatible storage.
+#
+# This supplements Litestream's continuous WAL replication with
+# daily full snapshots for belt-and-suspenders DR.
+#
+# Prerequisites:
+#   - arc-secrets must contain S3 credentials
+#   - arc-api-data PVC must exist
+#   - aws CLI available in the backup image
+# ─────────────────────────────────────────────────────────────────
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: arc-db-backup
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-db-backup
+    app.kubernetes.io/component: backup
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  # Run daily at 3:00 AM UTC
+  schedule: "0 3 * * *"
+  # Keep last 3 successful and 1 failed job
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  # Don't run if previous backup is still running
+  concurrencyPolicy: Forbid
+  # Start missed backup within 1 hour window
+  startingDeadlineSeconds: 3600
+  jobTemplate:
+    spec:
+      # Timeout after 30 minutes
+      activeDeadlineSeconds: 1800
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: arc-db-backup
+            app.kubernetes.io/component: backup
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            runAsGroup: 1001
+            fsGroup: 1001
+          containers:
+            - name: backup
+              image: arc-api:bootstrap
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/bash", "/app/scripts/db-backup-s3.sh"]
+              envFrom:
+                - secretRef:
+                    name: arc-secrets
+              env:
+                - name: DB_PATH
+                  value: /app/data/arc-core.db
+                - name: S3_BACKUP_BUCKET
+                  valueFrom:
+                    configMapKeyRef:
+                      name: arc-config
+                      key: LITESTREAM_S3_BUCKET
+                      optional: true
+                - name: S3_BACKUP_PREFIX
+                  value: backups/arc-core
+                - name: S3_BACKUP_REGION
+                  valueFrom:
+                    configMapKeyRef:
+                      name: arc-config
+                      key: LITESTREAM_S3_REGION
+                      optional: true
+                - name: S3_BACKUP_ENDPOINT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: arc-config
+                      key: LITESTREAM_S3_ENDPOINT
+                      optional: true
+                - name: S3_BACKUP_RETENTION_DAYS
+                  value: "30"
+                - name: BACKUP_COMPRESS
+                  value: "true"
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /app/data
+                  readOnly: true
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: arc-api-data
+
+---
+# ── Weekly DR Test CronJob ─────────────────────────────────────
+# Runs every Sunday at 4:00 AM UTC.
+# Restores the latest backup to a temp location and verifies integrity.
+# Does NOT overwrite the production database.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: arc-dr-test
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-dr-test
+    app.kubernetes.io/component: backup
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  schedule: "0 4 * * 0"
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 1
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 1800
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: arc-dr-test
+            app.kubernetes.io/component: backup
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            runAsGroup: 1001
+          containers:
+            - name: dr-test
+              image: arc-api:bootstrap
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/bash", "/app/scripts/dr-test.sh"]
+              envFrom:
+                - secretRef:
+                    name: arc-secrets
+              env:
+                - name: DB_PATH
+                  value: /tmp/dr-test/arc-core.db
+                - name: S3_BACKUP_BUCKET
+                  valueFrom:
+                    configMapKeyRef:
+                      name: arc-config
+                      key: LITESTREAM_S3_BUCKET
+                      optional: true
+                - name: S3_BACKUP_PREFIX
+                  value: backups/arc-core
+                - name: S3_BACKUP_REGION
+                  valueFrom:
+                    configMapKeyRef:
+                      name: arc-config
+                      key: LITESTREAM_S3_REGION
+                      optional: true
+                - name: S3_BACKUP_ENDPOINT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: arc-config
+                      key: LITESTREAM_S3_ENDPOINT
+                      optional: true
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi

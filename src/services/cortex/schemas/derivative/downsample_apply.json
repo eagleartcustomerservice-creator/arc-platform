@@ -1,0 +1,10 @@
+{
+  "$id": "schemas/derivative/downsample_apply.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["output_id", "max_px"],
+  "properties": {
+    "output_id": { "type": "string", "minLength": 3 },
+    "max_px": { "type": "integer", "minimum": 256, "maximum": 20000 }
+  }
+}

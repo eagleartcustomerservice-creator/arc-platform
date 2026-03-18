@@ -1,0 +1,39 @@
+[
+  {
+    "entry_id": "arc-registry-arc-trust-v1.0-8961234e",
+    "status": "active",
+    "published_at": "2026-01-30T00:00:00Z",
+    "issuer": {
+      "name": "ARC (Art Reproduction Co.)",
+      "type": "project",
+      "website": "https://eaglefinearts.com",
+      "contact_email": "support@eaglefinearts.com",
+      "jurisdiction": "US-FL",
+      "identifier": { "scheme": "other", "value": "arc-core" }
+    },
+    "targets": {
+      "system_name": "arc-core",
+      "system_version": "v1.4.0",
+      "deployment": "mixed",
+      "repo": {
+        "url": "https://github.com/eagleartcustomerservice-creator/arc-core",
+        "tag": "arc-core-v1.4.0"
+      }
+    },
+    "declaration": {
+      "id": "arc-conformance-arc-trust-v1.0-8961234e",
+      "issued_at": "2026-01-30T00:00:00Z",
+      "url": "https://github.com/eagleartcustomerservice-creator/arc-core/blob/main/arc-trust/v1.0/CONFORMANCE/arc.conformance.v1.0.json",
+      "sha256": "REPLACE_WITH_ACTUAL_SHA256"
+    },
+    "conformance": {
+      "level": "partial",
+      "summary": "Implements policy hashing, TTL-aware proofs, deterministic failure codes, and registry-backed reason codes aligned to ARC Trust Specification v1.0.",
+      "exceptions_count": 0
+    },
+    "integrity": {
+      "entry_sha256": "REPLACE_WITH_ACTUAL_SHA256",
+      "signatures": []
+    }
+  }
+]

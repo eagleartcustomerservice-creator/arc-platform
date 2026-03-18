@@ -1,0 +1,330 @@
+openapi: 3.0.3
+info:
+  title: Chroma Master Studio (CMS) API
+  version: 1.0.0
+paths:
+  /v1/cms/sessions:
+    post:
+      summary: Create CMS session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CmsSessionCreate' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CmsSession' }
+    get:
+      summary: List CMS sessions
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string }
+        - in: query
+          name: asset_id
+          schema: { type: string }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - in: query
+          name: cursor
+          schema: { type: string, nullable: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CmsSessionList' }
+
+  /v1/cms/sessions/{id}:
+    get:
+      summary: Get CMS session
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CmsSessionDetail' }
+
+  /v1/cms/sessions/{id}/graphs:
+    post:
+      summary: Create next edit graph version for a session
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CmsGraphCreate' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CmsGraph' }
+    get:
+      summary: List edit graph versions for a session
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/CmsGraph' }
+                required: [items]
+
+  /v1/cms/renders/{id}:
+    get:
+      summary: Get render status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CmsRender' }
+
+  /v1/cms/sessions/{id}/render/preview:
+    post:
+      summary: Enqueue preview render
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CmsPreviewRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  render_id: { type: string }
+                required: [render_id]
+
+  /v1/cms/sessions/{id}/export:
+    post:
+      summary: Enqueue master export render
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CmsExportRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  render_id: { type: string }
+                required: [render_id]
+
+  /v1/cms/sessions/{id}/manifests:
+    get:
+      summary: List master manifests for a session
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/CmsMasterManifest' }
+                required: [items]
+
+  /v1/cms/manifests/{id}:
+    get:
+      summary: Get manifest
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CmsMasterManifest' }
+
+components:
+  schemas:
+    CmsSessionCreate:
+      type: object
+      properties:
+        asset_id: { type: string }
+        input_object_key: { type: string }
+        input_sha256: { type: string }
+        input_mime: { type: string }
+        policy_id: { type: string }
+      required: [asset_id, input_object_key, input_sha256, input_mime, policy_id]
+
+    CmsSession:
+      type: object
+      properties:
+        id: { type: string }
+        asset_id: { type: string }
+        input_object_key: { type: string }
+        input_sha256: { type: string }
+        input_mime: { type: string }
+        status: { type: string }
+        policy_id: { type: string }
+        created_by: { type: string }
+        created_at: { type: string }
+        updated_at: { type: string }
+      required: [id, asset_id, input_object_key, input_sha256, input_mime, status, policy_id, created_by, created_at, updated_at]
+
+    CmsSessionList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/CmsSession' }
+        next_cursor: { type: string, nullable: true }
+      required: [items, next_cursor]
+
+    CmsGraphCreate:
+      type: object
+      properties:
+        graph_json:
+          description: cms.edit_graph.v1 object
+          type: object
+      required: [graph_json]
+
+    CmsGraph:
+      type: object
+      properties:
+        id: { type: string }
+        session_id: { type: string }
+        version: { type: integer }
+        graph_sha256: { type: string }
+        graph_json: { type: object }
+        created_by: { type: string }
+        created_at: { type: string }
+      required: [id, session_id, version, graph_sha256, graph_json, created_by, created_at]
+
+    CmsPreviewRequest:
+      type: object
+      properties:
+        graph_sha256: { type: string }
+        size: { type: integer, enum: [1024, 2048] }
+      required: [graph_sha256, size]
+
+    CmsExportSpec:
+      type: object
+      properties:
+        format: { type: string, enum: [tiff] }
+        bit_depth: { type: integer, enum: [16] }
+        embed_icc_profile_sha256: { type: string }
+        dpi:
+          type: object
+          properties:
+            x: { type: number }
+            y: { type: number }
+          required: [x, y]
+        resample:
+          type: object
+          properties:
+            enabled: { type: boolean }
+          required: [enabled]
+        no_stretch: { type: boolean }
+      required: [format, bit_depth, embed_icc_profile_sha256, dpi, resample, no_stretch]
+
+    CmsExportRequest:
+      type: object
+      properties:
+        graph_sha256: { type: string }
+        export_spec: { $ref: '#/components/schemas/CmsExportSpec' }
+      required: [graph_sha256, export_spec]
+
+    CmsRender:
+      type: object
+      properties:
+        id: { type: string }
+        session_id: { type: string }
+        graph_sha256: { type: string }
+        kind: { type: string, enum: [preview, master] }
+        status: { type: string, enum: [queued, running, succeeded, failed] }
+        out_object_key: { type: string, nullable: true }
+        out_sha256: { type: string, nullable: true }
+        out_bytes: { type: integer, nullable: true }
+        out_width: { type: integer, nullable: true }
+        out_height: { type: integer, nullable: true }
+        out_dpi_x: { type: number, nullable: true }
+        out_dpi_y: { type: number, nullable: true }
+        out_icc_profile_sha256: { type: string, nullable: true }
+        error_code: { type: string, nullable: true }
+        error_message: { type: string, nullable: true }
+        created_at: { type: string }
+        started_at: { type: string, nullable: true }
+        finished_at: { type: string, nullable: true }
+      required: [id, session_id, graph_sha256, kind, status, created_at]
+
+    CmsMasterManifest:
+      type: object
+      properties:
+        id: { type: string }
+        session_id: { type: string }
+        graph_sha256: { type: string }
+        manifest_sha256: { type: string }
+        attestation_id: { type: string, nullable: true }
+        manifest_json: { type: object }
+        created_at: { type: string }
+      required: [id, session_id, graph_sha256, manifest_sha256, manifest_json, created_at]
+
+    CmsSessionDetail:
+      type: object
+      properties:
+        session: { $ref: '#/components/schemas/CmsSession' }
+        graphs:
+          type: array
+          items: { $ref: '#/components/schemas/CmsGraph' }
+        renders:
+          type: array
+          items: { $ref: '#/components/schemas/CmsRender' }
+      required: [session, graphs, renders]

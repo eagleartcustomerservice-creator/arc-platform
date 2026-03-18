@@ -1,0 +1,92 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — ConfigMap (non-sensitive configuration)
+# ─────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: arc-config
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/part-of: arc-platform
+data:
+  # ── Server ───────────────────────────────────────────────────
+  NODE_ENV: "production"
+  HOST: "0.0.0.0"
+  PORT: "3000"
+  LOG_LEVEL: "info"
+
+  # ── Auth ─────────────────────────────────────────────────────
+  JWT_ALGORITHM: "HS256"
+  JWT_ACCESS_EXPIRY: "15m"
+  JWT_REFRESH_EXPIRY: "7d"
+
+  # ── CORS ─────────────────────────────────────────────────────
+  CORS_ORIGIN: "https://marketplace.arc.art,https://portal.arc.art,https://artist.arc.art,https://eagle.arc.art,https://chroma.arc.art"
+
+  # ── Rate Limiting ────────────────────────────────────────────
+  RATE_LIMIT_MAX: "1000"
+  RATE_LIMIT_WINDOW: "60000"
+
+  # ── Storage ──────────────────────────────────────────────────
+  DB_PATH: "/app/data/arc-core.db"
+  MEDIA_STORAGE_PROVIDER: "filesystem"
+  MEDIA_STORAGE_ROOT: "/app/data/media"
+
+  # ── Queue ────────────────────────────────────────────────────
+  QUEUE_PROVIDER: "redis"
+  QUEUE_CONCURRENCY: "5"
+
+  # ── CDC ──────────────────────────────────────────────────────
+  CDC_ENABLED: "true"
+  CDC_EXPORT_DIR: "/app/data/lake"
+
+  # ── SLA Watchdog ─────────────────────────────────────────────
+  SLA_WATCHDOG_ENABLED: "true"
+  SLA_WATCHDOG_INTERVAL_MS: "60000"
+
+  # ── Webhooks ─────────────────────────────────────────────────
+  WEBHOOK_OUTBOX_ENABLED: "true"
+
+  # ── AI ───────────────────────────────────────────────────────
+  AI_MONTHLY_BUDGET: "10.00"
+  ENABLE_REAL_EMBEDDINGS: "false"
+
+  # ── Blockchain ───────────────────────────────────────────────
+  MINT_DAILY_CAP: "50"
+
+  # ── Backup & DR (Litestream) ────────────────────────────────
+  # Litestream is now active — wired via litestream-entrypoint.sh
+  # Override bucket/prefix per environment in overlays
+  LITESTREAM_S3_BUCKET: "arc-backups"
+  LITESTREAM_S3_PREFIX: "db/arc-core"
+  LITESTREAM_S3_REGION: "us-east-1"
+  LITESTREAM_S3_ENDPOINT: ""
+  BACKUP_STALE_WARNING_HOURS: "25"
+  BACKUP_STALE_CRITICAL_HOURS: "50"
+
+  # ── Log Shipping (Fluent Bit → S3) ────────────────────────────
+  # Override per environment in overlays
+  S3_LOG_BUCKET: ""
+  S3_LOG_REGION: "us-east-1"
+  S3_LOG_ENDPOINT: ""
+
+  # ── OpenTelemetry ───────────────────────────────────────────
+  # Disabled by default; enable per environment in overlays
+  OTEL_ENABLED: "false"
+  OTEL_SERVICE_NAME: "arc-api"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4318"
+  OTEL_TRACES_SAMPLER: "parentbased_traceidratio"
+  OTEL_TRACES_SAMPLER_ARG: "0.1"
+
+  # ── Audit Log S3 Export (SOC2 CC6.1/CC7.1/PI1.3) ────────────
+  # Disabled by default; enable per environment in overlays
+  AUDIT_LOG_S3_ENABLED: "false"
+  AUDIT_LOG_S3_BUCKET: ""
+  AUDIT_LOG_S3_REGION: "us-east-1"
+  AUDIT_LOG_S3_ENDPOINT: ""
+  AUDIT_LOG_S3_PREFIX: "audit-logs"
+  AUDIT_LOG_EXPORT_INTERVAL_MS: "300000"
+  AUDIT_LOG_EXPORT_BATCH_SIZE: "500"
+
+  # ── Frontend ─────────────────────────────────────────────────
+  FRONTEND_URL: "https://marketplace.arc.art"

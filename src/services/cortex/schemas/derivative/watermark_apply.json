@@ -1,0 +1,10 @@
+{
+  "$id": "schemas/derivative/watermark_apply.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["output_id", "watermark_profile_id"],
+  "properties": {
+    "output_id": { "type": "string", "minLength": 3 },
+    "watermark_profile_id": { "type": "string", "minLength": 3 }
+  }
+}

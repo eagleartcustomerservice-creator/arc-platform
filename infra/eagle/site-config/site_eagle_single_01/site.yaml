@@ -1,0 +1,37 @@
+site_id: site_eagle_single_01
+site_name: "Eagle Main Production"
+timezone: "America/New_York"
+
+lanes:
+  - lane: AQ
+    classes: [AQ44, AQ64]
+    media_prefix: "AQ_MEDIA_"
+    preset_prefixes: ["AQ44_PRESET_BUNDLE_", "AQ64_PRESET_BUNDLE_"]
+  - lane: SOL
+    classes: [SOL64]
+    media_prefix: "SOL_MEDIA_"
+    preset_prefixes: ["SOL64_PRESET_BUNDLE_"]
+    hard_isolation: true
+
+paths:
+  root: "/eagle"
+  cache: "/eagle/cache"
+  hot: "/eagle/hot"
+  dispatch: "/eagle/dispatch"
+  logs: "/eagle/control-plane/logs"
+
+security:
+  manifest_signature_required: true
+  manifest_verify_key_path: "/eagle/control-plane/keys/manifest_verify_pubkey.pem"
+  refuse_unsigned_jobs: true
+  refuse_cross_lane: true
+
+media_policy:
+  mode: "automatic_only"
+  allow_operator_override: false
+  unknown_media_policy: "hard_block"
+
+network:
+  device_vlan: "VLAN-30"
+  rip_vlan: "VLAN-20"
+  admin_vlan: "VLAN-10"

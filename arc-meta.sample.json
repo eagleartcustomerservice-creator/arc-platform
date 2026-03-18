@@ -1,0 +1,153 @@
+{
+  "asset": {
+    "asset_id": "arc:photo:2026:eagle:abstract-001",
+    "asset_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "asset_kind": "photograph"
+  },
+  "source": {
+    "source_type": "camera_capture",
+    "source_ref": "Canon_EOS_R5_IMG_4521.CR3",
+    "source_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "captured_at": "2026-01-15T14:32:00Z",
+    "operator": {
+      "operator_id": "operator:studio-001",
+      "operator_role": "photographer",
+      "org_id": "org:eagle-art-collective"
+    },
+    "chain_of_custody": [
+      {
+        "event_type": "created",
+        "event_at": "2026-01-15T14:32:00Z",
+        "actor_id": "artist:eagle",
+        "notes": "Original capture in studio"
+      },
+      {
+        "event_type": "processed",
+        "event_at": "2026-01-15T15:45:00Z",
+        "actor_id": "operator:studio-001",
+        "notes": "RAW development in Darktable"
+      }
+    ]
+  },
+  "transform": {
+    "engine": "darktable",
+    "engine_version": "4.6.1",
+    "transform_id": "raw_to_jpeg_srgb_standard",
+    "run_id": "dt-20260115-154500-001",
+    "inputs_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "parameters": {
+      "color_space": "sRGB",
+      "export_quality": "95",
+      "denoise": "profiled",
+      "sharpening": "moderate"
+    },
+    "c14n": {
+      "c14n_id": "exif-preserved-srgb-jpeg",
+      "method": "JPEG with EXIF/IPTC preservation, sRGB color profile embedded",
+      "notes": "Standard archival export maintaining all metadata"
+    }
+  },
+  "payload": {
+    "facts": {
+      "title": "Abstract Light Study #1",
+      "creator": {
+        "creator_id": "artist:eagle",
+        "display_name": "Eagle"
+      },
+      "medium": "Digital Photography",
+      "dimensions": {
+        "width": 6000,
+        "height": 4000,
+        "unit": "in"
+      },
+      "creation_date": "2026-01-15",
+      "location": "Studio, San Francisco",
+      "keywords": [
+        "abstract",
+        "light",
+        "minimalist",
+        "contemporary"
+      ]
+    },
+    "inferences": {
+      "style": {
+        "labels": [
+          "abstract",
+          "minimalist",
+          "geometric"
+        ],
+        "confidence": 0.92
+      },
+      "content_flags": {
+        "adult": false,
+        "violence": false,
+        "hate": false,
+        "self_harm": false
+      },
+      "quality": {
+        "sharpness_score": 0.95,
+        "noise_score": 0.12,
+        "color_fidelity_score": 0.88
+      }
+    },
+    "rights": {
+      "copyright_owner": {
+        "owner_id": "artist:eagle",
+        "owner_name": "Eagle Art Collective"
+      },
+      "license_state": "cleared",
+      "license_terms_ref": "https://example.com/licenses/eagle-standard-v1",
+      "allowed_uses": [
+        "commercial",
+        "editorial",
+        "print",
+        "digital"
+      ],
+      "territory": "worldwide"
+    },
+    "commercial": {
+      "edition_type": "limited",
+      "edition_size": 50,
+      "sku": "EAC-2026-ALS-001",
+      "base_price": 500.0,
+      "currency": "USD",
+      "demand_multiplier": 1.0,
+      "scarcity_multiplier": 1.0,
+      "time_multiplier": 1.0
+    },
+    "payload_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "schema_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "integrity": {
+    "digest_alg": "sha256",
+    "content_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "signing": {
+      "signed": true,
+      "signature": "MEUCIQDxyz...[truncated for brevity]",
+      "sig_alg": "ECDSA-SHA256",
+      "key_id": "artist:eagle:signing-key-2026-01",
+      "signed_at": "2026-01-15T16:00:00Z"
+    },
+    "registry_link": {
+      "registry_id": "arc-registry-alpha",
+      "registry_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "entry_id": "entry-2026-01-15-001"
+    }
+  },
+  "audit": {
+    "review": {
+      "review_state": "approved",
+      "reviewer_id": "curator:studio-lead",
+      "review_notes": "Approved for limited edition release",
+      "reviewed_at": "2026-01-16T10:00:00Z"
+    },
+    "policy": {
+      "policy_version": "v1.2.0",
+      "policy_flags": [
+        "content-safe",
+        "rights-cleared",
+        "quality-verified"
+      ]
+    }
+  }
+}

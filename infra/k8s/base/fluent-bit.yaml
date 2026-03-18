@@ -1,0 +1,274 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — Fluent Bit Log Aggregation
+#
+# DaemonSet collects container logs from all ARC pods and ships
+# them to S3-compatible storage for SOC2 CC7.1/CC7.2 compliance:
+#   - 90+ day retention (configurable via S3 lifecycle)
+#   - Structured JSON (Pino NDJSON passthrough)
+#   - Kubernetes metadata enrichment (pod, namespace, labels)
+#   - Tamper evidence via immutable S3 bucket policy
+#
+# To switch from S3 to Loki/CloudWatch/ELK, replace the [OUTPUT]
+# section and update the secret references.
+# ─────────────────────────────────────────────────────────────────
+
+# ── ServiceAccount ──────────────────────────────────────────────
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fluent-bit
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: fluent-bit
+    app.kubernetes.io/component: observability
+    app.kubernetes.io/part-of: arc-platform
+
+---
+# ── ClusterRole (read pod logs + metadata) ──────────────────────
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: fluent-bit-read
+  labels:
+    app.kubernetes.io/name: fluent-bit
+    app.kubernetes.io/part-of: arc-platform
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+
+---
+# ── ClusterRoleBinding ──────────────────────────────────────────
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: fluent-bit-read
+  labels:
+    app.kubernetes.io/name: fluent-bit
+    app.kubernetes.io/part-of: arc-platform
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: fluent-bit-read
+subjects:
+  - kind: ServiceAccount
+    name: fluent-bit
+    namespace: arc-platform
+
+---
+# ── ConfigMap (Fluent Bit pipeline) ─────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluent-bit-config
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: fluent-bit
+    app.kubernetes.io/component: observability
+    app.kubernetes.io/part-of: arc-platform
+data:
+  fluent-bit.conf: |
+    [SERVICE]
+        Flush         5
+        Daemon        off
+        Log_Level     info
+        Parsers_File  parsers.conf
+        HTTP_Server   On
+        HTTP_Listen   0.0.0.0
+        HTTP_Port     2020
+
+    [INPUT]
+        Name              tail
+        Tag               kube.*
+        Path              /var/log/containers/arc-*.log
+        Parser            cri
+        DB                /var/log/flb_kube.db
+        Mem_Buf_Limit     10MB
+        Skip_Long_Lines   On
+        Refresh_Interval  10
+
+    [FILTER]
+        Name                kubernetes
+        Match               kube.*
+        Kube_URL            https://kubernetes.default.svc:443
+        Kube_CA_File        /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        Kube_Token_File     /var/run/secrets/kubernetes.io/serviceaccount/token
+        Kube_Tag_Prefix     kube.var.log.containers.
+        Merge_Log           On
+        Merge_Log_Key       log_parsed
+        Keep_Log            Off
+        K8S-Logging.Parser  On
+        K8S-Logging.Exclude Off
+        Labels              On
+        Annotations         Off
+
+    [FILTER]
+        Name    modify
+        Match   kube.*
+        Add     cluster arc-platform
+        Add     log_shipper fluent-bit
+
+    [OUTPUT]
+        Name                         s3
+        Match                        kube.*
+        bucket                       ${S3_LOG_BUCKET}
+        region                       ${S3_LOG_REGION}
+        endpoint                     ${S3_LOG_ENDPOINT}
+        total_file_size              50M
+        upload_timeout               10m
+        s3_key_format                /logs/%Y/%m/%d/$TAG/%H-%M-%S-$UUID.json
+        s3_key_format_tag_delimiters .
+        use_put_object               On
+        compression                  gzip
+        content_type                 application/gzip
+        store_dir                    /tmp/fluent-bit-s3
+        retry_limit                  5
+
+  parsers.conf: |
+    [PARSER]
+        Name        cri
+        Format      regex
+        Regex       ^(?<time>[^ ]+) (?<stream>stdout|stderr) (?<logtag>[^ ]*) (?<log>.*)$
+        Time_Key    time
+        Time_Format %Y-%m-%dT%H:%M:%S.%L%z
+
+    [PARSER]
+        Name        json
+        Format      json
+        Time_Key    time
+        Time_Format %Y-%m-%dT%H:%M:%S.%L%z
+
+---
+# ── DaemonSet ───────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fluent-bit
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: fluent-bit
+    app.kubernetes.io/component: observability
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fluent-bit
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: fluent-bit
+        app.kubernetes.io/component: observability
+        app.kubernetes.io/part-of: arc-platform
+    spec:
+      serviceAccountName: fluent-bit
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          effect: NoSchedule
+      containers:
+        - name: fluent-bit
+          image: fluent/fluent-bit:3.1
+          ports:
+            - containerPort: 2020
+              name: http-metrics
+              protocol: TCP
+          env:
+            - name: S3_LOG_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: arc-config
+                  key: S3_LOG_BUCKET
+                  optional: true
+            - name: S3_LOG_REGION
+              valueFrom:
+                configMapKeyRef:
+                  name: arc-config
+                  key: S3_LOG_REGION
+                  optional: true
+            - name: S3_LOG_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: arc-config
+                  key: S3_LOG_ENDPOINT
+                  optional: true
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: arc-secrets
+                  key: AWS_ACCESS_KEY_ID
+                  optional: true
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: arc-secrets
+                  key: AWS_SECRET_ACCESS_KEY
+                  optional: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http-metrics
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http-metrics
+            periodSeconds: 30
+          volumeMounts:
+            - name: varlog
+              mountPath: /var/log
+              readOnly: true
+            - name: config
+              mountPath: /fluent-bit/etc/
+            - name: buffer
+              mountPath: /tmp/fluent-bit-s3
+      volumes:
+        - name: varlog
+          hostPath:
+            path: /var/log
+        - name: config
+          configMap:
+            name: fluent-bit-config
+        - name: buffer
+          emptyDir:
+            sizeLimit: 500Mi
+
+---
+# ── NetworkPolicy: allow Fluent Bit → S3 egress only ───────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-fluent-bit-egress
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: fluent-bit
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: fluent-bit
+  policyTypes:
+    - Egress
+  egress:
+    # DNS resolution
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # K8s API (for metadata enrichment)
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 443

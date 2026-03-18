@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ARC Platform — Health Dashboard</title>
+  <style>
+    :root {
+      --black: #0a0a0b;
+      --bg-1: #131316;
+      --bg-2: #1a1a1f;
+      --bg-3: #222228;
+      --border-1: #2a2a32;
+      --border-2: #35353f;
+      --text-1: #f0f0f2;
+      --text-2: #a0a0ad;
+      --text-3: #6b6b78;
+      --gold: #d4a843;
+      --gold-dim: rgba(212,168,67,.08);
+      --gold-border: rgba(212,168,67,.2);
+      --cyan: #22d3ee;
+      --green: #34d399;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--black);
+      color: var(--text-1);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      height: 48px;
+      border-bottom: 1px solid var(--border-1);
+      background: rgba(19,19,22,.8);
+      backdrop-filter: blur(16px);
+      padding: 0 24px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--gold);
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--gold-border);
+      background: var(--gold-dim);
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 8px;
+    }
+    .spacer { flex: 1; }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      display: inline-block;
+    }
+    .status-dot.ok { background: var(--green); }
+    .status-dot.degraded { background: var(--amber); }
+    .status-dot.unhealthy { background: var(--red); }
+    .status-label { font-size: 12px; color: var(--text-3); }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 24px;
+    }
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-3);
+      margin-bottom: 28px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .card {
+      background: var(--bg-1);
+      border: 1px solid var(--border-1);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .card-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+      margin-bottom: 8px;
+    }
+    .card-value {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-3);
+      margin-top: 4px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-ok { background: rgba(52,211,153,.1); border: 1px solid rgba(52,211,153,.25); color: var(--green); }
+    .badge-warn { background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.25); color: var(--amber); }
+    .badge-fail { background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.25); color: var(--red); }
+    .checks-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    .checks-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-3);
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--border-1);
+    }
+    .checks-table td {
+      padding: 12px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border-1);
+    }
+    .checks-table tr:last-child td { border-bottom: none; }
+    .check-name { font-weight: 500; color: var(--text-1); text-transform: capitalize; }
+    .check-detail { color: var(--text-2); font-size: 12px; }
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-bottom: 12px;
+    }
+    .cb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-1);
+      font-size: 13px;
+    }
+    .cb-row:last-child { border-bottom: none; }
+    .cb-name { font-weight: 500; }
+    .cb-state { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .cb-closed { color: var(--green); }
+    .cb-half { color: var(--amber); }
+    .cb-open { color: var(--red); }
+    .portals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .portal-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-1);
+      border: 1px solid var(--border-1);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      text-decoration: none;
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 500;
+      transition: border-color .15s, background .15s, color .15s;
+    }
+    .portal-link:hover {
+      border-color: var(--border-2);
+      background: var(--bg-2);
+      color: var(--text-1);
+    }
+    .portal-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--text-3);
+      flex-shrink: 0;
+    }
+    .portal-link:hover .portal-dot { background: var(--cyan); }
+    .loading { color: var(--text-3); font-size: 13px; }
+    .refresh-btn {
+      background: none;
+      border: 1px solid var(--border-2);
+      color: var(--text-2);
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: border-color .15s, color .15s;
+    }
+    .refresh-btn:hover { border-color: var(--text-3); color: var(--text-1); }
+    .header-row { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+    .auto-label { font-size: 11px; color: var(--text-3); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="brand">ARC</span>
+    <span class="brand-pill">Platform</span>
+    <div class="spacer"></div>
+    <span class="status-dot ok" id="status-dot"></span>
+    <span class="status-label" id="status-text">Checking...</span>
+  </div>
+
+  <div class="container">
+    <div class="header-row">
+      <div style="flex:1">
+        <h1>Health Dashboard</h1>
+        <p class="subtitle">ARC Platform system health and service status</p>
+      </div>
+      <span class="auto-label" id="auto-label">Auto-refresh 10s</span>
+      <button class="refresh-btn" onclick="fetchHealth()">Refresh</button>
+    </div>
+
+    <!-- KPI cards -->
+    <div class="grid" id="kpi-grid">
+      <div class="card">
+        <div class="card-label">Status</div>
+        <div class="card-value" id="kpi-status">—</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Version</div>
+        <div class="card-value" id="kpi-version">—</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Uptime</div>
+        <div class="card-value" id="kpi-uptime">—</div>
+        <div class="card-sub" id="kpi-uptime-sub"></div>
+      </div>
+      <div class="card">
+        <div class="card-label">DB Latency</div>
+        <div class="card-value" id="kpi-db">—</div>
+        <div class="card-sub">ms</div>
+      </div>
+    </div>
+
+    <!-- System checks -->
+    <div class="section-title">System Checks</div>
+    <div class="card" style="margin-bottom:28px; padding:0; overflow:hidden;">
+      <table class="checks-table">
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Status</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody id="checks-body">
+          <tr><td colspan="3" class="loading">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Circuit breakers (conditionally shown) -->
+    <div id="cb-section" style="display:none">
+      <div class="section-title">Circuit Breakers</div>
+      <div class="card" style="margin-bottom:28px; padding:0; overflow:hidden;" id="cb-container"></div>
+    </div>
+
+    <!-- Portal links -->
+    <div class="section-title">Portals</div>
+    <div class="portals-grid">
+      <a class="portal-link" href="http://localhost:3100"><span class="portal-dot"></span>Marketplace <span style="color:var(--text-3); font-size:11px">:3100</span></a>
+      <a class="portal-link" href="http://localhost:3200"><span class="portal-dot"></span>Artist <span style="color:var(--text-3); font-size:11px">:3200</span></a>
+      <a class="portal-link" href="http://localhost:3300"><span class="portal-dot"></span>ARC Portal <span style="color:var(--text-3); font-size:11px">:3300</span></a>
+      <a class="portal-link" href="http://localhost:3400"><span class="portal-dot"></span>Public <span style="color:var(--text-3); font-size:11px">:3400</span></a>
+      <a class="portal-link" href="http://localhost:3500"><span class="portal-dot"></span>Chroma Studio <span style="color:var(--text-3); font-size:11px">:3500</span></a>
+      <a class="portal-link" href="http://localhost:3600"><span class="portal-dot"></span>Admin <span style="color:var(--text-3); font-size:11px">:3600</span></a>
+      <a class="portal-link" href="http://localhost:3700"><span class="portal-dot"></span>Eagle <span style="color:var(--text-3); font-size:11px">:3700</span></a>
+      <a class="portal-link" href="http://localhost:3800"><span class="portal-dot"></span>Eagle Customer <span style="color:var(--text-3); font-size:11px">:3800</span></a>
+      <a class="portal-link" href="http://localhost:3900"><span class="portal-dot"></span>Chroma Public <span style="color:var(--text-3); font-size:11px">:3900</span></a>
+      <a class="portal-link" href="http://localhost:3950"><span class="portal-dot"></span>Cortex Control <span style="color:var(--text-3); font-size:11px">:3950</span></a>
+      <a class="portal-link" href="http://localhost:3960"><span class="portal-dot"></span>Cortex AI <span style="color:var(--text-3); font-size:11px">:3960</span></a>
+      <a class="portal-link" href="http://localhost:4000"><span class="portal-dot"></span>Eagle Public <span style="color:var(--text-3); font-size:11px">:4000</span></a>
+      <a class="portal-link" href="http://localhost:4100"><span class="portal-dot"></span>Developer <span style="color:var(--text-3); font-size:11px">:4100</span></a>
+      <a class="portal-link" href="http://localhost:4200"><span class="portal-dot"></span>Licensing <span style="color:var(--text-3); font-size:11px">:4200</span></a>
+    </div>
+  </div>
+
+  <script>
+    function formatUptime(seconds) {
+      if (seconds < 60) return seconds + 's';
+      if (seconds < 3600) return Math.floor(seconds / 60) + 'm';
+      if (seconds < 86400) {
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        return h + 'h ' + m + 'm';
+      }
+      const d = Math.floor(seconds / 86400);
+      const h = Math.floor((seconds % 86400) / 3600);
+      return d + 'd ' + h + 'h';
+    }
+
+    function badgeFor(ok) {
+      return ok
+        ? '<span class="badge badge-ok">Healthy</span>'
+        : '<span class="badge badge-fail">Down</span>';
+    }
+
+    async function fetchHealth() {
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+
+        // Top status dot
+        const dot = document.getElementById('status-dot');
+        const txt = document.getElementById('status-text');
+        dot.className = 'status-dot ' + (data.status === 'healthy' ? 'ok' : data.status === 'degraded' ? 'degraded' : 'unhealthy');
+        txt.textContent = data.status.charAt(0).toUpperCase() + data.status.slice(1);
+
+        // KPI cards
+        const statusEl = document.getElementById('kpi-status');
+        statusEl.textContent = data.status.charAt(0).toUpperCase() + data.status.slice(1);
+        statusEl.style.color = data.status === 'healthy' ? 'var(--green)' : data.status === 'degraded' ? 'var(--amber)' : 'var(--red)';
+
+        document.getElementById('kpi-version').textContent = 'v' + data.version;
+        document.getElementById('kpi-uptime').textContent = formatUptime(data.uptime_seconds);
+        document.getElementById('kpi-uptime-sub').textContent = data.uptime_seconds.toLocaleString() + ' seconds';
+        document.getElementById('kpi-db').textContent = data.checks.database.latency_ms;
+
+        // Checks table
+        const tbody = document.getElementById('checks-body');
+        let rows = '';
+        for (const [name, check] of Object.entries(data.checks)) {
+          const c = check;
+          let detail = '';
+          if (name === 'database') detail = c.latency_ms + 'ms latency';
+          else if (c.provider) detail = c.provider;
+          rows += '<tr>'
+            + '<td class="check-name">' + name + '</td>'
+            + '<td>' + badgeFor(c.ok) + '</td>'
+            + '<td class="check-detail">' + detail + '</td>'
+            + '</tr>';
+        }
+        tbody.innerHTML = rows;
+
+        // Circuit breakers
+        const cbSection = document.getElementById('cb-section');
+        const cbContainer = document.getElementById('cb-container');
+        if (data.circuit_breakers && data.circuit_breakers.length > 0) {
+          cbSection.style.display = '';
+          let cbHtml = '';
+          for (const cb of data.circuit_breakers) {
+            const stateClass = cb.state === 'CLOSED' ? 'cb-closed' : cb.state === 'HALF_OPEN' ? 'cb-half' : 'cb-open';
+            cbHtml += '<div class="cb-row">'
+              + '<span class="cb-name">' + cb.name + '</span>'
+              + '<span class="cb-state ' + stateClass + '">' + cb.state + '</span>'
+              + '</div>';
+          }
+          cbContainer.innerHTML = cbHtml;
+        } else {
+          cbSection.style.display = 'none';
+        }
+      } catch (err) {
+        document.getElementById('status-dot').className = 'status-dot unhealthy';
+        document.getElementById('status-text').textContent = 'Unreachable';
+        document.getElementById('kpi-status').textContent = 'Offline';
+        document.getElementById('kpi-status').style.color = 'var(--red)';
+      }
+    }
+
+    fetchHealth();
+    setInterval(fetchHealth, 10000);
+  </script>
+</body>
+</html>

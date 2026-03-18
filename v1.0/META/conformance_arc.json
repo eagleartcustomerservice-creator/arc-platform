@@ -1,0 +1,8 @@
+{
+  "specification": "ARC Trust Specification v1.0",
+  "hash": "8961234e830e86265325d5b97a48358e9969df1e0c864fd5f2f4578dac6468a3",
+  "conformance": "first-party",
+  "issuer": "ARC Trust Authority",
+  "date": "2026-01-30",
+  "reference": "/arc-trust/v1.0/SPEC/ARC_TRUST_SPEC_v1.0.md"
+}

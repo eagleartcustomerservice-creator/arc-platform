@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "lane": "AQ",
+      "allowed_printer_classes": ["AQ44", "AQ64"],
+      "allowed_media_skus": [
+        "AQ_MEDIA_EPSON_ENHANCED_MATTE",
+        "AQ_MEDIA_EPSON_COLD_PRESS",
+        "AQ_MEDIA_EPSON_HOT_PRESS"
+      ]
+    },
+    {
+      "lane": "SOL",
+      "allowed_printer_classes": ["SOL64"],
+      "allowed_media_skus": []
+    }
+  ],
+  "policy": {
+    "cross_lane_attempt": "hard_block"
+  }
+}

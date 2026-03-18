@@ -1,0 +1,412 @@
+# ================================================================================
+# ARC Admin Portal - Prometheus Alert Rules
+#
+# Monitors admin API endpoints and admin portal performance
+# Integrated with Alertmanager → Slack notifications
+# ================================================================================
+
+groups:
+  # ──────────────────────────────────────────────────────────────────────────
+  # Admin API - Critical Alerts (PagerDuty + Slack)
+  # ──────────────────────────────────────────────────────────────────────────
+  - name: admin_api_critical
+    interval: 30s
+    rules:
+      # High error rate on admin endpoints
+      - alert: AdminAPIHighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{path=~"/ops/.*", status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total{path=~"/ops/.*"}[5m]))
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          component: admin_api
+          team: platform
+        annotations:
+          summary: "Admin API error rate above 1%"
+          description: |
+            Admin API endpoints are experiencing a {{ $value | humanizePercentage }} error rate.
+            This may indicate a systemic issue affecting administrative operations.
+
+            Current value: {{ $value | humanizePercentage }}
+            Threshold: 1%
+
+            Affected paths: {{ $labels.path }}
+          runbook_url: "https://docs.arc.io/runbooks/admin-api-errors"
+          dashboard_url: "https://grafana.arc.io/d/admin-portal/overview"
+
+      # Admin API completely unavailable
+      - alert: AdminAPIDown
+        expr: |
+          sum(up{job="arc-api", path=~"/ops/.*"}) == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: admin_api
+          team: platform
+        annotations:
+          summary: "Admin API is completely down"
+          description: |
+            No admin API endpoints are responding to health checks.
+            All administrative operations are blocked.
+
+            This requires immediate attention.
+          runbook_url: "https://docs.arc.io/runbooks/admin-api-down"
+
+      # Slow admin API responses (P95 > 1s)
+      - alert: AdminAPISlowResponses
+        expr: |
+          histogram_quantile(0.95,
+            rate(http_request_duration_seconds_bucket{path=~"/ops/.*"}[5m])
+          ) > 1.0
+        for: 10m
+        labels:
+          severity: critical
+          component: admin_api
+          team: platform
+        annotations:
+          summary: "Admin API P95 latency above 1 second"
+          description: |
+            95% of admin API requests are taking longer than 1 second to respond.
+            This indicates performance degradation affecting admin user experience.
+
+            Current P95: {{ $value | humanizeDuration }}
+            Threshold: 1s
+
+            Endpoint: {{ $labels.path }}
+          runbook_url: "https://docs.arc.io/runbooks/admin-api-latency"
+
+      # Admin portal web service down
+      - alert: AdminPortalDown
+        expr: |
+          up{job="arc-admin"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: admin_portal
+          team: platform
+        annotations:
+          summary: "Admin portal is down"
+          description: |
+            The admin portal web application is not responding.
+            Administrators cannot access the admin interface.
+
+            This requires immediate attention.
+          runbook_url: "https://docs.arc.io/runbooks/admin-portal-down"
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # Admin API - Warning Alerts (Slack only)
+  # ──────────────────────────────────────────────────────────────────────────
+  - name: admin_api_warnings
+    interval: 1m
+    rules:
+      # Elevated admin API latency (P95 > 500ms)
+      - alert: AdminAPIElevatedLatency
+        expr: |
+          histogram_quantile(0.95,
+            rate(http_request_duration_seconds_bucket{path=~"/ops/.*"}[5m])
+          ) > 0.5
+        for: 15m
+        labels:
+          severity: warning
+          component: admin_api
+          team: platform
+        annotations:
+          summary: "Admin API P95 latency above 500ms"
+          description: |
+            Admin API response times are elevated but not critical.
+            Monitor for continued degradation.
+
+            Current P95: {{ $value | humanizeDuration }}
+            Threshold: 500ms
+
+            Endpoint: {{ $labels.path }}
+          runbook_url: "https://docs.arc.io/runbooks/admin-api-latency"
+
+      # High admin activity (potential abuse or bot activity)
+      - alert: AdminHighActivity
+        expr: |
+          rate(http_requests_total{path=~"/ops/.*"}[5m]) > 100
+        for: 30m
+        labels:
+          severity: warning
+          component: admin_api
+          team: platform
+        annotations:
+          summary: "Unusually high admin activity"
+          description: |
+            Admin API is receiving more than 100 requests per second.
+            This is significantly above normal patterns.
+
+            Current rate: {{ $value | humanize }} req/s
+            Normal range: 1-20 req/s
+
+            Investigate for potential abuse or automation gone wrong.
+          runbook_url: "https://docs.arc.io/runbooks/admin-high-activity"
+
+      # Elevated error rate (not critical yet)
+      - alert: AdminAPIElevatedErrors
+        expr: |
+          (
+            sum(rate(http_requests_total{path=~"/ops/.*", status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total{path=~"/ops/.*"}[5m]))
+          ) > 0.005
+        for: 10m
+        labels:
+          severity: warning
+          component: admin_api
+          team: platform
+        annotations:
+          summary: "Admin API error rate above 0.5%"
+          description: |
+            Admin API error rate is elevated but not critical.
+
+            Current rate: {{ $value | humanizePercentage }}
+            Warning threshold: 0.5%
+            Critical threshold: 1%
+
+            Monitor for continued increase.
+
+      # Memory usage high
+      - alert: AdminAPIHighMemory
+        expr: |
+          (
+            container_memory_usage_bytes{pod=~"arc-api.*"}
+            /
+            container_spec_memory_limit_bytes{pod=~"arc-api.*"}
+          ) > 0.85
+        for: 10m
+        labels:
+          severity: warning
+          component: admin_api
+          team: platform
+        annotations:
+          summary: "Admin API memory usage above 85%"
+          description: |
+            Admin API pod is using {{ $value | humanizePercentage }} of allocated memory.
+            May lead to OOMKilled if not addressed.
+
+            Pod: {{ $labels.pod }}
+            Namespace: {{ $labels.namespace }}
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # Admin API - Endpoint-Specific Alerts
+  # ──────────────────────────────────────────────────────────────────────────
+  - name: admin_api_endpoints
+    interval: 1m
+    rules:
+      # User management endpoint errors
+      - alert: AdminUserManagementErrors
+        expr: |
+          rate(http_requests_total{path=~"/ops/users.*", status=~"5.."}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          component: admin_api
+          endpoint: user_management
+          team: platform
+        annotations:
+          summary: "User management endpoint experiencing errors"
+          description: |
+            The /ops/users endpoints are returning errors at an elevated rate.
+
+            Error rate: {{ $value | humanize }} errors/s
+            Path: {{ $labels.path }}
+
+      # Analytics endpoint slow
+      - alert: AdminAnalyticsSlow
+        expr: |
+          histogram_quantile(0.95,
+            rate(http_request_duration_seconds_bucket{path=~"/ops/analytics/.*"}[5m])
+          ) > 2.0
+        for: 10m
+        labels:
+          severity: warning
+          component: admin_api
+          endpoint: analytics
+          team: platform
+        annotations:
+          summary: "Analytics endpoints running slow"
+          description: |
+            Analytics queries are taking longer than expected.
+            May indicate database performance issues or missing indexes.
+
+            Current P95: {{ $value | humanizeDuration }}
+            Expected: <1s
+
+            Consider adding indexes or implementing caching.
+
+      # Transaction detail queries slow
+      - alert: AdminTransactionDetailSlow
+        expr: |
+          histogram_quantile(0.95,
+            rate(http_request_duration_seconds_bucket{path="/ops/transactions/:id"}[5m])
+          ) > 1.0
+        for: 10m
+        labels:
+          severity: warning
+          component: admin_api
+          endpoint: transaction_detail
+          team: platform
+        annotations:
+          summary: "Transaction detail queries slow"
+          description: |
+            Individual transaction lookups with audit trails are slow.
+
+            Current P95: {{ $value | humanizeDuration }}
+            Expected: <500ms
+
+            Check domain_event table indexes.
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # Admin Portal - Frontend Alerts
+  # ──────────────────────────────────────────────────────────────────────────
+  - name: admin_portal_frontend
+    interval: 1m
+    rules:
+      # Portal static assets not loading
+      - alert: AdminPortalAssetsUnavailable
+        expr: |
+          rate(http_requests_total{job="arc-admin", status=~"404|503", path=~"/static/.*"}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          component: admin_portal
+          team: platform
+        annotations:
+          summary: "Admin portal static assets failing to load"
+          description: |
+            JavaScript or CSS assets are returning 404/503 errors.
+            This may cause broken UI or missing functionality.
+
+            Error rate: {{ $value | humanize }} errors/s
+
+      # Portal CPU usage high
+      - alert: AdminPortalHighCPU
+        expr: |
+          (
+            rate(container_cpu_usage_seconds_total{pod=~"arc-admin.*"}[5m])
+            /
+            container_spec_cpu_quota{pod=~"arc-admin.*"}
+          ) > 0.8
+        for: 10m
+        labels:
+          severity: warning
+          component: admin_portal
+          team: platform
+        annotations:
+          summary: "Admin portal CPU usage above 80%"
+          description: |
+            Admin portal pod CPU usage is high.
+
+            Current usage: {{ $value | humanizePercentage }}
+
+            Pod: {{ $labels.pod }}
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # Business Logic Alerts
+  # ──────────────────────────────────────────────────────────────────────────
+  - name: admin_business_logic
+    interval: 2m
+    rules:
+      # Unusual user suspension rate
+      - alert: AdminHighSuspensionRate
+        expr: |
+          rate(admin_user_suspensions_total[10m]) > 10
+        for: 10m
+        labels:
+          severity: warning
+          component: admin_api
+          category: business_logic
+          team: platform
+        annotations:
+          summary: "High rate of user suspensions"
+          description: |
+            More than 10 users per minute are being suspended.
+            This is unusual and may indicate:
+            - Automated abuse detection system triggered
+            - Admin taking mass action
+            - Potential automation error
+
+            Current rate: {{ $value | humanize }} suspensions/min
+
+            Verify this is intentional.
+
+      # Unusual workflow execution rate
+      - alert: AdminWorkflowStorm
+        expr: |
+          rate(admin_workflow_executions_total[5m]) > 100
+        for: 10m
+        labels:
+          severity: warning
+          component: workflow_engine
+          category: business_logic
+          team: platform
+        annotations:
+          summary: "Extremely high workflow execution rate"
+          description: |
+            Workflows are executing at an abnormally high rate.
+            This may indicate:
+            - Workflow misconfiguration
+            - Infinite loop
+            - Event storm
+
+            Current rate: {{ $value | humanize }} executions/min
+
+            Review recent workflow changes.
+
+# ================================================================================
+# Alert Routing Configuration
+# (Applied in Alertmanager config)
+# ================================================================================
+#
+# Critical alerts → PagerDuty + #arc-alerts-critical Slack
+# Warning alerts → #arc-alerts Slack only
+#
+# Routes:
+# - severity=critical → PagerDuty + Slack
+# - severity=warning  → Slack only
+# - team=platform     → Route to platform team
+#
+# Example Alertmanager config:
+#
+# route:
+#   receiver: 'slack-default'
+#   group_by: ['alertname', 'component']
+#   group_wait: 10s
+#   group_interval: 5m
+#   repeat_interval: 4h
+#
+#   routes:
+#     # Critical admin alerts → PagerDuty + Slack
+#     - match:
+#         severity: critical
+#         component: admin_api
+#       receiver: 'pagerduty-and-slack-critical'
+#       continue: false
+#
+#     # Warning admin alerts → Slack only
+#     - match:
+#         severity: warning
+#         component: admin_api
+#       receiver: 'slack-warnings'
+#       continue: false
+#
+# receivers:
+#   - name: 'pagerduty-and-slack-critical'
+#     pagerduty_configs:
+#       - service_key: '<pagerduty-key>'
+#     slack_configs:
+#       - channel: '#arc-alerts-critical'
+#         title: '🚨 {{ .GroupLabels.alertname }}'
+#
+#   - name: 'slack-warnings'
+#     slack_configs:
+#       - channel: '#arc-alerts'
+#         title: '⚠️ {{ .GroupLabels.alertname }}'
+#
+# ================================================================================

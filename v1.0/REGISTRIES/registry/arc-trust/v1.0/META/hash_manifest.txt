@@ -1,0 +1,5 @@
+# ARC Trust v1.0 Hash Manifest
+
+## Spec
+
+## Registries

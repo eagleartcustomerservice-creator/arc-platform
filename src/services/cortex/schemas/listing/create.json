@@ -1,0 +1,13 @@
+{
+  "$id": "schemas/listing/create.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["asset_id", "edition_profile_id", "listing_hash"],
+  "properties": {
+    "asset_id": { "type": "string", "minLength": 3 },
+    "edition_profile_id": { "type": "string", "minLength": 3 },
+    "listing_hash": { "type": "string", "minLength": 16 },
+    "title": { "type": "string" },
+    "price_cents": { "type": "integer", "minimum": 0 }
+  }
+}

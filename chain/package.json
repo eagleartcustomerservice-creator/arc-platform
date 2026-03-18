@@ -1,0 +1,37 @@
+{
+  "name": "@arc/chain-tooling",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.10.0 <23.0.0"
+  },
+  "scripts": {
+    "compile": "hardhat --config hardhat.config.js compile",
+    "test": "hardhat --config hardhat.config.js test",
+    "coverage": "hardhat --config hardhat.config.js coverage",
+    "deploy:amoy": "hardhat --config hardhat.config.js run scripts/deploy.ts --network amoy",
+    "deploy:polygon": "hardhat --config hardhat.config.js run scripts/deploy.ts --network polygon"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "^4.0.4",
+    "@nomicfoundation/hardhat-ethers-chai-matchers": "^3.0.2",
+    "@nomicfoundation/hardhat-mocha": "^3.0.9",
+    "@nomicfoundation/hardhat-network-helpers": "^3.0.3",
+    "@openzeppelin/contracts": "^5.0.1",
+    "chai": "^5.2.0",
+    "dotenv": "^17.2.3",
+    "ethers": "^6.16.0",
+    "hardhat": "^3.1.8",
+    "mocha": "11.3.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.6.3"
+  },
+  "overrides": {
+    "axios": "1.13.5",
+    "cookie": "1.1.1",
+    "elliptic": "6.6.1",
+    "qs": "6.14.2",
+    "tmp": "0.2.5",
+    "undici": "6.23.0"
+  }
+}

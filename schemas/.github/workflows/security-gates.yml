@@ -1,0 +1,383 @@
+name: Security Gates
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+# Fail fast: If any job fails, the entire workflow fails
+# This enforces "fail-closed" security posture
+
+jobs:
+  # ==========================================================================
+  # GATE 1: Schema Integrity Verification (CRITICAL)
+  # ==========================================================================
+  schema-integrity:
+    name: "GATE 1: Schema Hash Verification"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Verify canonical schema hash (INVARIANT 4)
+        run: |
+          echo "🔒 Verifying constitutional hash..."
+          expected="6d15e232c0033186621a9ea619483e87e983cc26fa9608e10f29f674e68d009e"
+          actual=$(sha256sum arc-meta-v1.c14n.json | awk '{print $1}')
+
+          if [ "$expected" != "$actual" ]; then
+            echo "❌ CRITICAL: Schema hash mismatch!"
+            echo "Expected: sha256:$expected"
+            echo "Actual:   sha256:$actual"
+            echo ""
+            echo "This is a CRITICAL security invariant violation."
+            echo "The canonical schema hash MUST NOT change."
+            echo "See SCHEMA-GOVERNANCE.md for amendment process."
+            exit 1
+          fi
+
+          echo "✅ Schema hash verified: sha256:$expected"
+
+      - name: Verify schema regenerates identically
+        run: |
+          echo "🔒 Verifying schema canonicalization is deterministic..."
+
+          # Install dependencies
+          pip install --quiet jsonschema
+
+          # Regenerate canonical form
+          python3 << 'EOF'
+          import json
+
+          with open('arc-meta-v1.json', 'r') as f:
+              schema = json.load(f)
+
+          canonical = json.dumps(schema, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+
+          with open('arc-meta-v1.c14n.regenerated.json', 'w') as f:
+              f.write(canonical)
+          EOF
+
+          # Compare
+          if ! diff -q arc-meta-v1.c14n.json arc-meta-v1.c14n.regenerated.json; then
+            echo "❌ CRITICAL: Schema canonicalization is non-deterministic!"
+            echo "This violates INVARIANT 3 (Deterministic Canonicalization)."
+            exit 1
+          fi
+
+          echo "✅ Schema canonicalization is deterministic"
+
+  # ==========================================================================
+  # GATE 2: Schema Validation (CRITICAL)
+  # ==========================================================================
+  schema-validation:
+    name: "GATE 2: Schema Validation Tests"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
+        run: |
+          pip install --quiet jsonschema pytest
+
+      - name: Validate example asset (INVARIANT 2)
+        run: |
+          echo "🔍 Validating example asset against schema..."
+          python3 arc-portal/validator.py arc-lake/example-asset.json
+
+          if [ $? -ne 0 ]; then
+            echo "❌ Example asset validation failed!"
+            echo "This violates INVARIANT 2 (Mandatory Validation)."
+            exit 1
+          fi
+
+          echo "✅ Example asset validates successfully"
+
+      - name: Validate schema is well-formed JSON Schema
+        run: |
+          echo "🔍 Checking schema is valid JSON Schema..."
+          python3 << 'EOF'
+          import json
+          import jsonschema
+
+          with open('arc-meta-v1.json', 'r') as f:
+              schema = json.load(f)
+
+          # This will raise an exception if schema is malformed
+          jsonschema.Draft7Validator.check_schema(schema)
+          print("✅ Schema is well-formed JSON Schema Draft 7")
+          EOF
+
+  # ==========================================================================
+  # GATE 3: Secret Scanning (CRITICAL)
+  # ==========================================================================
+  secret-scanning:
+    name: "GATE 3: Secret Detection"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for gitleaks
+
+      - name: Run gitleaks (INVARIANT 5)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }} # optional
+
+      - name: Fail if secrets found
+        if: failure()
+        run: |
+          echo "❌ CRITICAL: Secrets detected in repository!"
+          echo "This violates INVARIANT 5 (No Secrets in Repository)."
+          echo "See SECURITY-MODEL.md for remediation."
+          exit 1
+
+  # ==========================================================================
+  # GATE 4: Dependency Security Audit
+  # ==========================================================================
+  dependency-audit:
+    name: "GATE 4: Dependency Security Audit"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Check for known vulnerabilities in Python deps
+        run: |
+          echo "🔍 Checking Python dependencies for known vulnerabilities..."
+          pip install --quiet pip-audit
+
+          # Create requirements.txt from imports if it doesn't exist
+          if [ ! -f requirements.txt ]; then
+            echo "jsonschema>=4.0.0" > requirements.txt
+          fi
+
+          # Run audit (fail on HIGH or CRITICAL)
+          pip-audit --requirement requirements.txt --vulnerability-service osv
+
+          echo "✅ No critical vulnerabilities in dependencies"
+
+  # ==========================================================================
+  # GATE 5: Code Quality & Linting
+  # ==========================================================================
+  code-quality:
+    name: "GATE 5: Code Quality"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Install linting tools
+        run: |
+          pip install --quiet flake8 black
+
+      - name: Check Python code formatting
+        run: |
+          echo "🔍 Checking Python code formatting..."
+          black --check --diff arc-portal/ arc-lake/ || true
+          echo "ℹ️  Formatting check complete (non-blocking)"
+
+      - name: Lint Python code
+        run: |
+          echo "🔍 Linting Python code..."
+          # Ignore some flake8 warnings that are overly strict
+          flake8 arc-portal/ arc-lake/ --max-line-length=100 --ignore=E203,W503 || true
+          echo "ℹ️  Linting complete (non-blocking)"
+
+  # ==========================================================================
+  # GATE 6: Immutability Tests
+  # ==========================================================================
+  immutability-tests:
+    name: "GATE 6: Immutability Verification"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
+        run: |
+          pip install --quiet jsonschema
+
+      - name: Test deterministic digest computation (INVARIANT 3)
+        run: |
+          echo "🔍 Testing digest determinism..."
+          python3 << 'EOF'
+          import sys
+          sys.path.insert(0, 'arc-lake')
+
+          from ingest import ARCLakeIngestion
+          import json
+
+          # Load example asset
+          with open('arc-lake/example-asset.json', 'r') as f:
+              obj = json.load(f)
+
+          # Compute digest multiple times
+          lake = ARCLakeIngestion()
+          digest1 = lake.compute_content_digest(obj)
+          digest2 = lake.compute_content_digest(obj)
+          digest3 = lake.compute_content_digest(obj)
+
+          if digest1 != digest2 or digest2 != digest3:
+              print("❌ CRITICAL: Digest computation is non-deterministic!")
+              print(f"Digest 1: {digest1}")
+              print(f"Digest 2: {digest2}")
+              print(f"Digest 3: {digest3}")
+              sys.exit(1)
+
+          print(f"✅ Digest computation is deterministic: {digest1}")
+          EOF
+
+      - name: Test write-once semantics (INVARIANT 1)
+        run: |
+          echo "🔍 Testing write-once ingestion..."
+          python3 << 'EOF'
+          import sys
+          import os
+          sys.path.insert(0, 'arc-lake')
+
+          from ingest import ARCLakeIngestion
+          import json
+          import tempfile
+
+          # Create temp lake
+          with tempfile.TemporaryDirectory() as tmpdir:
+              lake = ARCLakeIngestion(lake_root=tmpdir)
+
+              # Load example
+              with open('arc-lake/example-asset.json', 'r') as f:
+                  obj = json.load(f)
+
+              # Ingest once
+              result1 = lake.ingest(obj)
+              if result1['status'] != 'ingested':
+                  print(f"❌ First ingestion failed: {result1}")
+                  sys.exit(1)
+
+              # Attempt to ingest same object again
+              result2 = lake.ingest(obj)
+              if result2['status'] != 'duplicate':
+                  print(f"❌ Duplicate detection failed: {result2}")
+                  sys.exit(1)
+
+              print("✅ Write-once semantics verified (deduplication works)")
+          EOF
+
+  # ==========================================================================
+  # GATE 7: Unit Tests
+  # ==========================================================================
+  unit-tests:
+    name: "GATE 7: Unit Tests"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
+        run: |
+          pip install --quiet jsonschema pytest pytest-cov
+
+      - name: Run unit tests
+        run: |
+          echo "🔍 Running unit tests..."
+
+          # Create minimal test suite if tests/ doesn't exist
+          if [ ! -d tests ]; then
+            mkdir -p tests
+            cat > tests/test_validator.py << 'TESTEOF'
+          import sys
+          import os
+          sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'arc-portal'))
+
+          from validator import ARCValidator
+          import json
+
+          def test_validator_loads():
+              """Test that validator initializes correctly"""
+              validator = ARCValidator()
+              assert validator is not None
+              assert validator.CANONICAL_HASH is not None
+
+          def test_validator_accepts_valid_object():
+              """Test that validator accepts valid example asset"""
+              validator = ARCValidator()
+              with open('arc-lake/example-asset.json', 'r') as f:
+                  obj = json.load(f)
+              is_valid, errors = validator.validate(obj)
+              assert is_valid == True
+          TESTEOF
+          fi
+
+          # Run tests
+          pytest tests/ -v --cov=. --cov-report=term-missing --cov-fail-under=10
+
+          echo "✅ Unit tests passed"
+
+  # ==========================================================================
+  # SUMMARY: All Gates Status
+  # ==========================================================================
+  all-gates-summary:
+    name: "✅ All Security Gates"
+    runs-on: ubuntu-latest
+    needs:
+      - schema-integrity
+      - schema-validation
+      - secret-scanning
+      - dependency-audit
+      - code-quality
+      - immutability-tests
+      - unit-tests
+    steps:
+      - name: Summary
+        run: |
+          echo "=================================================="
+          echo "✅ ALL SECURITY GATES PASSED"
+          echo "=================================================="
+          echo ""
+          echo "INVARIANTS VERIFIED:"
+          echo "  ✅ INVARIANT 1: Write-Once Immutability"
+          echo "  ✅ INVARIANT 2: Mandatory Validation"
+          echo "  ✅ INVARIANT 3: Deterministic Canonicalization"
+          echo "  ✅ INVARIANT 4: Schema Hash Immutability"
+          echo "  ✅ INVARIANT 5: No Secrets in Repository"
+          echo ""
+          echo "SECURITY CHECKS PASSED:"
+          echo "  ✅ Schema integrity verified"
+          echo "  ✅ Validation tests passed"
+          echo "  ✅ No secrets detected"
+          echo "  ✅ Dependencies audited"
+          echo "  ✅ Code quality acceptable"
+          echo "  ✅ Immutability tests passed"
+          echo "  ✅ Unit tests passed"
+          echo ""
+          echo "✅ This commit is SAFE to merge"
+          echo "=================================================="

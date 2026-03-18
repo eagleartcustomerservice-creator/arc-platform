@@ -1,0 +1,17 @@
+slo:
+  webhook_to_queue_p95_seconds: 60
+  queue_to_rip_start_p95_minutes: 15
+  rip_start_to_spool_p95_minutes: 30
+  spool_to_print_start_p95_minutes: 10
+  print_to_qc_record_p95_minutes: 30
+
+capacity_triggers:
+  add_rip_worker_if:
+    avg_rip_queue_wait_minutes_over_60min: 20
+    sustained_worker_cpu_pct_over_30min: 70
+    sustained_worker_io_wait_pct_over_30min: 15
+
+alerting:
+  quarantine_printer_if:
+    critical_errors_in_30min: 2
+    repeated_warning_rate_pct: 5

@@ -1,0 +1,105 @@
+workflow_id: "wf.chroma_intake_certify_publish"
+version: "1.0"
+description: "Chroma Intake -> Hash -> Meta Validate -> Asset Create -> Certification -> Derivatives -> Listing Publish"
+steps:
+
+  - id: "ingest_create"
+    tool_id: "arccore.asset.ingest.create"
+    payload:
+      external_reference_id: "{{tuple.object.object_id}}"
+    save_as: "ingest"
+
+  - id: "attach_file"
+    tool_id: "arccore.asset.ingest.attach_file"
+    payload:
+      ingest_id: "{{ingest.ingest_id}}"
+      object_key: "{{tuple.object.object_id}}"
+      file_name: "upload.tif"
+      mime_type: "image/tiff"
+    save_as: "file"
+
+  - id: "hashes"
+    tool_id: "arccore.asset.ingest.compute_hashes"
+    payload:
+      ingest_id: "{{ingest.ingest_id}}"
+      file_id: "{{file.file_id}}"
+    save_as: "hash"
+
+  - id: "meta_extract"
+    tool_id: "arccore.asset.metadata.extract.v1"
+    payload:
+      ingest_id: "{{ingest.ingest_id}}"
+      file_id: "{{file.file_id}}"
+    save_as: "meta_raw"
+
+  - id: "meta_validate"
+    tool_id: "arccore.asset.metadata.validate.v1"
+    payload:
+      ingest_id: "{{ingest.ingest_id}}"
+      arc_meta: "{{tuple.context.arc_meta}}"
+      arc_meta_hash: "{{tuple.context.arc_meta_hash}}"
+    save_as: "meta_norm"
+
+  - id: "asset_create"
+    tool_id: "arccore.asset.record.create"
+    payload:
+      ingest_id: "{{ingest.ingest_id}}"
+      sha256: "{{hash.sha256}}"
+      arc_meta_norm_id: "{{meta_norm.arc_meta_norm_id}}"
+    save_as: "asset"
+
+  - id: "cert_issue"
+    tool_id: "arccore.asset.certification.issue"
+    payload:
+      asset_id: "{{asset.asset_id}}"
+      version_id: "{{asset.version_id}}"
+      capture_session_id: "{{tuple.context.capture_session_id}}"
+    save_as: "cert"
+
+  - id: "deriv_job_create"
+    tool_id: "arccore.derivative.job.create"
+    payload:
+      asset_id: "{{asset.asset_id}}"
+      version_id: "{{asset.version_id}}"
+      preset_pack_id: "{{tuple.context.preset_pack_id}}"
+    save_as: "djob"
+
+  - id: "deriv_job_run"
+    tool_id: "arccore.derivative.job.run"
+    payload:
+      job_id: "{{djob.job_id}}"
+    save_as: "djob_run"
+
+  - id: "bundle_hash"
+    tool_id: "arccore.derivative.bundle.hash"
+    payload:
+      bundle_id: "{{djob_run.bundle_id}}"
+      manifest_hash: "{{djob_run.manifest_hash}}"
+    save_as: "bundle"
+
+  - id: "listing_create"
+    tool_id: "arccore.listing.create"
+    payload:
+      asset_id: "{{asset.asset_id}}"
+      edition_profile_id: "{{tuple.context.edition_profile_id}}"
+      listing_hash: "{{tuple.context.listing_hash}}"
+    save_as: "listing"
+
+  - id: "listing_publish"
+    tool_id: "arccore.listing.publish"
+    payload:
+      listing_id: "{{listing.listing_id}}"
+      publish_hash: "{{tuple.context.publish_hash}}"
+      approval_ticket_id: "{{tuple.context.approval_ticket_id}}"
+    save_as: "published"
+
+  # Delivery packaging — present for external partner flows.
+  # DeliveryGuard will inject watermark/downsample steps before this
+  # step and rewrite the payload to package the controlled output.
+  - id: "delivery_package"
+    tool_id: "arccore.license.delivery.package"
+    payload:
+      license_grant_id: "{{tuple.context.license_grant_id}}"
+      bundle_id: "{{djob_run.bundle_id}}"
+      delivery_profile_id: "{{tuple.context.delivery_profile_id}}"
+    save_as: "delivery"

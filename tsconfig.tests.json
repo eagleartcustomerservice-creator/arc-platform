@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "outDir": "./dist-tests",
+    "rootDir": "./tests",
+    "strict": true,
+    "noImplicitAny": false,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["tests/**/*.ts"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "dist-app",
+    "arc-trust/**",
+    "**/*.BACKUP.*",
+    "**/*.swp",
+    "**/.DS_Store"
+  ]
+}

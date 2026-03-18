@@ -1,0 +1,10 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — Kubernetes Namespace
+# ─────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: arc-platform
+  labels:
+    app.kubernetes.io/part-of: arc-platform
+    app.kubernetes.io/managed-by: kubectl

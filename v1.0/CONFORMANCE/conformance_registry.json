@@ -1,0 +1,147 @@
+{
+  "schema_version": "arc-trust-conformance-registry-1.0",
+  "registry_id": "arc-trust-public-conformance-registry-v1.0",
+  "canonicalization": {
+    "id": "ARC-C14N-v1",
+    "tool": "jq",
+    "args": [
+      "-S",
+      "del(.integrity.document_sha256) | del(.integrity.signatures)"
+    ],
+    "notes": "Canonical bytes = UTF-8 JSON text emitted by jq with sorted keys (-S) after deleting integrity fields."
+  },
+  "published_at": "2026-01-30T00:00:00Z",
+  "spec_ref": {
+    "id": "ARC-TRUST-SPEC-v1.0",
+    "sha256": "8961234e830e86265325d5b97a48358e9969df1e0c864fd5f2f4578dac6468a3"
+  },
+  "provenance": {
+    "generated_by": {
+      "tool": "arc-core",
+      "component": "arc-trust",
+      "workflow": "conformance_registry",
+      "system_version": "v1.4.0"
+    },
+    "environment": {
+      "node": "v24.13.0",
+      "cwd": "/Users/marshallnorriscott/Desktop/EFA-ARC/arc-core"
+    }
+  },
+  "schema_version": "arc-trust-conformance-registry-1.0",
+  "registry_id": "arc-trust-public-conformance-registry-v1.0",
+  "canonicalization": {
+    "id": "ARC-C14N-v1",
+    "tool": "jq",
+    "args": [
+      "-S",
+      "del(.integrity.document_sha256) | del(.integrity.signatures)"
+    ],
+    "notes": "Canonical bytes = UTF-8 JSON text emitted by jq with sorted keys (-S) after deleting integrity fields."
+  },
+  "published_at": "2026-01-30T00:00:00Z",
+  "spec_ref": {
+    "id": "ARC-TRUST-SPEC-v1.0",
+    "sha256": "8961234e830e86265325d5b97a48358e9969df1e0c864fd5f2f4578dac6468a3"
+  },
+  "entries": [
+    {
+      "entry_id": "arc-registry-arc-trust-v1.0-8961234e",
+      "issuer": {
+        "name": "ARC (Art Reproduction Co.)",
+        "type": "project",
+        "website": "https://eaglefinearts.com",
+        "contact_email": "support@eaglefinearts.com",
+        "jurisdiction": "US-FL",
+        "identifier": {
+          "scheme": "other",
+          "value": "arc-core"
+        }
+      },
+      "targets": {
+        "system_name": "arc-core",
+        "system_version": "v1.4.0",
+        "deployment": "mixed",
+        "repo": {
+          "url": "https://github.com/eagleartcustomerservice-creator/arc-core",
+          "tag": "arc-core-v1.4.0"
+        }
+      },
+      "declaration": {
+        "id": "arc-conformance-arc-trust-v1.0-8961234e",
+        "issued_at": "2026-01-30T00:00:00Z",
+        "evidence": [
+          { "type": "commands", "path": "EVIDENCE/commands.sh", "sha256": "CMD_SHA_PLACEHOLDER" },
+          { "type": "log", "path": "EVIDENCE/meta-verify-run.log", "sha256": "LOG_SHA_PLACEHOLDER" }
+        ]
+      },
+      "conformance": {
+        "level": "partial",
+        "summary": "Implements policy hashing, TTL-aware proofs, deterministic failure codes, and registry-backed reason codes aligned to ARC Trust Specification v1.0.",
+        "exceptions_count": 0
+      }
+    }
+  ],
+  "entries": [
+    {
+      "entry_id": "arc-registry-arc-trust-v1.0-8961234e",
+      "status": "active",
+      "published_at": "2026-01-30T00:00:00Z",
+      "issuer": {
+        "name": "ARC (Art Reproduction Co.)",
+        "type": "project",
+        "website": "https://eaglefinearts.com",
+        "contact_email": "support@eaglefinearts.com",
+        "jurisdiction": "US-FL",
+        "identifier": {
+          "scheme": "other",
+          "value": "arc-core"
+        }
+      },
+      "targets": {
+        "system_name": "arc-core",
+        "system_version": "v1.4.0",
+        "deployment": "mixed",
+        "repo": {
+          "url": "https://github.com/eagleartcustomerservice-creator/arc-core",
+          "tag": "arc-core-v1.4.0"
+        }
+      },
+      "declaration": {
+        "id": "arc-conformance-arc-trust-v1.0-8961234e",
+        "issued_at": "2026-01-30T00:00:00Z",
+        "url": "https://github.com/eagleartcustomerservice-creator/arc-core/blob/main/arc-trust/v1.0/CONFORMANCE/arc.conformance.v1.0.json",
+        "sha256": "c73a77d2bf4aa5e061b0dae1f7e5512c791f398c8934b5fdbcaf9f1bc347993b"
+      },
+      "conformance": {
+        "level": "partial",
+        "summary": "Implements policy hashing, TTL-aware proofs, deterministic failure codes, and registry-backed reason codes aligned to ARC Trust Specification v1.0.",
+        "exceptions_count": 0
+      },
+      "integrity": {
+        "entry_sha256": "24d522af5b2bb3e65e45bb24b6798a3d3f757bfd7e193907c0643abfd6f4f718",
+        "signatures": []
+      },
+      "canonicalization_ref": "ARC-C14N-v1"
+    }
+  ],
+  "integrity": {
+    "entry_sha256": "56e284f6d6f919ee7fd864438805cd5643be6b1c5795456b184fd707a5e07165",
+    "signatures": [
+      {
+        "sig_id": "sig-20260130-185352",
+        "alg": "ed25519-openssh",
+        "scope": "integrity.entry_sha256@document",
+        "signer": {
+          "key_id": "arc-ed25519-main-2026",
+          "public_key": "c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUU1VTh3VVNZVzRudXk5NWV0dzZ5NUlUcWE3RnJ3M3gxL0xnTzBiYnY3T1UgYXJjLWVkMjU1MTktbWFpbi0yMDI2Cg==",
+          "key_format": "openssh-public-key-base64",
+          "key_url": null
+        },
+        "signature": "LS0tLS1CRUdJTiBTU0ggU0lHTkFUVVJFLS0tLS0KVTFOSVUwbEhBQUFBQVFBQUFETUFBQUFMYzNOb0xXVmtNalUxTVRrQUFBQWdUbFR6QlJKaGJpZTdMM2w2M0RyTGtoT3BycwpXdkRmSFg4dUE3UnR1L3M1UUFBQUFKWVhKakxYUnlkWE4wQUFBQUFBQUFBQVp6YUdFMU1USUFBQUJUQUFBQUMzTnphQzFsClpESTFOVEU1QUFBQVFNVFhJdEZWLzdCS0ZUMUVQelNCRWhtaUxsb0RoaEd6MWliQlFOZktQbzhudmFlL3kzbVZaMEpKUGsKSzVHTVV0ZzlhdXk3a0F4RHVGMTErbWVNVWV1dzg9Ci0tLS0tRU5EIFNTSCBTSUdOQVRVUkUtLS0tLQo=",
+        "signature_format": "openssh-ssh-keygen-Y-sign-base64",
+        "signed_at": "2026-01-30T18:53:52Z"
+      }
+    ],
+    "document_sha256": "3e0b8a8b362651366d6be404181d0937ba814829b29a216c6e9c508e98d586b4"
+  }
+}

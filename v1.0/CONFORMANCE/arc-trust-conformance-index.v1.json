@@ -1,0 +1,39 @@
+{
+  "registry": "ARC Trust Public Conformance Registry",
+  "registry_version": "1.0",
+  "specification": {
+    "name": "ARC Trust Specification",
+    "version": "v1.0",
+    "sha256": "8961234e830e86265325d5b97a48358e9969df1e0c864fd5f2f4578dac6468a3"
+  },
+  "last_updated": "2026-01-30",
+  "entries": [
+    {
+      "declarant": {
+        "name": "Art Reproduction Co. (ARC) Trust Authority",
+        "legal_entity_id": "ARC-LEI-2026-0001",
+        "website": "https://arctrust.org"
+      },
+      "conformance": {
+        "schema_version": "1.0.0",
+        "declaration_url": "https://arctrust.org/arc-conformance-declaration.v1.json",
+        "sha256": "8961234e830e86265325d5b97a48358e9969df1e0c864fd5f2f4578dac6468a3",
+        "effective_date": "2026-01-30"
+      },
+      "scope": {
+        "systems": ["ARC Core Platform"],
+        "trust_domains": [
+          "policy_governance",
+          "proof_validation",
+          "state_transitions",
+          "audit_ledger",
+          "temporal_enforcement"
+        ]
+      },
+      "status": {
+        "active": true,
+        "revoked": false
+      }
+    }
+  ]
+}

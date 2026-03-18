@@ -1,0 +1,392 @@
+// conversationAgent.ts
+// Cognitive conversation agent for Cortex.
+// Assembles context from knowledge graph, semantic memory, and short-term memory,
+// constructs a prompt, and generates responses via the LLM client.
+// Falls back to structured context summaries when the LLM is unavailable.
+
+import type { Database } from 'better-sqlite3';
+import type { RoutedIntent } from '../brain/intentRouter.js';
+import type { AgentResult } from './index.js';
+import type { CortexMemoryEngine } from '../core/MemoryEngine.js';
+import type { KnowledgeEngine } from '../knowledge/knowledgeEngine.js';
+import type { LLMClient } from '../adapters/llm/LLMClient.js';
+import type { CmsAutomationBridge } from '../intelligence/CmsAutomationBridge.js';
+import type { LicensingAdvisor } from '../intelligence/LicensingAdvisor.js';
+import type { RevenueAnalytics } from '../intelligence/RevenueAnalytics.js';
+
+interface AgentLogger {
+  info: (obj: Record<string, unknown>, msg: string) => void;
+  warn: (obj: Record<string, unknown>, msg: string) => void;
+}
+
+export interface IntelligenceModules {
+  cmsAutomation?: CmsAutomationBridge | null;
+  licensingAdvisor?: LicensingAdvisor | null;
+  revenueAnalytics?: RevenueAnalytics | null;
+}
+
+export class ConversationAgent {
+  private readonly db: Database;
+  private readonly logger: AgentLogger;
+  private readonly memoryEngine: CortexMemoryEngine | null;
+  private readonly knowledgeEngine: KnowledgeEngine | null;
+  private readonly llm: LLMClient | null;
+  private readonly cmsAutomation: CmsAutomationBridge | null;
+  private readonly licensingAdvisor: LicensingAdvisor | null;
+  private readonly revenueAnalytics: RevenueAnalytics | null;
+
+  constructor(
+    db: Database,
+    logger: AgentLogger,
+    memoryEngine?: CortexMemoryEngine | null,
+    knowledgeEngine?: KnowledgeEngine | null,
+    llm?: LLMClient | null,
+    intelligence?: IntelligenceModules,
+  ) {
+    this.db = db;
+    this.logger = logger;
+    this.memoryEngine = memoryEngine ?? null;
+    this.knowledgeEngine = knowledgeEngine ?? null;
+    this.llm = llm ?? null;
+    this.cmsAutomation = intelligence?.cmsAutomation ?? null;
+    this.licensingAdvisor = intelligence?.licensingAdvisor ?? null;
+    this.revenueAnalytics = intelligence?.revenueAnalytics ?? null;
+  }
+
+  async handle(intent: RoutedIntent): Promise<AgentResult> {
+    const actions: string[] = [];
+
+    try {
+      const entityId = intent.entities.master_id ?? intent.entities.person_id ?? intent.entities.entity_id;
+      const inputText = intent.parameters?.text as string ?? intent.parameters?.message as string ?? '';
+      const conversationHistory = intent.parameters?.conversation_history as Array<{ role: string; content: string }> | undefined;
+      const contextFragments: string[] = [];
+
+      // ── Phase 1: Context Assembly ──
+
+      // 1. Knowledge graph context
+      if (entityId && this.knowledgeEngine) {
+        try {
+          const knowledge = this.knowledgeEngine.retrieve({
+            entity_id: entityId,
+            sources: ['graph', 'memory', 'events'],
+            memory_limit: 10,
+          });
+          actions.push('queried_knowledge');
+
+          if (knowledge.meta.total_facts > 0) {
+            contextFragments.push(`[Knowledge Graph] ${knowledge.meta.total_facts} facts about entity ${entityId}.`);
+
+            if (knowledge.graph.degree) {
+              const d = knowledge.graph.degree;
+              contextFragments.push(`Relations: ${d.in_degree} incoming, ${d.out_degree} outgoing.`);
+            }
+
+            if (knowledge.memory?.long_term.length) {
+              for (const mem of knowledge.memory.long_term.slice(0, 5)) {
+                contextFragments.push(`[Long-term] ${mem.summary}`);
+              }
+            }
+
+            if (knowledge.events?.asset_history.length) {
+              contextFragments.push(`${knowledge.events.asset_history.length} asset history events on record.`);
+            }
+          }
+        } catch {
+          // Knowledge retrieval failure is non-critical
+        }
+      }
+
+      // 2. Semantic memory search — find related memories by meaning
+      if (this.memoryEngine?.semantic && inputText.length > 3) {
+        try {
+          const semanticResults = await this.memoryEngine.semanticRecall(inputText, 5);
+          if (semanticResults.length > 0) {
+            actions.push('semantic_search');
+            for (const mem of semanticResults.slice(0, 3)) {
+              contextFragments.push(`[Memory] ${mem.summary} (relevance: ${(mem.similarity * 100).toFixed(0)}%)`);
+            }
+          }
+        } catch {
+          // Semantic search failure is non-critical
+        }
+      }
+
+      // 3. Short-term conversation memory
+      if (this.memoryEngine) {
+        try {
+          const contextKey = entityId ? `entity:${entityId}` : 'conversation:general';
+          const ctx = this.memoryEngine.getContext(contextKey);
+          if (ctx.short_term.length > 0) {
+            // Include recent conversation turns for continuity
+            const recentTurns = ctx.short_term
+              .filter((m) => m.memory_type === 'conversation_turn')
+              .slice(0, 3);
+            for (const turn of recentTurns) {
+              try {
+                const payload = JSON.parse(turn.payload_json);
+                if (payload.response_summary) {
+                  contextFragments.push(`[Recent] ${payload.response_summary}`);
+                }
+              } catch { /* */ }
+            }
+            actions.push('queried_short_term_memory');
+          }
+          if (ctx.patterns.length > 0) {
+            const topPattern = ctx.patterns.sort((a, b) => b.confidence - a.confidence)[0];
+            contextFragments.push(`[Pattern] ${topPattern.description} (confidence: ${topPattern.confidence})`);
+            actions.push('found_active_pattern');
+          }
+        } catch {
+          // Memory query failure is non-critical
+        }
+      }
+
+      // 4. Store explicit "remember" requests with embedding
+      if (/\bremember\b/i.test(inputText) && this.memoryEngine) {
+        const memoryText = inputText.replace(/\bremember\s*(that\s*)?/i, '').trim();
+        if (memoryText.length > 3) {
+          try {
+            const result = await this.memoryEngine.memorizeWithEmbedding(
+              'user_memory',
+              memoryText,
+              { source: 'user_request', entity_id: entityId ?? null },
+              { entity_id: entityId, importance: 0.8 },
+            );
+            actions.push('stored_memory');
+            if (result.vector) actions.push('embedded_memory');
+            contextFragments.push(`[Stored] "${memoryText}"`);
+          } catch {
+            // Memory store failure is non-critical
+          }
+        }
+      }
+
+      // 5. DB lookup for entity queries
+      if (intent.sub_category === 'query' && entityId) {
+        try {
+          const asset = this.db.prepare(
+            `SELECT master_id, title, state, lifecycle_phase, created_at
+             FROM master_assets WHERE master_id = ?`,
+          ).get(entityId) as Record<string, unknown> | undefined;
+          if (asset) {
+            contextFragments.push(`[Asset] "${asset.title}" — state: ${asset.state}, phase: ${asset.lifecycle_phase}`);
+            actions.push('queried_asset_record');
+          }
+        } catch {
+          // Table may not exist in some environments
+        }
+      }
+
+      // ── Phase 1.5: Intelligence Context ──
+      await this.assembleIntelligenceContext(intent, entityId, contextFragments, actions);
+
+      // ── Phase 1.6: Conversation History Context ──
+      if (conversationHistory && conversationHistory.length > 1) {
+        const priorTurns = conversationHistory.slice(0, -1); // exclude current message
+        for (const turn of priorTurns.slice(-6)) {
+          contextFragments.push(
+            `[${turn.role === 'user' ? 'User' : 'Cortex'}] ${turn.content.slice(0, 300)}`,
+          );
+        }
+        actions.push('session_context');
+      }
+
+      // ── Phase 2: LLM Response Generation ──
+
+      let summary: string;
+
+      if (this.llm?.isEnabled && inputText.length > 0) {
+        // Build context string for the LLM
+        const contextBlock = contextFragments.length > 0
+          ? contextFragments.join('\n')
+          : 'No relevant context found in memory or knowledge systems.';
+
+        try {
+          const llmResponse = await this.llm.ask(inputText, contextBlock);
+          summary = llmResponse.content;
+          actions.push('llm_response');
+
+          if (llmResponse.tokens_used.total > 0) {
+            actions.push(`tokens:${llmResponse.tokens_used.total}`);
+          }
+        } catch {
+          // LLM failure — fall back to context summary
+          summary = this.buildFallbackSummary(contextFragments, intent);
+          actions.push('llm_fallback');
+        }
+      } else {
+        // No LLM available — return assembled context as the response
+        summary = this.buildFallbackSummary(contextFragments, intent);
+        if (contextFragments.length > 0) actions.push('context_response');
+      }
+
+      // ── Phase 3: Record Conversation Turn ──
+
+      if (this.memoryEngine) {
+        try {
+          this.memoryEngine.remember(
+            'conversation:latest',
+            'conversation_turn',
+            {
+              intent_category: intent.category,
+              sub_category: intent.sub_category,
+              entity_id: entityId ?? null,
+              user_input: inputText.slice(0, 200),
+              actions,
+              response_summary: summary.slice(0, 500),
+            },
+            1800, // 30 min TTL
+          );
+          actions.push('recorded_conversation');
+        } catch {
+          // Memory write failure is non-critical
+        }
+      }
+
+      this.logger.info(
+        { agent: 'conversation', entityId, actions_count: actions.length, has_llm: !!this.llm?.isEnabled },
+        'ConversationAgent processed intent',
+      );
+
+      return {
+        agent: 'conversation',
+        success: true,
+        actions,
+        summary,
+        data: {
+          ...(entityId ? { entity_id: entityId } : {}),
+          context_fragments: contextFragments.length,
+          llm_used: actions.includes('llm_response'),
+        },
+      };
+    } catch (err: unknown) {
+      this.logger.warn(
+        { agent: 'conversation', error: (err as Error).message },
+        'ConversationAgent failed',
+      );
+      return {
+        agent: 'conversation',
+        success: false,
+        actions,
+        summary: `Conversation processing failed: ${(err as Error).message}`,
+      };
+    }
+  }
+
+  /**
+   * Assemble intelligence context from CMS, licensing, and revenue modules.
+   */
+  private async assembleIntelligenceContext(
+    intent: RoutedIntent,
+    entityId: string | undefined,
+    contextFragments: string[],
+    actions: string[],
+  ): Promise<void> {
+    const cat = intent.category;
+    const sub = intent.sub_category;
+
+    // CMS intents — quality analysis
+    if (this.cmsAutomation && (cat === 'asset_verification' || sub === 'cms' || sub === 'quality')) {
+      try {
+        const batch = this.cmsAutomation.batchAnalyze({ limit: 10 });
+        contextFragments.push(
+          `[CMS] ${batch.total_sessions} sessions, ${batch.failing_sessions} failing.`,
+        );
+        if (entityId) {
+          const corr = this.cmsAutomation.suggestCorrection(entityId);
+          if (corr && corr.issues && corr.issues.length > 0) {
+            contextFragments.push(
+              `[CMS Corrections] ${corr.issues.map((s: any) => s.suggestion ?? s.metric).join('; ')}`,
+            );
+          }
+        }
+        actions.push('cms_intelligence');
+      } catch { /* non-critical */ }
+    }
+
+    // Licensing intents — pipeline health and stalled deals
+    if (this.licensingAdvisor && (cat === 'licensing_operation' || sub === 'licensing' || sub === 'deal')) {
+      try {
+        const health = this.licensingAdvisor.getPipelineHealth();
+        contextFragments.push(
+          `[Licensing] Pipeline: ${health.total_deals} deals, $${(health.total_pipeline_value_cents / 100).toFixed(0)} value.`,
+        );
+        const stalled = this.licensingAdvisor.findStalledDeals();
+        if (stalled.length > 0) {
+          contextFragments.push(
+            `[Licensing] ${stalled.length} stalled deal(s): ${stalled.slice(0, 3).map((d: any) => d.deal_id ?? d.agreement_id).join(', ')}`,
+          );
+        }
+        if (entityId) {
+          const score = this.licensingAdvisor.scoreDeal(entityId);
+          if (score) {
+            contextFragments.push(`[Deal Score] ${entityId}: ${score.score}/100`);
+          }
+        }
+        actions.push('licensing_intelligence');
+      } catch { /* non-critical */ }
+    }
+
+    // Revenue intents — platform summary and forecasting
+    if (this.revenueAnalytics && (cat === 'market_analysis' || sub === 'revenue' || sub === 'analytics')) {
+      try {
+        const summary = this.revenueAnalytics.getPlatformSummary();
+        contextFragments.push(
+          `[Revenue] $${(summary.total_revenue_cents / 100).toFixed(0)} total, ${summary.transaction_count} transactions.`,
+        );
+        if (entityId) {
+          const forecast = this.revenueAnalytics.forecastRevenue(entityId);
+          contextFragments.push(
+            `[Forecast] ${entityId}: ${forecast.trend} — predicted $${((forecast.forecast?.[0]?.predicted_cents ?? 0) / 100).toFixed(0)}`,
+          );
+          const portfolio = this.revenueAnalytics.analyzePortfolio(entityId);
+          if (portfolio.total_assets > 0) {
+            contextFragments.push(
+              `[Portfolio] ${portfolio.total_assets} assets, ${portfolio.active_listings} listings`,
+            );
+          }
+        }
+        actions.push('revenue_intelligence');
+      } catch { /* non-critical */ }
+    }
+
+    // Entity-specific intelligence for edition analysis
+    if (entityId && this.revenueAnalytics && sub === 'edition') {
+      try {
+        const edition = this.revenueAnalytics.analyzeEdition(entityId);
+        if (edition) {
+          contextFragments.push(
+            `[Edition] ${entityId}: ${edition.sell_through}% sell-through → ${edition.recommendation}`,
+          );
+          actions.push('edition_intelligence');
+        }
+      } catch { /* non-critical */ }
+    }
+  }
+
+  /**
+   * Build a structured response from context fragments when LLM is unavailable.
+   */
+  private buildFallbackSummary(contextFragments: string[], intent: RoutedIntent): string {
+    if (contextFragments.length === 0) {
+      return `Processed ${intent.category}/${intent.sub_category} request. No specific context available.`;
+    }
+
+    // For "remember" actions, confirm storage
+    const stored = contextFragments.find((f) => f.startsWith('[Stored]'));
+    if (stored) {
+      const otherContext = contextFragments.filter((f) => !f.startsWith('[Stored]'));
+      const parts = [stored.replace('[Stored] ', 'Memory stored: ')];
+      if (otherContext.length > 0) {
+        parts.push(`Additional context: ${otherContext.join(' ')}`);
+      }
+      return parts.join(' ');
+    }
+
+    // For queries, present findings
+    return contextFragments
+      .map((f) => f.replace(/^\[[\w-]+\]\s*/, ''))
+      .join(' ');
+  }
+}

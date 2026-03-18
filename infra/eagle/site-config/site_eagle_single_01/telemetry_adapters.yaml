@@ -1,0 +1,80 @@
+telemetry:
+  poll_interval_seconds: 10
+  event_buffer_seconds: 120
+  normalize_schema_version: "1.0"
+
+media_sensing:
+  mode: device_sensed
+  require_media_identity: true
+  unknown_media_policy: hard_block
+  media_map:
+    - device_media_id: "EPSON ENHANCED MATTE"
+      canonical_media_sku: "AQ_MEDIA_EPSON_ENHANCED_MATTE"
+    - device_media_id: "ENHANCED MATTE"
+      canonical_media_sku: "AQ_MEDIA_EPSON_ENHANCED_MATTE"
+    - device_media_id: "ENH MATTE"
+      canonical_media_sku: "AQ_MEDIA_EPSON_ENHANCED_MATTE"
+    - device_media_id: "EPSON COLD PRESS"
+      canonical_media_sku: "AQ_MEDIA_EPSON_COLD_PRESS"
+    - device_media_id: "COLD PRESS"
+      canonical_media_sku: "AQ_MEDIA_EPSON_COLD_PRESS"
+    - device_media_id: "EPSON HOT PRESS"
+      canonical_media_sku: "AQ_MEDIA_EPSON_HOT_PRESS"
+    - device_media_id: "HOT PRESS"
+      canonical_media_sku: "AQ_MEDIA_EPSON_HOT_PRESS"
+    - device_media_id: "VINYL13"
+      canonical_media_sku: "SOL_MEDIA_VINYL_13oz"
+    - device_media_id: "BANNER15"
+      canonical_media_sku: "SOL_MEDIA_BANNER_15oz"
+
+printers:
+  - printer_id: P_AQ44_01
+    lane: AQ
+    class: AQ44
+    adapter: snmp
+    host: "10.30.0.41"
+    calibration_max_age_hours: 24
+    media_source: device_sensed
+  - printer_id: P_AQ44_02
+    lane: AQ
+    class: AQ44
+    adapter: snmp
+    host: "10.30.0.42"
+    calibration_max_age_hours: 24
+    media_source: device_sensed
+  - printer_id: P_AQ64_01
+    lane: AQ
+    class: AQ64
+    adapter: snmp
+    host: "10.30.0.51"
+    calibration_max_age_hours: 24
+    media_source: device_sensed
+  - printer_id: P_AQ64_02
+    lane: AQ
+    class: AQ64
+    adapter: snmp
+    host: "10.30.0.52"
+    calibration_max_age_hours: 24
+    media_source: device_sensed
+  - printer_id: P_SOL64_01
+    lane: SOL
+    class: SOL64
+    adapter: snmp
+    host: "10.30.0.61"
+    calibration_max_age_hours: 24
+    media_source: device_sensed
+  - printer_id: P_SOL64_02
+    lane: SOL
+    class: SOL64
+    adapter: snmp
+    host: "10.30.0.62"
+    calibration_max_age_hours: 24
+    media_source: device_sensed
+
+gates:
+  hard_block_on:
+    - printer_not_ready
+    - media_mismatch
+    - media_unknown
+    - calibration_stale
+    - lane_mismatch

@@ -1,0 +1,13 @@
+{
+  "$id": "schemas/license/delivery_package.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["license_grant_id", "bundle_id", "delivery_profile_id"],
+  "properties": {
+    "license_grant_id": { "type": "string", "minLength": 3 },
+    "bundle_id": { "type": "string", "minLength": 3 },
+    "delivery_profile_id": { "type": "string", "minLength": 3 },
+    "ttl_seconds": { "type": "integer", "minimum": 60, "maximum": 31536000 },
+    "primary_output_id": { "type": "string" }
+  }
+}

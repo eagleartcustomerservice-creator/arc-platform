@@ -1,0 +1,9 @@
+{
+  "$id": "schemas/derivative/job_run.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["job_id"],
+  "properties": {
+    "job_id": { "type": "string", "minLength": 1 }
+  }
+}

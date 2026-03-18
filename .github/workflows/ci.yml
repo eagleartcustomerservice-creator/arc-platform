@@ -1,0 +1,902 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — CI/CD Pipeline
+#
+# Enterprise-grade pipeline with parallel jobs:
+#   1. Backend: typecheck → build → test → gates → schema verify
+#   2. Portals: parallel Next.js builds + lint + typecheck
+#   3. Security: dependency audit + license scan
+#   4. E2E: Playwright browser tests (marketplace+admin blocking, artist+lab non-blocking)
+#   5. Performance gate: blocking load SLO verification
+#   6. Release gate: PR smoke + main/release full report
+#   7. Docker: image build validation (no push, main only)
+# ─────────────────────────────────────────────────────────────────
+
+name: CI
+
+on:
+  push:
+    branches: [ "main", "release/**" ]
+  pull_request:
+    branches: [ "main", "release/**" ]
+
+# Cancel in-progress runs for the same branch/PR
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# ── Jobs ─────────────────────────────────────────────────────────
+
+jobs:
+  # ────────────────────────────────────────────────────────────────
+  # 1. Backend — typecheck, build, test, gates, schema
+  # ────────────────────────────────────────────────────────────────
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install
+        run: npm ci
+
+      - name: Gate — node runtime consistency
+        run: node scripts/gate-node-version.mjs
+
+      # ── Compile ────────────────────────────────────────────────
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build:app
+
+      # ── Tests ──────────────────────────────────────────────────
+      - name: Unit & integration tests
+        run: NODE_ENV=test node --experimental-strip-types --test --test-concurrency=1 tests/**/*.test.ts
+        env:
+          NODE_ENV: test
+
+      # ── All gate scripts ───────────────────────────────────────
+      - name: Gate — migration numbering
+        run: npm run gate:migrations
+
+      - name: Gate — no identity header spoofing
+        run: node scripts/gate-no-identity-headers.mjs
+
+      - name: Gate — capabilities-only auth (no role checks)
+        run: node scripts/gate-no-role-auth.mjs
+
+      - name: Gate — capability literals
+        run: node scripts/gate-cap-literals.mjs
+
+      - name: Gate — route map drift detection
+        run: node scripts/gate-routemap-drift.mjs
+
+      - name: Gate — kernel integrity
+        run: node scripts/gate-kernel.mjs
+
+      - name: Gate — runtime safety
+        run: node scripts/gate-runtime.mjs
+
+      - name: Gate — authorization normalization
+        run: node scripts/gate-authz-normalization.mjs
+
+      - name: Gate — scopes consistency
+        run: node scripts/gate-scopes.mjs
+
+      - name: Gate — capabilities registration
+        run: node scripts/gate-capabilities.mjs
+
+      - name: Gate — server promotion safety
+        run: node scripts/gate-server-promotion.mjs
+
+      - name: Gate — authorization sweep
+        run: node scripts/gate-authz-sweep.mjs
+
+      - name: Gate — capture-cert prerequisite
+        run: node scripts/gate-capture-cert-prereq.mjs
+
+      - name: Gate — listings public browse
+        run: node scripts/gate-listings-public-browse.mjs
+
+      - name: Gate — holder rewards idempotency
+        run: node scripts/gate-holder-rewards-idempotency.mjs
+
+      - name: Gate — blockchain source of truth
+        run: node scripts/gate-blockchain-source-of-truth.mjs
+
+      - name: Gate — economic engine ledger
+        run: node scripts/gate-economic-engine-ledger.mjs
+
+      - name: Gate — ARC meta integrity
+        run: node scripts/gate-arc-meta.mjs
+
+      - name: Gate — loading.tsx coverage
+        run: node scripts/gate-loading-coverage.mjs
+
+      - name: Gate — no mutable latest image refs
+        run: node scripts/gate-no-latest-images.mjs
+
+      - name: Gate — CD secret cutover
+        run: node scripts/gate-cd-secrets.mjs
+
+      - name: Gate — migration safety
+        run: node scripts/gate-migration-safety.mjs
+
+      - name: Gate — migration safety approvals
+        run: node scripts/gate-migration-safety-approvals.mjs
+
+      - name: Gate — schema wiring coverage (≥85%)
+        run: bash scripts/check-schema-wiring.sh --gate 85
+
+      # ── Schema verification ────────────────────────────────────
+      - name: Verify schema compiles (AJV 2020)
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const Ajv = require('ajv/dist/2020');
+          const addFormats = require('ajv-formats');
+
+          const candidates = [
+            path.resolve(process.cwd(), 'arc-trust/schemas/arc-meta-v1-corrected.json'),
+            path.resolve(process.cwd(), 'arc-trust/schemas/arc-meta-v1.json'),
+            path.resolve(process.cwd(), 'schemas/arc-meta-v1-corrected.json'),
+            path.resolve(process.cwd(), 'schemas/arc-meta-v1.json')
+          ];
+          const schemaPath = candidates.find(p => fs.existsSync(p));
+          if (!schemaPath) {
+            console.error('Cannot find schema. Tried:', candidates);
+            process.exit(1);
+          }
+
+          const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+          const ajv = new Ajv({ allErrors: true, strict: true, validateFormats: true, allowUnionTypes: true });
+          addFormats(ajv);
+          ajv.compile(schema);
+          console.log('AJV compile OK:', schemaPath);
+          NODE
+
+      - name: Verify sample metadata validates (if sample exists)
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const Ajv = require('ajv/dist/2020');
+          const addFormats = require('ajv-formats');
+
+          const schemaCandidates = [
+            path.resolve(process.cwd(), 'arc-trust/schemas/arc-meta-v1-corrected.json'),
+            path.resolve(process.cwd(), 'arc-trust/schemas/arc-meta-v1.json'),
+            path.resolve(process.cwd(), 'schemas/arc-meta-v1-corrected.json'),
+            path.resolve(process.cwd(), 'schemas/arc-meta-v1.json')
+          ];
+          const schemaPath = schemaCandidates.find(p => fs.existsSync(p));
+          if (!schemaPath) process.exit(0);
+
+          const sampleCandidates = [
+            path.resolve(process.cwd(), 'arc-meta.sample.json'),
+            path.resolve(process.cwd(), 'arc-trust/arc-meta.sample.json'),
+            path.resolve(process.cwd(), 'schemas/arc-meta.sample.json')
+          ];
+          const samplePath = sampleCandidates.find(p => fs.existsSync(p));
+          if (!samplePath) {
+            console.log('No sample meta found; skipping.');
+            process.exit(0);
+          }
+
+          const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+          const sample = JSON.parse(fs.readFileSync(samplePath, 'utf8'));
+
+          const ajv = new Ajv({ allErrors: true, strict: true, validateFormats: true, allowUnionTypes: true });
+          addFormats(ajv);
+          const validate = ajv.compile(schema);
+
+          const ok = validate(sample);
+          if (!ok) {
+            console.error('Sample meta failed schema validation:', samplePath);
+            console.error(validate.errors);
+            process.exit(1);
+          }
+          console.log('Sample meta validates OK:', samplePath);
+          NODE
+
+      # ── OpenAPI spec validation ────────────────────────────────
+      - name: Generate & validate OpenAPI spec
+        run: |
+          node - <<'NODE'
+          const { readFileSync } = require('fs');
+          const { resolve } = require('path');
+
+          // Build the spec using the compiled output
+          async function validate() {
+            // Import the compiled spec generator
+            const specPath = resolve(process.cwd(), 'dist-app/openapi/spec.js');
+            const { generateOpenApiSpec } = await import(specPath);
+            const spec = generateOpenApiSpec();
+
+            // Basic structural validation
+            const errors = [];
+
+            if (!spec.openapi || !spec.openapi.startsWith('3.')) {
+              errors.push('Missing or invalid openapi version');
+            }
+            if (!spec.info || !spec.info.title) {
+              errors.push('Missing spec info.title');
+            }
+            if (!spec.paths || Object.keys(spec.paths).length === 0) {
+              errors.push('No paths defined in spec');
+            }
+
+            // Check for duplicate operationIds
+            const opIds = new Set();
+            for (const [path, methods] of Object.entries(spec.paths)) {
+              for (const [method, op] of Object.entries(methods)) {
+                if (op.operationId) {
+                  if (opIds.has(op.operationId)) {
+                    errors.push(`Duplicate operationId: ${op.operationId} (${method.toUpperCase()} ${path})`);
+                  }
+                  opIds.add(op.operationId);
+                }
+              }
+            }
+
+            if (errors.length > 0) {
+              console.error('OpenAPI spec validation failed:');
+              errors.forEach(e => console.error(`  ✗ ${e}`));
+              process.exit(1);
+            }
+
+            const pathCount = Object.keys(spec.paths).length;
+            console.log(`OpenAPI spec valid: ${pathCount} paths, ${opIds.size} operations`);
+          }
+          validate().catch(err => { console.error(err); process.exit(1); });
+          NODE
+
+  # ────────────────────────────────────────────────────────────────
+  # 2. Portal builds — parallel Next.js builds for all 5 portals
+  # ────────────────────────────────────────────────────────────────
+  portal-marketplace:
+    name: Portal — Marketplace
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - run: cd web && npm ci
+      - name: Build Marketplace
+        run: cd web/marketplace && npx next build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3000
+
+  portal-arc:
+    name: Portal — ARC (Verification + Licensing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - run: cd web && npm ci
+      - name: Build ARC Portal
+        run: cd web/arc-portal && npx next build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3000
+
+  portal-artist:
+    name: Portal — Artist
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - run: cd web && npm ci
+      - name: Build Artist Portal
+        run: cd web/artist-portal && npx next build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3000
+
+  portal-chroma:
+    name: Portal — Chroma (Digital Capture Studio)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - run: cd web && npm ci
+      - name: Build Chroma Portal
+        run: cd web/chroma-portal && npx next build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3000
+
+  portal-eagle:
+    name: Portal — Eagle (Fulfillment + Production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - run: cd web && npm ci
+      - name: Build Eagle Portal
+        run: cd web/eagle-portal && npx next build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3000
+
+  # ────────────────────────────────────────────────────────────────
+  # 2b. Portal Quality — lint + typecheck across all portals
+  # ────────────────────────────────────────────────────────────────
+  portal-quality:
+    name: Portal Quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - run: npm ci
+      - run: cd web && npm ci
+      - name: Lint all portals
+        run: cd web && npm run lint
+      - name: Typecheck all portals
+        run: cd web && npm run type-check
+
+  # ────────────────────────────────────────────────────────────────
+  # 3. Security — dependency audit & license compliance
+  # ────────────────────────────────────────────────────────────────
+  security:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - run: npm ci
+      - run: cd web && npm ci
+
+      - name: npm audit (production deps, critical + high)
+        run: npm audit --omit=dev --audit-level=high
+        # Blocking: fails build on deployable runtime vulnerabilities
+
+      - name: npm audit (web production deps, critical + high)
+        run: cd web && npm audit --omit=dev --audit-level=high
+        # Blocking: fails build on deployable runtime vulnerabilities
+
+      - name: npm audit (dev/tooling deps advisory)
+        continue-on-error: true
+        run: |
+          echo "Advisory audit for development dependencies (non-blocking):"
+          npm audit --audit-level=high || true
+          cd web
+          npm audit --audit-level=high || true
+
+      - name: Secret scan (blocking)
+        run: |
+          echo "Scanning for hardcoded secrets in source paths..."
+          FOUND=0
+          TARGETS=(src web/marketplace web/artist-portal web/arc-portal web/chroma-portal web/eagle-portal web/shared)
+
+          scan_pattern() {
+            local label="$1"
+            local regex="$2"
+            local matches
+            matches=$(grep -RInE \
+              --exclude-dir=node_modules \
+              --exclude-dir=.next \
+              --exclude-dir=dist \
+              --exclude-dir=dist-app \
+              --exclude-dir=dist-tests \
+              --exclude-dir=coverage \
+              --exclude-dir=playwright-report \
+              --exclude-dir=test-results \
+              --exclude='*.test.*' \
+              --exclude='*.spec.*' \
+              --exclude='*.snap' \
+              --exclude='.env.example' \
+              -- "$regex" "${TARGETS[@]}" || true)
+
+            if [ -n "$matches" ]; then
+              echo "✗ Potential secret ($label):"
+              echo "$matches"
+              FOUND=1
+            fi
+          }
+
+          scan_pattern "AWS Access Key ID" 'AKIA[0-9A-Z]{16}'
+          scan_pattern "Stripe live key" 'sk_live_[0-9a-zA-Z]{16,}'
+          scan_pattern "GitHub token" 'ghp_[0-9A-Za-z]{36}'
+          scan_pattern "OpenAI-style key" 'sk-[A-Za-z0-9]{20,}'
+          scan_pattern "Private key block" '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----'
+
+          if [ "$FOUND" -eq 1 ]; then
+            echo ""
+            echo "Secret scan failed: remove hardcoded secrets or move them to secret managers."
+            exit 1
+          fi
+
+          echo "✓ Secret scan passed"
+
+      - name: License compliance check (blocking)
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const { execFileSync } = require('child_process');
+          const BLOCKED = ['GPL-3.0', 'GPL-2.0', 'AGPL-3.0', 'AGPL-1.0', 'SSPL-1.0'];
+          const WARN = ['LGPL-3.0', 'LGPL-2.1', 'MPL-2.0'];
+          const roots = ['node_modules', 'web/node_modules'].filter((p) => fs.existsSync(p));
+
+          if (roots.length === 0) {
+            console.error('No node_modules directories found for license scan.');
+            process.exit(1);
+          }
+
+          const packageJsonPaths = new Set();
+          const fixturePathPattern = /(^|\/)(test|tests|__tests__|__fixtures__|fixtures)(\/|$)/;
+
+          function isPackageRootManifest(filePath) {
+            const normalized = filePath.replace(/\\/g, '/');
+            if (!normalized.endsWith('/package.json')) return false;
+            const segments = normalized.split('/');
+            const pkgSegments = segments.slice(0, -1);
+            const lastNodeModulesIndex = pkgSegments.lastIndexOf('node_modules');
+            if (lastNodeModulesIndex === -1) return false;
+            const rel = pkgSegments.slice(lastNodeModulesIndex + 1);
+            if (rel.length === 1) return true;
+            return rel.length === 2 && rel[0].startsWith('@');
+          }
+
+          for (const root of roots) {
+            const out = execFileSync('find', [root, '-type', 'f', '-name', 'package.json'], {
+              encoding: 'utf8',
+              stdio: ['ignore', 'pipe', 'inherit'],
+              maxBuffer: 100 * 1024 * 1024,
+            });
+            for (const line of out.split('\n')) {
+              const p = line.trim();
+              if (!p) continue;
+              const normalizedPath = p.replace(/\\/g, '/');
+              if (fixturePathPattern.test(normalizedPath)) continue;
+              if (!isPackageRootManifest(normalizedPath)) continue;
+              packageJsonPaths.add(normalizedPath);
+            }
+          }
+
+          function collectLicenses(raw) {
+            if (!raw) return [];
+            if (typeof raw === 'string') return [raw];
+            if (Array.isArray(raw)) return raw.flatMap(collectLicenses);
+            if (typeof raw === 'object') {
+              if (typeof raw.type === 'string') return [raw.type];
+              if (typeof raw.license === 'string') return [raw.license];
+            }
+            return [];
+          }
+
+          function matchesSpdxToken(expression, token) {
+            const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const re = new RegExp(`(^|[\\s()|+,/-])${escaped}([\\s()|+,/-]|$)`, 'i');
+            return re.test(expression);
+          }
+
+          let blocked = 0;
+          let warned = 0;
+
+          for (const pkgPath of packageJsonPaths) {
+            let pkg;
+            try {
+              pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+            } catch (err) {
+              console.error(`Unable to read ${pkgPath}: ${err.message}`);
+              process.exit(1);
+            }
+
+            const pkgName = pkg.name || path.relative(process.cwd(), pkgPath);
+            const licenses = collectLicenses(pkg.license ?? pkg.licenses)
+              .map((v) => String(v).toUpperCase());
+
+            if (licenses.length === 0) continue;
+
+            for (const license of licenses) {
+              if (BLOCKED.some((token) => matchesSpdxToken(license, token))) {
+                console.error(`✗ BLOCKED license: ${pkgName} (${license})`);
+                blocked += 1;
+                continue;
+              }
+
+              if (WARN.some((token) => matchesSpdxToken(license, token))) {
+                console.warn(`⚠ Cautionary license: ${pkgName} (${license})`);
+                warned += 1;
+              }
+            }
+          }
+
+          if (blocked > 0) {
+            console.error(`\n${blocked} blocked license declaration(s) found.`);
+            process.exit(1);
+          }
+
+          console.log(`✓ License check passed (${warned} cautionary, 0 blocked)`);
+          NODE
+
+  # ────────────────────────────────────────────────────────────────
+  # 3b. CodeQL SAST — static analysis for security vulnerabilities
+  # ────────────────────────────────────────────────────────────────
+  codeql:
+    name: CodeQL SAST
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-and-quality
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript-typescript"
+
+  # ────────────────────────────────────────────────────────────────
+  # 4. Playwright E2E — browser tests against all 4 portals + API
+  # ────────────────────────────────────────────────────────────────
+  e2e:
+    name: Playwright E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # marketplace + admin tests are blocking; artist + lab remain non-blocking
+    needs: [backend, portal-marketplace, portal-arc, portal-artist, portal-chroma, portal-eagle]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - run: npm ci
+      - run: cd web && npm ci
+
+      - name: Install Playwright browsers
+        run: cd web && npx playwright install --with-deps chromium
+
+      - name: Build API
+        run: npm run build:app
+
+      - name: Build portals (sequentially to avoid OOM)
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3000
+        run: |
+          cd web/marketplace && npx next build
+          cd ../arc-portal && npx next build
+          cd ../artist-portal && npx next build
+          cd ../chroma-portal && npx next build
+          cd ../eagle-portal && npx next build
+
+      - name: Start API server
+        run: |
+          NODE_ENV=test node dist-app/server.js &
+          echo "Waiting for API..."
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3000/health/live > /dev/null 2>&1; then
+              echo "API ready after ${i}s"
+              break
+            fi
+            sleep 1
+          done
+
+      - name: Start all portals
+        run: |
+          cd web/marketplace && npx next start -p 3100 &
+          cd web/arc-portal && npx next start -p 3300 &
+          cd web/artist-portal && npx next start -p 3200 &
+          cd web/chroma-portal && npx next start -p 3500 &
+          cd web/eagle-portal && npx next start -p 3600 &
+          echo "Waiting for portals..."
+          for port in 3100 3300 3200 3500 3600; do
+            for i in $(seq 1 30); do
+              if curl -sf http://localhost:$port > /dev/null 2>&1; then
+                echo "Portal on port $port ready after ${i}s"
+                break
+              fi
+              sleep 1
+            done
+          done
+
+      - name: Run Playwright tests (marketplace + arc — blocking)
+        run: cd web && npx playwright test --project=marketplace --project=arc
+        env:
+          BASE_URL: http://localhost:3000
+          MARKETPLACE_URL: http://localhost:3100
+          ARC_URL: http://localhost:3300
+          ARTIST_URL: http://localhost:3200
+          CHROMA_URL: http://localhost:3500
+          EAGLE_URL: http://localhost:3600
+          CI: "true"
+
+      - name: Run Playwright tests (artist + eagle + chroma — non-blocking)
+        continue-on-error: true
+        run: cd web && npx playwright test --project=artist-portal --project=eagle --project=chroma
+        env:
+          BASE_URL: http://localhost:3000
+          MARKETPLACE_URL: http://localhost:3100
+          ARC_URL: http://localhost:3300
+          ARTIST_URL: http://localhost:3200
+          CHROMA_URL: http://localhost:3500
+          EAGLE_URL: http://localhost:3600
+          CI: "true"
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: web/playwright-report/
+          retention-days: 14
+
+  # ────────────────────────────────────────────────────────────────
+  # 4b. Performance gate — blocking load SLO verification
+  # ────────────────────────────────────────────────────────────────
+  performance-gate:
+    name: Performance Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [backend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: Build API
+        run: npm run build:app
+      - name: Start API server
+        run: |
+          NODE_ENV=test node dist-app/server.js > /tmp/arc-api-performance.log 2>&1 &
+          echo $! > /tmp/arc-api.pid
+          echo "Waiting for API..."
+          for i in $(seq 1 45); do
+            if curl -sf http://localhost:3000/health/live > /dev/null 2>&1; then
+              echo "API ready after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "API failed to start within timeout"
+          tail -n 200 /tmp/arc-api-performance.log || true
+          exit 1
+      - name: Run load SLO gate
+        env:
+          LOAD_GATE_DURATION: "10"
+        run: bash scripts/gate-load-slo.sh http://localhost:3000
+      - name: Upload performance gate logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-gate-api-log
+          path: /tmp/arc-api-performance.log
+          retention-days: 7
+      - name: Stop API server
+        if: always()
+        run: |
+          if [ -f /tmp/arc-api.pid ]; then
+            kill "$(cat /tmp/arc-api.pid)" || true
+          fi
+
+  # ────────────────────────────────────────────────────────────────
+  # 4c. Release gate — mandatory go/no-go artifacts
+  # ────────────────────────────────────────────────────────────────
+  release-gate:
+    name: Release Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Install web dependencies
+        run: cd web && npm ci
+
+      - name: Run release gate profile
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "Running release gate smoke profile for pull request..."
+            RELEASE_GATE_SKIP_LOAD=1 \
+            RELEASE_GATE_SKIP_RUNTIME=1 \
+            npm run release:gate:smoke
+          else
+            echo "Running release gate full profile for main/release push..."
+            RELEASE_GATE_SKIP_LOAD=1 \
+            RELEASE_GATE_SKIP_RUNTIME=1 \
+            RELEASE_GATE_SKIP_E2E=1 \
+            npm run release:gate
+          fi
+
+      - name: Upload release gate artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-gate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/release-gate/
+          retention-days: 14
+
+      - name: Publish release gate summary
+        if: always()
+        run: |
+          if [ -f reports/release-gate/latest.md ]; then
+            cat reports/release-gate/latest.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Release gate report was not generated." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # ────────────────────────────────────────────────────────────────
+  # 5. Docker — validate images build successfully
+  # ────────────────────────────────────────────────────────────────
+  docker:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Only run on pushes to main (not on every PR to save CI minutes)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, portal-marketplace, portal-arc, portal-artist, portal-chroma, portal-eagle]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Validate docker-compose syntax
+        run: docker compose config --quiet
+
+      - name: Build API image
+        run: |
+          if [ -f Dockerfile ]; then
+            docker build --tag arc-api:ci --target production . || \
+            docker build --tag arc-api:ci .
+          else
+            echo "No root Dockerfile found, skipping API image build"
+          fi
+
+      - name: Build Marketplace portal image
+        run: |
+          docker build \
+            --build-arg PORTAL=marketplace \
+            --build-arg PORT=3100 \
+            --tag arc-marketplace:ci \
+            -f web/Dockerfile.portal \
+            web/
+
+      - name: Build ARC portal image
+        run: |
+          docker build \
+            --build-arg PORTAL=arc-portal \
+            --build-arg PORT=3300 \
+            --tag arc-arc-portal:ci \
+            -f web/Dockerfile.portal \
+            web/
+
+      - name: Build Artist portal image
+        run: |
+          docker build \
+            --build-arg PORTAL=artist-portal \
+            --build-arg PORT=3200 \
+            --tag arc-artist-portal:ci \
+            -f web/Dockerfile.portal \
+            web/
+
+      - name: Build Chroma portal image
+        run: |
+          docker build \
+            --build-arg PORTAL=chroma-portal \
+            --build-arg PORT=3500 \
+            --tag arc-chroma-portal:ci \
+            -f web/Dockerfile.portal \
+            web/
+
+      - name: Build Eagle portal image
+        run: |
+          docker build \
+            --build-arg PORTAL=eagle-portal \
+            --build-arg PORT=3600 \
+            --tag arc-eagle-portal:ci \
+            -f web/Dockerfile.portal \
+            web/
+
+  # ────────────────────────────────────────────────────────────────
+  # 6. CI Summary — all checks must pass
+  # ────────────────────────────────────────────────────────────────
+  ci-status:
+    name: CI Status
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [backend, portal-marketplace, portal-arc, portal-artist, portal-chroma, portal-eagle, portal-quality, security, e2e, performance-gate, release-gate]
+    steps:
+      - name: Check all required jobs
+        run: |
+          echo "Backend:     ${{ needs.backend.result }}"
+          echo "Marketplace: ${{ needs.portal-marketplace.result }}"
+          echo "ARC:         ${{ needs.portal-arc.result }}"
+          echo "Artist:      ${{ needs.portal-artist.result }}"
+          echo "Chroma:      ${{ needs.portal-chroma.result }}"
+          echo "Eagle:       ${{ needs.portal-eagle.result }}"
+          echo "Quality:     ${{ needs.portal-quality.result }}"
+          echo "Security:    ${{ needs.security.result }}"
+          echo "E2E:         ${{ needs.e2e.result }}"
+          echo "Performance: ${{ needs.performance-gate.result }}"
+          echo "ReleaseGate: ${{ needs.release-gate.result }}"
+
+          if [ "${{ needs.backend.result }}" != "success" ] || \
+             [ "${{ needs.portal-marketplace.result }}" != "success" ] || \
+             [ "${{ needs.portal-arc.result }}" != "success" ] || \
+             [ "${{ needs.portal-artist.result }}" != "success" ] || \
+             [ "${{ needs.portal-chroma.result }}" != "success" ] || \
+             [ "${{ needs.portal-eagle.result }}" != "success" ] || \
+             [ "${{ needs.portal-quality.result }}" != "success" ] || \
+             [ "${{ needs.security.result }}" != "success" ] || \
+             [ "${{ needs.e2e.result }}" != "success" ] || \
+             [ "${{ needs.performance-gate.result }}" != "success" ] || \
+             [ "${{ needs.release-gate.result }}" != "success" ]; then
+            echo ""
+            echo "::error::One or more required CI jobs failed."
+            exit 1
+          fi
+
+          echo ""
+          echo "✓ All CI checks passed"

@@ -1,0 +1,115 @@
+{
+  "schema_version": "ARC-META-v1",
+  "metadata_id": "meta_01HTZ9Q0W4R4JX9E7K8M3Q2D1A",
+  "created_at": "2026-01-30T00:00:00Z",
+  "status": "proposed",
+  "labels": ["efa", "capture", "seed"],
+  "subject": {
+    "subject_type": "digital_asset",
+    "asset_id": "asset_01HTZ9NQFZQZ3T8QK0D5VJ8R2P",
+    "asset_uri": "s3://efa-arc-raw/assets/asset_01HTZ9NQFZQZ3T8QK0D5VJ8R2P/master.tif",
+    "asset_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "asset_kind": "master_capture"
+  },
+  "source": {
+    "source_type": "scan_capture",
+    "source_ref": "job_efa_lab_2026_01_30_0001",
+    "source_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "captured_at": "2026-01-30T00:00:00Z",
+    "operator": {
+      "operator_id": "op_marshall_001",
+      "operator_role": "lab_tech",
+      "org_id": "efa"
+    }
+  },
+  "transform": {
+    "engine": "ARC-META-ENRICHER",
+    "engine_version": "0.1.0",
+    "transform_id": "ARC-META-ENRICHER/BASELINE-v1",
+    "run_id": "run_01HTZ9R8T6F0A3V6WZQJQJ9B1X",
+    "inputs_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "parameters": {
+      "dpi_assumption": 300,
+      "notes": "baseline enrich"
+    },
+    "model": {
+      "provider": "openai",
+      "model_id": "gpt-5",
+      "model_version": "internal",
+      "weights_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "c14n": {
+      "c14n_id": "ARC-META-C14N-v1",
+      "method": "jq -c -S -f tools/c14n-meta.jq",
+      "notes": "Derived integrity fields removed before hashing."
+    }
+  },
+  "payload": {
+    "facts": {
+      "title": "Untitled (Sample)",
+      "creator": {
+        "creator_id": "creator_efa_0001",
+        "display_name": "Unknown Artist"
+      },
+      "medium": "photography",
+      "dimensions": {
+        "width": 24,
+        "height": 36,
+        "unit": "in"
+      },
+      "creation_date": "unknown",
+      "location": "EFA Lab",
+      "keywords": ["archival", "master", "reproduction"]
+    },
+    "inferences": {
+      "style": {
+        "labels": ["minimal", "modern"],
+        "confidence": 0.62
+      },
+      "content_flags": {
+        "adult": false,
+        "violence": false,
+        "hate": false,
+        "self_harm": false
+      },
+      "quality": {
+        "sharpness_score": 0.93,
+        "noise_score": 0.12,
+        "color_fidelity_score": 0.88
+      },
+      "justifications": [
+        {
+          "type": "pipeline_note",
+          "ref": "job_efa_lab_2026_01_30_0001",
+          "notes": "Baseline inference pass."
+        }
+      ]
+    },
+    "rights": {
+      "copyright_owner": {
+        "owner_id": "owner_unknown",
+        "owner_name": "Unknown"
+      },
+      "license_state": "unknown",
+      "allowed_uses": ["internal_review"]
+    },
+    "commercial": {
+      "edition_type": "open",
+      "edition_size": 0,
+      "sku": "SKU-SAMPLE-OPEN-001",
+      "base_price": 0,
+      "currency": "USD",
+      "demand_multiplier": 1,
+      "scarcity_multiplier": 1,
+      "time_multiplier": 1
+    }
+  },
+  "integrity": {
+    "digest_alg": "sha256",
+    "content_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "signing": {
+      "signed": false,
+      "key_id": "arc-root-2026"
+    }
+  }
+}

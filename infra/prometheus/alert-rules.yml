@@ -1,0 +1,163 @@
+# ARC Platform — Prometheus Alert Rules
+groups:
+  - name: arc-api-slo-recording
+    rules:
+      # Availability SLO baseline: 99.9% success => 0.1% error budget
+      - record: arc:sli_error_ratio_5m
+        expr: sum(rate(arc_requests_server_errors_total[5m])) / clamp_min(sum(rate(arc_requests_total[5m])), 1)
+
+      - record: arc:sli_error_ratio_30m
+        expr: sum(rate(arc_requests_server_errors_total[30m])) / clamp_min(sum(rate(arc_requests_total[30m])), 1)
+
+      - record: arc:sli_error_ratio_1h
+        expr: sum(rate(arc_requests_server_errors_total[1h])) / clamp_min(sum(rate(arc_requests_total[1h])), 1)
+
+      - record: arc:sli_error_ratio_6h
+        expr: sum(rate(arc_requests_server_errors_total[6h])) / clamp_min(sum(rate(arc_requests_total[6h])), 1)
+
+      - record: arc:slo_burn_rate_5m
+        expr: arc:sli_error_ratio_5m / 0.001
+
+      - record: arc:slo_burn_rate_30m
+        expr: arc:sli_error_ratio_30m / 0.001
+
+      - record: arc:slo_burn_rate_1h
+        expr: arc:sli_error_ratio_1h / 0.001
+
+      - record: arc:slo_burn_rate_6h
+        expr: arc:sli_error_ratio_6h / 0.001
+
+  - name: arc-api-alerts
+    rules:
+      # ── SLO Burn Rate (Multi-window, Multi-burn) ───────────────────
+      # Critical: Budget exhaustion in ~2 days if sustained.
+      - alert: SLOAvailabilityErrorBudgetBurnCritical
+        expr: (arc:slo_burn_rate_5m > 14.4) and (arc:slo_burn_rate_1h > 14.4)
+        for: 2m
+        labels:
+          severity: critical
+          service: arc-api
+        annotations:
+          summary: "ARC API is burning availability error budget critically"
+          description: "Burn rate above 14.4x in 5m+1h windows (99.9% SLO)."
+
+      # Warning: Budget exhaustion in ~7 days if sustained.
+      - alert: SLOAvailabilityErrorBudgetBurnHigh
+        expr: (arc:slo_burn_rate_30m > 6) and (arc:slo_burn_rate_6h > 6)
+        for: 15m
+        labels:
+          severity: warning
+          service: arc-api
+        annotations:
+          summary: "ARC API is burning availability error budget (high)"
+          description: "Burn rate above 6x in 30m+6h windows (99.9% SLO)."
+
+      # Fast hard-threshold guardrail aligned to operator policy (2% for 10m)
+      - alert: HighServerErrorRate
+        expr: sum(rate(arc_requests_server_errors_total[10m])) / clamp_min(sum(rate(arc_requests_total[10m])), 1) > 0.02
+        for: 10m
+        labels:
+          severity: critical
+          service: arc-api
+        annotations:
+          summary: "ARC API 5xx rate above 2% for 10m"
+          description: "Immediate action required to protect availability SLO."
+
+      # ── API Down ───────────────────────────────────────────────────
+      - alert: APIDown
+        expr: up{job="arc-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: arc-api
+        annotations:
+          summary: "ARC API is unreachable"
+          description: "Prometheus cannot scrape the ARC API metrics endpoint."
+
+      # ── Recent Restart ─────────────────────────────────────────────
+      - alert: RecentRestart
+        expr: arc_uptime_seconds < 60
+        for: 0m
+        labels:
+          severity: warning
+          service: arc-api
+        annotations:
+          summary: "ARC API recently restarted"
+          description: "API uptime is only {{ $value }}s — possible crash loop."
+
+      # ── No Traffic ─────────────────────────────────────────────────
+      - alert: NoTraffic
+        expr: increase(arc_requests_total[10m]) == 0
+        for: 10m
+        labels:
+          severity: warning
+          service: arc-api
+        annotations:
+          summary: "ARC API receiving zero requests"
+          description: "No requests received in the last 10 minutes."
+
+      # ── Payout Failure Rate ──────────────────────────────────────
+      - alert: PayoutFailureRate
+        expr: increase(arc_payout_failures_total[15m]) > 3
+        for: 0m
+        labels:
+          severity: critical
+          service: arc-payments
+        annotations:
+          summary: "Payout failure rate exceeded threshold"
+          description: "More than 3 payout failures in the last 15 minutes."
+
+      # ── Mint Queue Backlog ───────────────────────────────────────
+      - alert: MintQueueBacklog
+        expr: arc_mint_queue_pending > 50
+        for: 5m
+        labels:
+          severity: warning
+          service: arc-blockchain
+        annotations:
+          summary: "NFT mint queue backlog growing"
+          description: "{{ $value }} pending mint jobs (threshold: 50)."
+
+      # ── Mint Failure Rate ────────────────────────────────────────
+      - alert: MintFailureRate
+        expr: increase(arc_mint_failures_total[30m]) > 5
+        for: 0m
+        labels:
+          severity: critical
+          service: arc-blockchain
+        annotations:
+          summary: "NFT mint failure rate exceeded threshold"
+          description: "More than 5 mint failures in the last 30 minutes."
+
+      # ── High Payment Latency ─────────────────────────────────────
+      - alert: HighPaymentLatency
+        expr: histogram_quantile(0.95, rate(arc_payment_duration_seconds_bucket[5m])) > 10
+        for: 5m
+        labels:
+          severity: warning
+          service: arc-payments
+        annotations:
+          summary: "Payment processing latency too high"
+          description: "P95 payment latency is {{ $value }}s (threshold: 10s)."
+
+      # ── Database WAL Size ────────────────────────────────────────
+      - alert: DatabaseWALSize
+        expr: arc_db_wal_size_bytes > 100000000
+        for: 5m
+        labels:
+          severity: warning
+          service: arc-db
+        annotations:
+          summary: "SQLite WAL file growing too large"
+          description: "WAL size is {{ $value | humanize1024 }}B (threshold: 100MB)."
+
+      # ── Backup Stale ─────────────────────────────────────────────
+      - alert: BackupStale
+        expr: arc_backup_age_seconds > 90000
+        for: 5m
+        labels:
+          severity: critical
+          service: arc-db
+        annotations:
+          summary: "Database backup is stale"
+          description: "Last backup was {{ $value | humanizeDuration }} ago (threshold: 25h)."

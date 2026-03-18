@@ -1,0 +1,156 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC API — StatefulSet + Service
+#
+# SQLite is single-writer — the API MUST run as replicas: 1.
+# HA is achieved via Litestream streaming replication to S3:
+#   - On pod failure, new pod restores from S3 (~10s RPO)
+#   - PVC provides persistence across normal restarts
+#   - Litestream provides disaster recovery + cross-AZ restore
+#
+# DO NOT add an HPA for this StatefulSet. Scaling reads should
+# be done via read-replica architecture or caching layer.
+# ─────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: arc-api
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-api
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  serviceName: arc-api
+  replicas: 1
+  revisionHistoryLimit: 5
+  podManagementPolicy: OrderedReady
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arc-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: arc-api
+        app.kubernetes.io/component: backend
+        app.kubernetes.io/part-of: arc-platform
+    spec:
+      serviceAccountName: arc-api
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+      containers:
+        - name: api
+          image: arc-api:bootstrap
+          imagePullPolicy: IfNotPresent
+          # Litestream wraps the Node process for streaming replication
+          command: ["/bin/bash", "/app/scripts/litestream-entrypoint.sh"]
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: arc-config
+            - secretRef:
+                name: arc-secrets
+          env:
+            - name: EMAIL_ENABLED
+              value: "true"
+            - name: EMAIL_PROVIDER
+              value: "sendgrid"
+            - name: BLOCKCHAIN_ENABLED
+              value: "false"
+            - name: STRIPE_ENABLED
+              value: "false"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 24
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: litestream-config
+              mountPath: /etc/litestream.yml
+              subPath: litestream.yml
+              readOnly: true
+      volumes:
+        - name: litestream-config
+          configMap:
+            name: arc-litestream-config
+  # PVC is managed by the StatefulSet — survives pod rescheduling
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app.kubernetes.io/name: arc-api
+          app.kubernetes.io/part-of: arc-platform
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: standard
+        resources:
+          requests:
+            storage: 10Gi
+
+---
+# ── Service (headless for StatefulSet + ClusterIP for routing) ──
+apiVersion: v1
+kind: Service
+metadata:
+  name: arc-api
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-api
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: arc-api
+
+---
+# ── ServiceAccount ───────────────────────────────────────────────
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: arc-api
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-api
+    app.kubernetes.io/part-of: arc-platform

@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "registry_id": "arc-demo-registry",
+  "spec_ref": "https://example.com/arc-spec-v1.0.0.md",
+  "specs": ["ARC-TRUST-v1.0.0"],
+  "entries": [
+    {"id": "entry-1", "value": "demo"}
+  ],
+  "integrity": {
+    "document_sha256": null,
+    "signatures": []
+  }
+}

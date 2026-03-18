@@ -1,0 +1,50 @@
+# ─────────────────────────────────────────────────────────────────
+# Litestream Configuration — Streaming SQLite Replication to S3
+#
+# Litestream continuously replicates SQLite WAL changes to object
+# storage, providing:
+#   - Near-zero RPO (Recovery Point Objective): ~10 seconds
+#   - Point-in-time recovery via WAL-based snapshots
+#   - Zero application changes (reads WAL directly)
+#   - Works with any S3-compatible store (AWS S3, Cloudflare R2, MinIO)
+#
+# Environment variables (set via .env, docker-compose, or K8s secrets):
+#   LITESTREAM_REPLICA_URL  — s3://bucket/path or r2://bucket/path
+#   AWS_ACCESS_KEY_ID       — S3/R2 access key
+#   AWS_SECRET_ACCESS_KEY   — S3/R2 secret key
+#   LITESTREAM_S3_ENDPOINT  — Custom endpoint (required for R2/MinIO)
+#   LITESTREAM_S3_REGION    — AWS region (default: us-east-1)
+#
+# Usage:
+#   litestream replicate -config infra/litestream.yml
+#   litestream restore -config infra/litestream.yml /app/data/arc-core.db
+#
+# Docker:
+#   See Dockerfile.litestream for sidecar approach.
+# ─────────────────────────────────────────────────────────────────
+
+dbs:
+  - path: ${DB_PATH:-/app/data/arc-core.db}
+
+    replicas:
+      # ── Primary replica: S3-compatible object storage ────────
+      - type: s3
+        bucket: ${LITESTREAM_S3_BUCKET:-arc-backups}
+        path: ${LITESTREAM_S3_PREFIX:-db/arc-core}
+        region: ${LITESTREAM_S3_REGION:-us-east-1}
+        endpoint: ${LITESTREAM_S3_ENDPOINT:-}
+        force-path-style: ${LITESTREAM_S3_FORCE_PATH_STYLE:-false}
+
+        # Retention: keep 7 days of WAL segments + daily snapshots
+        retention: 168h          # 7 days of WAL retention
+        retention-check-interval: 1h
+
+        # Snapshot frequency: full snapshot every 24 hours
+        snapshot-interval: 24h
+
+        # Sync interval: how often to flush WAL to S3
+        # Lower = better RPO, higher = less S3 API cost
+        sync-interval: 10s
+
+        # Validation: checksum verification on upload
+        validation-interval: 12h

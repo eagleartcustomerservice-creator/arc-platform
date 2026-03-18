@@ -1,0 +1,10 @@
+{
+  "$id": "schemas/derivative/bundle_hash.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bundle_id", "manifest_hash"],
+  "properties": {
+    "bundle_id": { "type": "string", "minLength": 3 },
+    "manifest_hash": { "type": "string", "minLength": 16 }
+  }
+}

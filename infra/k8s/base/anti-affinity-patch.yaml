@@ -1,0 +1,30 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — Pod Anti-Affinity Patch
+#
+# Soft anti-affinity prevents co-location of same-app pods on the
+# same node when possible. Uses 'preferred' (not 'required') so
+# clusters with limited nodes can still schedule normally.
+#
+# NOTE: arc-api is a StatefulSet with replicas=1 (SQLite
+# single-writer constraint) — anti-affinity is not applicable.
+#
+# Applied via Kustomize patchesStrategicMerge in base/kustomization.yaml
+# ─────────────────────────────────────────────────────────────────
+
+# ── Marketplace Anti-Affinity ──────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arc-marketplace
+spec:
+  template:
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: arc-marketplace
+                topologyKey: kubernetes.io/hostname

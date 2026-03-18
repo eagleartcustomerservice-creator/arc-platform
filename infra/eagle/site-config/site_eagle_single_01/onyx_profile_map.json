@@ -1,0 +1,29 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-02-20T00:00:00Z",
+  "printer_class_maps": [
+    {
+      "printer_class": "AQ44",
+      "lane": "AQ",
+      "map": {
+        "AQ_MEDIA_EPSON_ENHANCED_MATTE": "ONYX_PROFILE_AQ44_EPSON_ENHANCED_MATTE_V1",
+        "AQ_MEDIA_EPSON_COLD_PRESS": "ONYX_PROFILE_AQ44_EPSON_COLD_PRESS_V1",
+        "AQ_MEDIA_EPSON_HOT_PRESS": "ONYX_PROFILE_AQ44_EPSON_HOT_PRESS_V1"
+      }
+    },
+    {
+      "printer_class": "AQ64",
+      "lane": "AQ",
+      "map": {
+        "AQ_MEDIA_EPSON_ENHANCED_MATTE": "ONYX_PROFILE_AQ64_EPSON_ENHANCED_MATTE_V1",
+        "AQ_MEDIA_EPSON_COLD_PRESS": "ONYX_PROFILE_AQ64_EPSON_COLD_PRESS_V1",
+        "AQ_MEDIA_EPSON_HOT_PRESS": "ONYX_PROFILE_AQ64_EPSON_HOT_PRESS_V1"
+      }
+    }
+  ],
+  "policy": {
+    "require_profile_for_media": true,
+    "unknown_profile_policy": "hard_block",
+    "cross_lane_policy": "hard_block"
+  }
+}

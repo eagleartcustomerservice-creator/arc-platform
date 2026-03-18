@@ -1,0 +1,54 @@
+# ── Dependencies & Build Outputs ─────────────────────────────────
+node_modules
+dist
+dist-app
+dist-tests
+coverage
+artifacts
+cache
+typechain-types
+
+# ── Source not needed in API image ───────────────────────────────
+web
+tests
+demos
+examples
+docs
+infra
+chain
+contracts
+.github
+.storybook
+tools
+schemas
+arc-trust
+public
+uploads
+
+# ── Config / Editor ──────────────────────────────────────────────
+.git
+.env
+.env.*
+.eslintrc.cjs
+.prettierrc
+.prettierignore
+.DS_Store
+*.swp
+*.log
+
+# ── Data / State ─────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+data/
+state/
+reports/
+
+# ── Docs (keep README for reference) ────────────────────────────
+*.md
+!README.md
+
+# ── CI/CD ────────────────────────────────────────────────────────
+docker-compose.yml
+Dockerfile.litestream
+hardhat.config.cjs

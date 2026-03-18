@@ -1,0 +1,109 @@
+workflow_id: "wf.chroma_intake_certify_publish_external"
+version: "1.0"
+description: "Chroma Intake -> Hash -> Meta Validate -> Asset Create -> Certification -> Derivatives -> Bundle Hash -> Delivery Package -> (Optional) Listing Publish"
+steps:
+
+  - id: "ingest_create"
+    tool_id: "arc.asset.ingest.create.v1"
+    payload:
+      external_reference_id: "{{tuple.object.object_id}}"
+    save_as: "ingest"
+
+  - id: "attach_file"
+    tool_id: "arc.asset.ingest.attach_file.v1"
+    payload:
+      ingest_id: "{{ingest.ingest_id}}"
+      object_key: "{{tuple.context.object_key}}"
+      file_name: "{{tuple.context.file_name}}"
+      mime_type: "{{tuple.context.mime_type}}"
+    save_as: "file"
+
+  - id: "hashes"
+    tool_id: "arc.asset.ingest.compute_hashes.v1"
+    payload:
+      ingest_id: "{{ingest.ingest_id}}"
+      file_id: "{{file.file_id}}"
+    save_as: "hash"
+
+  - id: "meta_extract"
+    tool_id: "arc.asset.metadata.extract.v1"
+    payload:
+      ingest_id: "{{ingest.ingest_id}}"
+      file_id: "{{file.file_id}}"
+    save_as: "meta_raw"
+
+  - id: "meta_validate"
+    tool_id: "arc.asset.metadata.validate.v1"
+    payload:
+      ingest_id: "{{ingest.ingest_id}}"
+      arc_meta: "{{tuple.context.arc_meta}}"
+      arc_meta_hash: "{{tuple.context.arc_meta_hash}}"
+    save_as: "meta_norm"
+
+  - id: "asset_create"
+    tool_id: "arc.asset.record.create.v1"
+    payload:
+      ingest_id: "{{ingest.ingest_id}}"
+      sha256: "{{hash.sha256}}"
+      arc_meta_norm_id: "{{meta_norm.arc_meta_norm_id}}"
+    save_as: "asset"
+
+  - id: "cert_issue"
+    tool_id: "arc.asset.certification.issue.v1"
+    payload:
+      asset_id: "{{asset.asset_id}}"
+      version_id: "{{asset.version_id}}"
+      capture_session_id: "{{tuple.context.capture_session_id}}"
+    save_as: "cert"
+
+  - id: "deriv_job_create"
+    tool_id: "arc.derivative.job.create.v1"
+    payload:
+      asset_id: "{{asset.asset_id}}"
+      version_id: "{{asset.version_id}}"
+      preset_pack_id: "{{tuple.context.preset_pack_id}}"
+    save_as: "djob"
+
+  - id: "deriv_job_run"
+    tool_id: "arc.derivative.job.run.v1"
+    payload:
+      job_id: "{{djob.job_id}}"
+    save_as: "djob_run"
+
+  - id: "bundle_hash"
+    tool_id: "arc.derivative.bundle.hash.v1"
+    payload:
+      bundle_id: "{{djob_run.bundle_id}}"
+      manifest_hash: "{{djob_run.manifest_hash}}"
+    save_as: "bundle"
+
+  # NOTE: DeliveryGuard will inject watermark+downsample BEFORE this step for external_partner destination.
+  - id: "delivery_package"
+    tool_id: "arc.license.delivery.package.v1"
+    payload:
+      license_grant_id: "{{tuple.context.license_grant_id}}"
+      bundle_id: "{{djob_run.bundle_id}}"
+      delivery_profile_id: "{{tuple.context.delivery_profile_id}}"
+      # DeliveryGuard will force:
+      # - ttl_seconds
+      # - primary_output_id (downsampled or watermarked output)
+    save_as: "delivery"
+
+  # Optional: listing creation/publish in same workflow
+  - id: "listing_create"
+    tool_id: "arc.listing.create.v1"
+    payload:
+      asset_id: "{{asset.asset_id}}"
+      edition_profile_id: "{{tuple.context.edition_profile_id}}"
+      listing_hash: "{{tuple.context.listing_hash}}"
+      title: "{{tuple.context.listing_title}}"
+      price_cents: "{{tuple.context.price_cents}}"
+    save_as: "listing"
+
+  - id: "listing_publish"
+    tool_id: "arc.listing.publish.v1"
+    payload:
+      listing_id: "{{listing.listing_id}}"
+      publish_hash: "{{tuple.context.publish_hash}}"
+      approval_ticket_id: "{{tuple.context.approval_ticket_id}}"
+    save_as: "published"

@@ -1,0 +1,38 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — Kustomize base
+#
+# Usage:
+#   kubectl apply -k infra/k8s/base/
+#   kubectl diff  -k infra/k8s/base/
+# ─────────────────────────────────────────────────────────────────
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: arc-platform
+
+commonLabels:
+  app.kubernetes.io/part-of: arc-platform
+  app.kubernetes.io/managed-by: kustomize
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  # secrets.yaml removed from base — use sealed-secrets, external-secrets,
+  # or kubectl create secret in each environment overlay.
+  # See secrets.yaml.template for reference.
+  - api-deployment.yaml
+  - litestream-config.yaml
+  - redis.yaml
+  - portals.yaml
+  - ingress.yaml
+  - network-policy.yaml
+  - backup-cronjob.yaml
+  - cert-issuer.yaml
+  - rbac.yaml
+  - resource-limits.yaml
+  - marketplace-hpa.yaml
+  - fluent-bit.yaml
+  - prometheus.yaml
+
+patchesStrategicMerge:
+  - anti-affinity-patch.yaml

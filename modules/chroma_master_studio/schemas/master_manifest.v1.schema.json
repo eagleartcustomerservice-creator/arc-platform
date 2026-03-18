@@ -1,0 +1,85 @@
+{
+  "$id": "cms.master_manifest.v1.1",
+  "type": "object",
+  "required": [
+    "schema",
+    "engine",
+    "session_id",
+    "asset_id",
+    "input",
+    "policy",
+    "edit_graph_sha256",
+    "export",
+    "created_at"
+  ],
+  "properties": {
+    "schema": { "const": "cms.master_manifest.v1.1" },
+    "engine": {
+      "type": "object",
+      "required": ["cms_engine_build_id", "cms_worker_version", "runtime"],
+      "properties": {
+        "cms_engine_build_id": { "type": "string" },
+        "cms_worker_version": { "type": "string" },
+        "runtime": {
+          "type": "object",
+          "required": ["node", "sharp", "lcms"],
+          "properties": {
+            "node": { "type": "string" },
+            "sharp": { "type": ["string", "null"] },
+            "lcms": { "type": ["string", "null"] }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "session_id": { "type": "string" },
+    "asset_id": { "type": "string" },
+    "input": {
+      "type": "object",
+      "required": ["object_key", "sha256", "mime"],
+      "properties": {
+        "object_key": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "mime": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "required": ["policy_id", "working_space", "profiles"],
+      "properties": {
+        "policy_id": { "type": "string" },
+        "working_space": { "type": "string", "enum": ["AdobeRGB1998", "sRGB", "ProPhotoRGB"] },
+        "profiles": {
+          "type": "object",
+          "required": ["source_profile_sha256", "device_link_sha256"],
+          "properties": {
+            "source_profile_sha256": { "type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$" },
+            "device_link_sha256": { "type": ["string", "null"] }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "edit_graph_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+    "export": {
+      "type": "object",
+      "required": ["object_key", "sha256", "bytes", "w", "h", "dpi_x", "dpi_y", "icc_profile_sha256"],
+      "properties": {
+        "object_key": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "w": { "type": "integer", "minimum": 1 },
+        "h": { "type": "integer", "minimum": 1 },
+        "dpi_x": { "type": "number", "minimum": 1 },
+        "dpi_y": { "type": "number", "minimum": 1 },
+        "icc_profile_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
+      },
+      "additionalProperties": false
+    },
+    "created_at": { "type": "string" }
+  },
+  "additionalProperties": false
+}

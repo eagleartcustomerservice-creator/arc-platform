@@ -1,0 +1,53 @@
+{
+  "rip_queues": [
+    {
+      "id": "RIP_AQ44",
+      "printer_class": "AQ44",
+      "lane": "AQ",
+      "hotfolder_root": "/eagle/hot/RIP_AQ44",
+      "allowed_media_prefix": "AQ_MEDIA_"
+    },
+    {
+      "id": "RIP_AQ64",
+      "printer_class": "AQ64",
+      "lane": "AQ",
+      "hotfolder_root": "/eagle/hot/RIP_AQ64",
+      "allowed_media_prefix": "AQ_MEDIA_"
+    },
+    {
+      "id": "RIP_SOL64",
+      "printer_class": "SOL64",
+      "lane": "SOL",
+      "hotfolder_root": "/eagle/hot/RIP_SOL64",
+      "allowed_media_prefix": "SOL_MEDIA_"
+    }
+  ],
+  "dispatch_queues": [
+    { "id": "P_AQ44_01", "printer_class": "AQ44", "lane": "AQ", "path": "/eagle/dispatch/P_AQ44_01/queue" },
+    { "id": "P_AQ44_02", "printer_class": "AQ44", "lane": "AQ", "path": "/eagle/dispatch/P_AQ44_02/queue" },
+    { "id": "P_AQ64_01", "printer_class": "AQ64", "lane": "AQ", "path": "/eagle/dispatch/P_AQ64_01/queue" },
+    { "id": "P_AQ64_02", "printer_class": "AQ64", "lane": "AQ", "path": "/eagle/dispatch/P_AQ64_02/queue" },
+    { "id": "P_SOL64_01", "printer_class": "SOL64", "lane": "SOL", "path": "/eagle/dispatch/P_SOL64_01/queue" },
+    { "id": "P_SOL64_02", "printer_class": "SOL64", "lane": "SOL", "path": "/eagle/dispatch/P_SOL64_02/queue" }
+  ],
+  "routing_rules": {
+    "selection": "score_based",
+    "hard_blocks": [
+      "printer_status_not_ready",
+      "media_mismatch",
+      "media_unknown",
+      "calibration_stale",
+      "cross_lane_attempt"
+    ],
+    "requirements": {
+      "require_device_sensed_media": true
+    },
+    "scoring": {
+      "ready": 10,
+      "media_match": 10,
+      "calibration_fresh": 5,
+      "queue_depth_penalty": 2,
+      "recent_warning_penalty": 5
+    }
+  }
+}

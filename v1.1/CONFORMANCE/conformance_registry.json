@@ -1,0 +1,42 @@
+{
+  "schema_version": "arc-trust-conformance-registry-1.1",
+  "registry_id": "arc-trust-public-conformance-registry-v1.1",
+  "canonicalization": {
+    "id": "ARC-C14N-v1.1",
+    "tool": "jq",
+    "args": [
+      "-S",
+      "del(.integrity)"
+    ],
+    "notes": "Canonical bytes = UTF-8 JSON text emitted by jq with sorted keys (-S) after deleting the integrity block. Hash inputs MUST be these canonical bytes."
+  },
+  "published_at": "2026-01-30T00:00:00Z",
+  "spec_ref": {
+    "id": "ARC-TRUST-SPEC-v1.1",
+    "sha256": "TBD"
+  },
+  "specs": [
+    {
+      "type": "spec",
+      "name": "public-verification-surface",
+      "version": "v1.1",
+      "path": "../v1.0/SPEC/public-verification-surface.md",
+      "hash": "sha256:ab7f35fffe5a302e1c366ded53b44165079b5e2c19ae7c2860998470fd91784e",
+      "status": "canonical"
+    },
+    {
+      "type": "spec",
+      "name": "registry-hash-model",
+      "version": "v1.1",
+      "path": "../v1.1/SPEC/registry-hash-model.md",
+      "hash": "TBD",
+      "status": "canonical"
+    }
+  ],
+  "entries": [],
+  "integrity": {
+    "document_sha256": "TBD",
+    "assertions_sha256": "TBD",
+    "signatures": []
+  }
+}

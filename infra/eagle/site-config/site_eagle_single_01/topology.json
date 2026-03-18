@@ -1,0 +1,120 @@
+{
+  "site": {
+    "site_id": "site_eagle_single_01",
+    "site_name": "Eagle Main Production",
+    "timezone": "America/New_York",
+    "status": "active"
+  },
+  "printers": [
+    {
+      "printer_id": "P_AQ44_01",
+      "lane": "AQ",
+      "printer_class": "AQ44",
+      "adapter": "snmp",
+      "host": "10.30.0.41",
+      "calibration_max_age_hours": 24,
+      "media_source": "device_sensed",
+      "enabled": true
+    },
+    {
+      "printer_id": "P_AQ44_02",
+      "lane": "AQ",
+      "printer_class": "AQ44",
+      "adapter": "snmp",
+      "host": "10.30.0.42",
+      "calibration_max_age_hours": 24,
+      "media_source": "device_sensed",
+      "enabled": true
+    },
+    {
+      "printer_id": "P_AQ64_01",
+      "lane": "AQ",
+      "printer_class": "AQ64",
+      "adapter": "snmp",
+      "host": "10.30.0.51",
+      "calibration_max_age_hours": 24,
+      "media_source": "device_sensed",
+      "enabled": true
+    },
+    {
+      "printer_id": "P_AQ64_02",
+      "lane": "AQ",
+      "printer_class": "AQ64",
+      "adapter": "snmp",
+      "host": "10.30.0.52",
+      "calibration_max_age_hours": 24,
+      "media_source": "device_sensed",
+      "enabled": true
+    },
+    {
+      "printer_id": "P_SOL64_01",
+      "lane": "SOL",
+      "printer_class": "SOL64",
+      "adapter": "snmp",
+      "host": "10.30.0.61",
+      "calibration_max_age_hours": 24,
+      "media_source": "device_sensed",
+      "enabled": true
+    },
+    {
+      "printer_id": "P_SOL64_02",
+      "lane": "SOL",
+      "printer_class": "SOL64",
+      "adapter": "snmp",
+      "host": "10.30.0.62",
+      "calibration_max_age_hours": 24,
+      "media_source": "device_sensed",
+      "enabled": true
+    }
+  ],
+  "dispatch_queues": [
+    {
+      "dispatch_queue_id": "P_AQ44_01",
+      "printer_id": "P_AQ44_01",
+      "lane": "AQ",
+      "printer_class": "AQ44",
+      "queue_path": "/eagle/dispatch/P_AQ44_01/queue",
+      "state": "active"
+    },
+    {
+      "dispatch_queue_id": "P_AQ44_02",
+      "printer_id": "P_AQ44_02",
+      "lane": "AQ",
+      "printer_class": "AQ44",
+      "queue_path": "/eagle/dispatch/P_AQ44_02/queue",
+      "state": "active"
+    },
+    {
+      "dispatch_queue_id": "P_AQ64_01",
+      "printer_id": "P_AQ64_01",
+      "lane": "AQ",
+      "printer_class": "AQ64",
+      "queue_path": "/eagle/dispatch/P_AQ64_01/queue",
+      "state": "active"
+    },
+    {
+      "dispatch_queue_id": "P_AQ64_02",
+      "printer_id": "P_AQ64_02",
+      "lane": "AQ",
+      "printer_class": "AQ64",
+      "queue_path": "/eagle/dispatch/P_AQ64_02/queue",
+      "state": "active"
+    },
+    {
+      "dispatch_queue_id": "P_SOL64_01",
+      "printer_id": "P_SOL64_01",
+      "lane": "SOL",
+      "printer_class": "SOL64",
+      "queue_path": "/eagle/dispatch/P_SOL64_01/queue",
+      "state": "active"
+    },
+    {
+      "dispatch_queue_id": "P_SOL64_02",
+      "printer_id": "P_SOL64_02",
+      "lane": "SOL",
+      "printer_class": "SOL64",
+      "queue_path": "/eagle/dispatch/P_SOL64_02/queue",
+      "state": "active"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "schema_version": "arc-trust-conformance-declaration-1.0",
+  "declaration_id": "arc-conformance-arc-trust-v1.0-8961234e",
+  "issued_at": "2026-01-30T00:00:00Z",
+  "issuer": {
+    "name": "ARC (Art Reproduction Co.)",
+    "type": "project",
+    "website": "https://eaglefinearts.com",
+    "contact_email": "support@eaglefinearts.com",
+    "jurisdiction": "US-FL",
+    "identifier": { "scheme": "other", "value": "arc-core" }
+  },
+  "spec": {
+    "canonical_tag": "arc-trust-v1.0",
+    "canonical_path": "arc-trust/v1.0/SPEC/ARC_TRUST_SPEC_v1.0.md",
+    "sha256": "8961234e830e86265325d5b97a48358e9969df1e0c864fd5f2f4578dac6468a3",
+    "spec_url": "https://github.com/eagleartcustomerservice-creator/arc-core/releases/tag/arc-trust-v1.0"
+  },
+  "targets": {
+    "system_name": "arc-core",
+    "system_version": "v1.4.0",
+    "deployment": "mixed",
+    "repo": {
+      "url": "https://github.com/eagleartcustomerservice-creator/arc-core",
+      "tag": "arc-core-v1.4.0"
+    }
+  },
+  "claims": {
+    "level": "partial",
+    "profiles": ["policy-hash-anchored", "ttl-deterministic-failures", "registry-backed-reason-codes"],
+    "required_controls": {
+      "policy_hashing": true,
+      "audit_immutability": true,
+      "ttl_enforcement": true,
+      "reason_code_registry": true
+    },
+    "registries": {
+      "transition_keys": {
+        "path": "arc-trust/v1.0/REGISTRIES/transition_keys.json",
+        "sha256": "d721dbb08c71efa23b9fccc61dbf8a55b2d1126a54f6d96594d28af83eb94415"
+      },
+      "reason_codes": {
+        "path": "arc-trust/v1.0/REGISTRIES/reason_codes.json",
+        "sha256": "28281259d6f6fddba0a8bb90b4f9bba44df3140453e591fed9a0c727d1b83637"
+      },
+      "object_types": {
+        "path": "arc-trust/v1.0/REGISTRIES/object_types.json",
+        "sha256": "d32bb22334aca958ea90ed44483f598f16a965adcb7e06abbe3a5ef170d78ca8"
+      },
+      "failure_codes": {
+        "path": "arc-trust/v1.0/REGISTRIES/failure_codes.json",
+        "sha256": "81eedbb92abcf84ab7c30e78bb0f1cdd0be76ecb46e85034d47682dda5b16c9d"
+      }
+    }
+  },
+  "evidence": {
+    "artifacts": [
+      {
+        "type": "pdf",
+        "path": "arc-trust/v1.0/RELEASE/ARC_Trust_Specification_v1.0.pdf",
+        "sha256": "6c4dcb40b21ace8bae07bf83660364dddcc2c5bb0aeed2edd83cb36c9ecebcd8"
+      },
+      {
+        "type": "html",
+        "path": "arc-trust/v1.0/RELEASE/ARC_Trust_Specification_v1.0.html",
+        "sha256": "97d89b6d8eb9b5e9b2aa058aad4c79ff3ed8161ed77d874f97feb504b4d6382d"
+      },
+      {
+        "type": "sha256",
+        "path": "arc-trust/v1.0/RELEASE/release.sha256",
+        "sha256": "56f16fc2bf28be2dee7f6ba0b3b8351f4186ab354b83b52ffa44478c79288792"
+      }
+    ],
+    "notes": "ARC declares conformance against ARC Trust Specification v1.0 with partial level. Required controls are implemented for policy hashing, TTL enforcement, and deterministic failure signaling. Evidence artifacts are provided as release assets."
+  },
+  "integrity": {
+    "document_sha256": "78596f6b8e64ffdbd9dc82529496e0b86f964648783b26fe772496ca8caa956d",
+    "signatures": []
+  }
+}

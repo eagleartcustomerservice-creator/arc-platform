@@ -1,0 +1,21 @@
+# ── Test & Dev Files ─────────────────────────────────────────────
+e2e
+playwright.config.ts
+playwright-report
+vitest.config.ts
+vitest.setup.ts
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/__tests__
+
+# ── Build / Cache ────────────────────────────────────────────────
+**/node_modules
+**/.next
+**/out
+coverage
+
+# ── Editor / OS ──────────────────────────────────────────────────
+.DS_Store
+*.swp
+*.log

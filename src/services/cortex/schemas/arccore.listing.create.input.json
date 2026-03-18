@@ -1,0 +1,12 @@
+{
+  "$id": "arccore.listing.create.input",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["asset_id", "edition_profile_id", "listing_hash"],
+  "properties": {
+    "asset_id": { "type": "string", "minLength": 1 },
+    "edition_profile_id": { "type": "string", "minLength": 1 },
+    "listing_hash": { "type": "string", "minLength": 64, "description": "SHA-256 of listing config" }
+  },
+  "additionalProperties": false
+}

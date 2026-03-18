@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "code": "distribution_orders_cleared",
+      "object_type": "Distribution",
+      "semantics": "Orders closeout completed"
+    },
+    {
+      "code": "distribution_licenses_cleared",
+      "object_type": "Distribution",
+      "semantics": "Licenses closeout completed"
+    },
+    {
+      "code": "distribution_utilities_cleared",
+      "object_type": "Distribution",
+      "semantics": "Utilities closeout completed"
+    }
+  ],
+  "registry": "reason_codes",
+  "version": "1.0"
+}

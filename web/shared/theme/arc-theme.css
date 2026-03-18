@@ -1,0 +1,273 @@
+/*
+ * ARC Black/Gold Design System — Tailwind v4 Theme
+ *
+ * This file defines the entire ARC token set as CSS custom properties
+ * and Tailwind v4 @theme directives. Import this in each portal's globals.css.
+ *
+ * Rule: Gold is a signal, not wallpaper.
+ */
+
+@import "tailwindcss";
+
+/* Ensure Tailwind scans shared components used across all portals */
+@source "../../shared";
+
+/* ────────────────────────────────────────────────────────────
+   CUSTOM PROPERTIES (consumed by components directly)
+   ──────────────────────────────────────────────────────────── */
+
+:root {
+  /* Neutrals */
+  --arc-black: #07070A;
+  --arc-bg-1: #0E0F14;
+  --arc-bg-2: #141622;
+  --arc-bg-3: #1A1D2E;
+  --arc-border-1: #24273A;
+  --arc-border-2: #2F3347;
+  --arc-text-1: #E7E7EE;
+  --arc-text-2: #A7A9B7;
+  --arc-text-3: #6B6E80;
+
+  /* Gold system */
+  --arc-gold-1: #D6B15E;
+  --arc-gold-2: #E3C77A;
+  --arc-gold-3: #A8842D;
+  --arc-gold-dim: rgba(214, 177, 94, 0.12);
+  --arc-gold-border: rgba(214, 177, 94, 0.25);
+
+  /* Semantic */
+  --arc-success: #2D8A5E;
+  --arc-success-dim: rgba(45, 138, 94, 0.15);
+  --arc-warning: #C9952A;
+  --arc-warning-dim: rgba(201, 149, 42, 0.15);
+  --arc-danger: #A63D3D;
+  --arc-danger-dim: rgba(166, 61, 61, 0.15);
+  --arc-info: #4A7FB5;
+  --arc-info-dim: rgba(74, 127, 181, 0.15);
+
+  /* Typography */
+  --arc-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --arc-font-display: 'Inter Tight', 'Inter', system-ui, sans-serif;
+  --arc-font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+
+  /* Spacing */
+  --arc-page-x: 1.5rem;
+  --arc-page-x-lg: 2rem;
+  --arc-section-gap: 2.5rem;
+  --arc-card-padding: 1.25rem;
+  --arc-nav-width: 16rem;
+  --arc-nav-collapsed: 4rem;
+  --arc-topbar-height: 3.5rem;
+  --arc-rail-width: 380px;
+  --arc-rail-collapsed-width: 48px;
+
+  /* Radii */
+  --arc-radius-panel: 1rem;
+  --arc-radius-card: 0.75rem;
+  --arc-radius-button: 0.5rem;
+  --arc-radius-pill: 9999px;
+  --arc-radius-small: 0.375rem;
+
+  /* Shadows */
+  --arc-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.25), 0 0 1px rgba(0, 0, 0, 0.3);
+  --arc-shadow-card-hover: 0 4px 16px rgba(0, 0, 0, 0.35), 0 0 1px rgba(0, 0, 0, 0.4);
+  --arc-shadow-panel: 0 8px 32px rgba(0, 0, 0, 0.4);
+  --arc-shadow-dropdown: 0 4px 24px rgba(0, 0, 0, 0.5), 0 0 1px rgba(0, 0, 0, 0.3);
+  --arc-shadow-gold-glow: 0 0 20px rgba(214, 177, 94, 0.15), 0 0 4px rgba(214, 177, 94, 0.3);
+  --arc-shadow-gold-glow-lg: 0 0 40px rgba(214, 177, 94, 0.2), 0 0 8px rgba(214, 177, 94, 0.4);
+
+  /* Motion */
+  --arc-transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --arc-transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --arc-transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ────────────────────────────────────────────────────────────
+   TAILWIND v4 @theme (makes tokens available as utilities)
+   ──────────────────────────────────────────────────────────── */
+
+@theme {
+  /* Colors */
+  --color-arc-black: #07070A;
+  --color-arc-bg-1: #0E0F14;
+  --color-arc-bg-2: #141622;
+  --color-arc-bg-3: #1A1D2E;
+  --color-arc-border-1: #24273A;
+  --color-arc-border-2: #2F3347;
+  --color-arc-text-1: #E7E7EE;
+  --color-arc-text-2: #A7A9B7;
+  --color-arc-text-3: #6B6E80;
+
+  --color-arc-gold-1: #D6B15E;
+  --color-arc-gold-2: #E3C77A;
+  --color-arc-gold-3: #A8842D;
+  --color-arc-gold-dim: rgba(214, 177, 94, 0.12);
+  --color-arc-gold-border: rgba(214, 177, 94, 0.25);
+
+  --color-arc-success: #2D8A5E;
+  --color-arc-success-dim: rgba(45, 138, 94, 0.15);
+  --color-arc-warning: #C9952A;
+  --color-arc-warning-dim: rgba(201, 149, 42, 0.15);
+  --color-arc-danger: #A63D3D;
+  --color-arc-danger-dim: rgba(166, 61, 61, 0.15);
+  --color-arc-info: #4A7FB5;
+  --color-arc-info-dim: rgba(74, 127, 181, 0.15);
+
+  /* Font families */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Inter Tight', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+
+  /* Border radius */
+  --radius-panel: 1rem;
+  --radius-card: 0.75rem;
+  --radius-button: 0.5rem;
+  --radius-pill: 9999px;
+  --radius-small: 0.375rem;
+
+  /* Shadows */
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.25), 0 0 1px rgba(0, 0, 0, 0.3);
+  --shadow-card-hover: 0 4px 16px rgba(0, 0, 0, 0.35), 0 0 1px rgba(0, 0, 0, 0.4);
+  --shadow-panel: 0 8px 32px rgba(0, 0, 0, 0.4);
+  --shadow-gold-glow: 0 0 20px rgba(214, 177, 94, 0.15), 0 0 4px rgba(214, 177, 94, 0.3);
+}
+
+/* ────────────────────────────────────────────────────────────
+   BASE STYLES (dark-first, matte backgrounds, metallic highlights)
+   ──────────────────────────────────────────────────────────── */
+
+html {
+  background-color: var(--arc-black);
+  color: var(--arc-text-1);
+  color-scheme: dark;
+  font-family: var(--arc-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: var(--arc-black);
+  min-height: 100vh;
+}
+
+/* Selection */
+::selection {
+  background: rgba(214, 177, 94, 0.3);
+  color: var(--arc-text-1);
+}
+
+/* Scrollbar (subtle) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--arc-border-1);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--arc-border-2);
+}
+
+/* Focus rings — gold */
+*:focus-visible {
+  outline: 2px solid var(--arc-gold-1);
+  outline-offset: 2px;
+}
+
+/* ────────────────────────────────────────────────────────────
+   UTILITY CLASSES (component-level)
+   ──────────────────────────────────────────────────────────── */
+
+/* Gold glint animation for primary CTA hover */
+@keyframes glint {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.arc-glint {
+  position: relative;
+  overflow: hidden;
+}
+
+.arc-glint::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.12) 45%,
+    rgba(255, 255, 255, 0.05) 55%,
+    transparent 75%
+  );
+  background-size: 200% 100%;
+  opacity: 0;
+  transition: opacity var(--arc-transition-fast);
+  pointer-events: none;
+}
+
+.arc-glint:hover::after {
+  opacity: 1;
+  animation: glint 0.8s ease-out;
+}
+
+/* Vault border (archive/certification areas) */
+.arc-vault {
+  background: var(--arc-black);
+  border: 1px solid var(--arc-gold-border);
+  box-shadow: inset 0 1px 0 rgba(214, 177, 94, 0.06);
+}
+
+/* Muted surface gradient for cards */
+.arc-surface {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.02) 0%,
+    transparent 100%
+  );
+}
+
+/* ── Rich Text Editor (TipTap / ProseMirror) ────────────── */
+.ProseMirror { outline: none; color: var(--arc-text-1); font-size: 0.875rem; line-height: 1.625; }
+.ProseMirror p { margin: 0.5em 0; }
+.ProseMirror h2 { font-size: 1.125rem; font-weight: 600; margin: 1em 0 0.5em; color: var(--arc-text-1); }
+.ProseMirror h3 { font-size: 1rem; font-weight: 600; margin: 0.75em 0 0.5em; color: var(--arc-text-1); }
+.ProseMirror ul, .ProseMirror ol { padding-left: 1.5em; margin: 0.5em 0; }
+.ProseMirror li { margin: 0.25em 0; }
+.ProseMirror blockquote { border-left: 3px solid var(--arc-gold-dim); padding-left: 1em; color: var(--arc-text-2); margin: 0.75em 0; }
+.ProseMirror a, .arc-rte-link { color: var(--arc-gold-1); text-decoration: underline; }
+.ProseMirror hr { border: none; border-top: 1px solid var(--arc-border-1); margin: 1em 0; }
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--arc-text-3);
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
+
+/* Read-only rich text display */
+.prose-arc { font-size: 0.875rem; line-height: 1.625; color: var(--arc-text-1); }
+.prose-arc p { margin: 0.25em 0; }
+.prose-arc h2 { font-size: 1.125rem; font-weight: 600; margin: 0.75em 0 0.25em; }
+.prose-arc h3 { font-size: 1rem; font-weight: 600; margin: 0.5em 0 0.25em; }
+.prose-arc ul, .prose-arc ol { padding-left: 1.5em; margin: 0.5em 0; }
+.prose-arc blockquote { border-left: 3px solid var(--arc-gold-dim); padding-left: 1em; color: var(--arc-text-2); }
+.prose-arc a { color: var(--arc-gold-1); text-decoration: underline; }
+
+/* ── Cortex Rail content offset ──────────────────────────── */
+/* Drives padding on main content so the rail doesn't overlap */
+@media (min-width: 1024px) {
+  html[data-cortex-mode="collapsed"] .cortex-content-offset {
+    padding-right: var(--arc-rail-collapsed-width);
+  }
+  html[data-cortex-mode="expanded"] .cortex-content-offset {
+    padding-right: var(--arc-rail-width);
+  }
+}

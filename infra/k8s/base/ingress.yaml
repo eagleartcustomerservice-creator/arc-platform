@@ -1,0 +1,120 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — Ingress (nginx-ingress-controller)
+#
+# Routes:
+#   api.arc.art          → arc-api:3000
+#   marketplace.arc.art  → arc-marketplace:3100
+#   portal.arc.art       → arc-portal:3200
+#   artist.arc.art       → arc-artist:3300
+#   eagle.arc.art        → arc-eagle:3400
+#   chroma.arc.art       → arc-chroma:3500
+#
+# TLS via cert-manager (Let's Encrypt)
+# ─────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: arc-ingress
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/part-of: arc-platform
+  annotations:
+    # TLS
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    # NGINX settings
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "10"
+    # Security headers
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "X-Frame-Options: DENY";
+      more_set_headers "X-Content-Type-Options: nosniff";
+      more_set_headers "X-XSS-Protection: 1; mode=block";
+      more_set_headers "Referrer-Policy: strict-origin-when-cross-origin";
+    # Rate limiting at ingress level
+    nginx.ingress.kubernetes.io/limit-rps: "50"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "5"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - api.arc.art
+        - marketplace.arc.art
+        - portal.arc.art
+        - artist.arc.art
+        - eagle.arc.art
+        - chroma.arc.art
+      secretName: arc-tls
+  rules:
+    # ── API ──────────────────────────────────────────────────────
+    - host: api.arc.art
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: arc-api
+                port:
+                  number: 3000
+
+    # ── Marketplace ──────────────────────────────────────────────
+    - host: marketplace.arc.art
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: arc-marketplace
+                port:
+                  number: 3100
+
+    # ── ARC Portal ─────────────────────────────────────────────
+    - host: portal.arc.art
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: arc-portal
+                port:
+                  number: 3200
+
+    # ── Artist ───────────────────────────────────────────────────
+    - host: artist.arc.art
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: arc-artist
+                port:
+                  number: 3300
+
+    # ── Eagle Portal ───────────────────────────────────────────
+    - host: eagle.arc.art
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: arc-eagle
+                port:
+                  number: 3400
+
+    # ── Chroma Portal ──────────────────────────────────────────
+    - host: chroma.arc.art
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: arc-chroma
+                port:
+                  number: 3500

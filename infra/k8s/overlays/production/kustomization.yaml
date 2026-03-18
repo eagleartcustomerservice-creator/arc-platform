@@ -1,0 +1,186 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — Production Overlay
+#
+# Differences from base:
+#   - API: StatefulSet replicas=1 (SQLite single-writer constraint)
+#   - Litestream streaming replication active (RPO ~10s)
+#   - Portal replicas: 2 (marketplace), 1 (others)
+#   - Production env vars (stricter limits, full monitoring)
+#   - Production TLS + hosts
+#   - Pod disruption budgets for zero-downtime portal rollouts
+#   - Fluent Bit log shipping to S3 (SOC2 CC7.1/CC7.2)
+#
+# Deploy:
+#   kubectl apply -k infra/k8s/overlays/production
+# ─────────────────────────────────────────────────────────────────
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: arc-platform
+
+commonLabels:
+  app.kubernetes.io/instance: production
+
+resources:
+  - ../../base
+  - pdb.yaml
+
+patches:
+  # ── API StatefulSet: enforce single replica ───────────────────
+  - target:
+      kind: StatefulSet
+      name: arc-api
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 1
+
+  # ── Marketplace: 2 replicas (highest traffic portal) ───────────
+  - target:
+      kind: Deployment
+      name: arc-marketplace
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 2
+
+  # ── API container: production image pull policy ────────────────
+  - target:
+      kind: StatefulSet
+      name: arc-api
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+
+  # ── Portal containers: production image pull policy ────────────
+  - target:
+      kind: Deployment
+      name: arc-marketplace
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+
+  - target:
+      kind: Deployment
+      name: arc-portal
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+
+  - target:
+      kind: Deployment
+      name: arc-artist
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+
+  - target:
+      kind: Deployment
+      name: arc-eagle
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+
+  - target:
+      kind: Deployment
+      name: arc-chroma
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+
+  # ── API resources: production sizing ───────────────────────────
+  - target:
+      kind: StatefulSet
+      name: arc-api
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            cpu: "2"
+            memory: 2Gi
+
+  # ── Portal resources: production sizing ────────────────────────
+  - target:
+      kind: Deployment
+      name: arc-marketplace
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 200m
+            memory: 512Mi
+          limits:
+            cpu: "1"
+            memory: 1Gi
+
+  # ── VolumeClaimTemplates: production storage (50Gi SSD) ────────
+  - target:
+      kind: StatefulSet
+      name: arc-api
+    patch: |
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
+        value: 50Gi
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: ssd
+
+  # ── Ingress: production rate limit ─────────────────────────────
+  - target:
+      kind: Ingress
+      name: arc-ingress
+    patch: |
+      - op: replace
+        path: /metadata/annotations/nginx.ingress.kubernetes.io~1limit-rps
+        value: "100"
+
+# ── ConfigMap overrides ────────────────────────────────────────
+configMapGenerator:
+  - name: arc-config
+    behavior: merge
+    literals:
+      - NODE_ENV=production
+      - LOG_LEVEL=info
+      - CORS_ORIGIN=https://marketplace.arc.art,https://portal.arc.art,https://artist.arc.art,https://eagle.arc.art,https://chroma.arc.art
+      - RATE_LIMIT_MAX=1000
+      - RATE_LIMIT_WINDOW=60000
+      - FRONTEND_URL=https://marketplace.arc.art
+      - AI_MONTHLY_BUDGET=10.00
+      - SLA_WATCHDOG_ENABLED=true
+      - SLA_WATCHDOG_INTERVAL_MS=60000
+      - WEBHOOK_OUTBOX_ENABLED=true
+      - CDC_ENABLED=true
+      - MINT_DAILY_CAP=50
+      - ENABLE_REAL_EMBEDDINGS=false
+      - EMAIL_ENABLED=true
+      - EMAIL_PROVIDER=sendgrid
+      # Litestream S3 replication
+      - LITESTREAM_S3_BUCKET=arc-backups
+      - LITESTREAM_S3_PREFIX=db/arc-core/production
+      - LITESTREAM_S3_REGION=us-east-1
+      # Fluent Bit log shipping (SOC2 CC7.1/CC7.2)
+      - S3_LOG_BUCKET=arc-logs-production
+      - S3_LOG_REGION=us-east-1
+      - S3_LOG_ENDPOINT=
+      # OpenTelemetry tracing (SOC2 CC7.1/CC7.2)
+      - OTEL_ENABLED=true
+      - OTEL_SERVICE_NAME=arc-api
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_TRACES_SAMPLER=parentbased_traceidratio
+      - OTEL_TRACES_SAMPLER_ARG=0.1
+      # Audit log S3 export (SOC2 CC6.1/CC7.1/PI1.3 — append-only WORM)
+      - AUDIT_LOG_S3_ENABLED=true
+      - AUDIT_LOG_S3_BUCKET=arc-audit-production
+      - AUDIT_LOG_S3_REGION=us-east-1
+      - AUDIT_LOG_S3_PREFIX=audit-logs/production

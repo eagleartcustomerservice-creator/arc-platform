@@ -1,0 +1,10 @@
+{
+  "$id": "schemas/asset/ingest_compute_hashes.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ingest_id", "file_id"],
+  "properties": {
+    "ingest_id": { "type": "string", "minLength": 1 },
+    "file_id": { "type": "string", "minLength": 1 }
+  }
+}

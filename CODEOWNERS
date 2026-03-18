@@ -1,0 +1,44 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — Code Ownership & Mandatory Review Rules
+#
+# Each line assigns one or more reviewers to file patterns.
+# Reviewers are automatically added to PRs touching those paths.
+# ─────────────────────────────────────────────────────────────────
+
+# Default — security team reviews everything not matched below
+* @eagleartcustomerservice-creator/security-team
+
+# Smart contracts — require contract security review
+contracts/                       @eagleartcustomerservice-creator/security-team
+chain/                           @eagleartcustomerservice-creator/security-team
+
+# Database migrations — require data engineering review
+db/migrations/                   @eagleartcustomerservice-creator/security-team
+
+# CI/CD workflows — require DevOps review
+.github/workflows/               @eagleartcustomerservice-creator/security-team
+
+# Kubernetes infrastructure — require platform ops review
+infra/                           @eagleartcustomerservice-creator/security-team
+
+# Security-sensitive paths — mandatory review
+src/auth/                        @eagleartcustomerservice-creator/security-team
+src/services/mfa.ts              @eagleartcustomerservice-creator/security-team
+src/services/stripe*.ts          @eagleartcustomerservice-creator/security-team
+src/services/payout*.ts          @eagleartcustomerservice-creator/security-team
+src/services/mediaSigning.ts     @eagleartcustomerservice-creator/security-team
+src/services/ipBlocklist.ts      @eagleartcustomerservice-creator/security-team
+src/services/gdprErasure.ts      @eagleartcustomerservice-creator/security-team
+src/services/passportHasher.ts   @eagleartcustomerservice-creator/security-team
+src/services/passportService.ts  @eagleartcustomerservice-creator/security-team
+src/services/rightsEngine.ts     @eagleartcustomerservice-creator/security-team
+src/contracts/passportV1.ts      @eagleartcustomerservice-creator/security-team
+
+# Verification network routes — public-facing trust oracle
+src/routes/verification.ts       @eagleartcustomerservice-creator/security-team
+src/routes/adminPassports.ts     @eagleartcustomerservice-creator/security-team
+
+# Environment and secret templates
+.env.example                     @eagleartcustomerservice-creator/security-team
+Dockerfile                       @eagleartcustomerservice-creator/security-team
+.gitleaks.toml                   @eagleartcustomerservice-creator/security-team

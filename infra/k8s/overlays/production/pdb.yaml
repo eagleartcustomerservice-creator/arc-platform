@@ -1,0 +1,41 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — Pod Disruption Budgets (Production)
+#
+# API: maxUnavailable=1 because it is a single-replica StatefulSet.
+#   Using minAvailable=1 on replicas=1 would BLOCK all voluntary
+#   disruptions (node drains, upgrades). maxUnavailable=1 allows
+#   the pod to be evicted; Litestream restores from S3 on reschedule.
+#
+# Marketplace: minAvailable=1 ensures at least 1 pod during drains.
+# ─────────────────────────────────────────────────────────────────
+
+# ── API PDB ──────────────────────────────────────────────────────
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: arc-api-pdb
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-api
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arc-api
+
+---
+# ── Marketplace PDB ─────────────────────────────────────────────
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: arc-marketplace-pdb
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-marketplace
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arc-marketplace

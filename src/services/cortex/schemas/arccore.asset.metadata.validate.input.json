@@ -1,0 +1,11 @@
+{
+  "$id": "schemas/arccore.asset.metadata.validate.input.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ingest_id", "arc_meta", "arc_meta_hash"],
+  "properties": {
+    "ingest_id": { "type": "string", "minLength": 3 },
+    "arc_meta_hash": { "type": "string", "minLength": 16 },
+    "arc_meta": { "type": "object" }
+  }
+}

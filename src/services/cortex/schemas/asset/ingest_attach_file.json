@@ -1,0 +1,12 @@
+{
+  "$id": "schemas/asset/ingest_attach_file.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ingest_id", "object_key", "file_name", "mime_type"],
+  "properties": {
+    "ingest_id": { "type": "string", "minLength": 1 },
+    "object_key": { "type": "string", "minLength": 1 },
+    "file_name": { "type": "string", "minLength": 1 },
+    "mime_type": { "type": "string", "minLength": 3 }
+  }
+}

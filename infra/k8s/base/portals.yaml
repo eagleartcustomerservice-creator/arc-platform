@@ -1,0 +1,457 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Portals — Deployment + Service (all 5 Next.js apps)
+# ─────────────────────────────────────────────────────────────────
+
+# ═══════════════════════════════════════════════════════════════
+# Marketplace (port 3100)
+# ═══════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arc-marketplace
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-marketplace
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arc-marketplace
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: arc-marketplace
+        app.kubernetes.io/component: frontend
+        app.kubernetes.io/part-of: arc-platform
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+      containers:
+        - name: marketplace
+          image: arc-marketplace:bootstrap
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3100
+              protocol: TCP
+          env:
+            - name: NEXT_PUBLIC_API_URL
+              value: "https://api.arc.art"
+            - name: PORT
+              value: "3100"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            failureThreshold: 12
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: arc-marketplace
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-marketplace
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 3100
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: arc-marketplace
+
+---
+# ═══════════════════════════════════════════════════════════════
+# ARC Portal (port 3200)
+# ═══════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arc-portal
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-portal
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arc-portal
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: arc-portal
+        app.kubernetes.io/component: frontend
+        app.kubernetes.io/part-of: arc-platform
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+      containers:
+        - name: portal
+          image: arc-portal:bootstrap
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3200
+              protocol: TCP
+          env:
+            - name: NEXT_PUBLIC_API_URL
+              value: "https://api.arc.art"
+            - name: PORT
+              value: "3200"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            failureThreshold: 12
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: arc-portal
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-portal
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 3200
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: arc-portal
+
+---
+# ═══════════════════════════════════════════════════════════════
+# Artist Portal (port 3300)
+# ═══════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arc-artist
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-artist
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arc-artist
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: arc-artist
+        app.kubernetes.io/component: frontend
+        app.kubernetes.io/part-of: arc-platform
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+      containers:
+        - name: artist
+          image: arc-artist:bootstrap
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3300
+              protocol: TCP
+          env:
+            - name: NEXT_PUBLIC_API_URL
+              value: "https://api.arc.art"
+            - name: PORT
+              value: "3300"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            failureThreshold: 12
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: arc-artist
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-artist
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 3300
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: arc-artist
+
+---
+# ═══════════════════════════════════════════════════════════════
+# Eagle Portal (port 3400)
+# ═══════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arc-eagle
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-eagle
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arc-eagle
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: arc-eagle
+        app.kubernetes.io/component: frontend
+        app.kubernetes.io/part-of: arc-platform
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+      containers:
+        - name: eagle
+          image: arc-eagle:bootstrap
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3400
+              protocol: TCP
+          env:
+            - name: NEXT_PUBLIC_API_URL
+              value: "https://api.arc.art"
+            - name: PORT
+              value: "3400"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            failureThreshold: 12
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: arc-eagle
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-eagle
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 3400
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: arc-eagle
+
+---
+# ═══════════════════════════════════════════════════════════════
+# Chroma Portal (port 3500)
+# ═══════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arc-chroma
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-chroma
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arc-chroma
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: arc-chroma
+        app.kubernetes.io/component: frontend
+        app.kubernetes.io/part-of: arc-platform
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+      containers:
+        - name: chroma
+          image: arc-chroma:bootstrap
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3500
+              protocol: TCP
+          env:
+            - name: NEXT_PUBLIC_API_URL
+              value: "https://api.arc.art"
+            - name: PORT
+              value: "3500"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            failureThreshold: 12
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: arc-chroma
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-chroma
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 3500
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: arc-chroma

@@ -1,0 +1,16 @@
+retention:
+  nvme_cache_days: 7
+  spool_archive_days: 30
+  telemetry_raw_days: 14
+  rip_logs_days: 30
+
+purge:
+  run_every_minutes: 60
+  require_checksum_verification_before_purge: true
+  keep_failed_jobs_days: 90
+  keep_exception_jobs_days: 180
+
+integrity:
+  periodic_checksum_verify_hours: 6
+  refuse_missing_checksum: true
+  alert_on_hash_mismatch: true

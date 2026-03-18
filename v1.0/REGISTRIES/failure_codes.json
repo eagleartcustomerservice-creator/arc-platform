@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "category": "policy",
+      "code": "POLICY_MISSING",
+      "meaning": "Transition not defined / policy not loadable"
+    },
+    {
+      "category": "policy",
+      "code": "POLICY_REQ_MISSING",
+      "meaning": "Required proof requirement missing"
+    },
+    {
+      "category": "policy",
+      "code": "POLICY_TTL_MISSING",
+      "meaning": "TTL missing or invalid for requirement"
+    },
+    {
+      "category": "evidence",
+      "code": "PROOF_MISSING",
+      "meaning": "No qualifying proof present (policy ok)"
+    },
+    {
+      "category": "evidence",
+      "code": "PROOF_EXPIRED",
+      "meaning": "Proof present but outside TTL (policy ok)"
+    }
+  ],
+  "registry": "failure_codes",
+  "version": "1.0"
+}

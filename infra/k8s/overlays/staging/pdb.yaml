@@ -1,0 +1,38 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — Pod Disruption Budgets (Staging)
+#
+# Mirrors production PDB structure.
+# API: maxUnavailable=1 (single-replica StatefulSet constraint).
+# Marketplace: minAvailable=1 for zero-downtime drains.
+# ─────────────────────────────────────────────────────────────────
+
+# ── API PDB ──────────────────────────────────────────────────────
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: arc-api-pdb
+  namespace: arc-staging
+  labels:
+    app.kubernetes.io/name: arc-api
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arc-api
+
+---
+# ── Marketplace PDB ─────────────────────────────────────────────
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: arc-marketplace-pdb
+  namespace: arc-staging
+  labels:
+    app.kubernetes.io/name: arc-marketplace
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arc-marketplace

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "last_reviewed_on": "2026-02-13",
+  "approvals": [
+    {
+      "file": "013_shop_floor_print_workflow_hardening.sql",
+      "label": "DROP TABLE",
+      "count": 2,
+      "approved_by": "platform-data",
+      "approved_on": "2026-02-13",
+      "rationale": "SQLite table rebuild required to enforce canonical print workflow state machine and queue invariants."
+    },
+    {
+      "file": "019_audit_taxonomy_fix.sql",
+      "label": "DROP TABLE",
+      "count": 1,
+      "approved_by": "platform-data",
+      "approved_on": "2026-02-13",
+      "rationale": "Audit event table rebuilt to expand action taxonomy; data is copied before old table replacement."
+    },
+    {
+      "file": "020_holder_rewards_idempotency.sql",
+      "label": "DROP TABLE",
+      "count": 1,
+      "approved_by": "platform-data",
+      "approved_on": "2026-02-13",
+      "rationale": "Holder rewards table rebuilt to remove restrictive CHECK and enforce idempotency index."
+    },
+    {
+      "file": "021_tokens_nft_chain_amoy.sql",
+      "label": "DROP TABLE",
+      "count": 1,
+      "approved_by": "platform-data",
+      "approved_on": "2026-02-13",
+      "rationale": "Tokens table rebuilt to update blockchain network CHECK constraints and keep schema aligned with polygon-amoy."
+    },
+    {
+      "file": "024_financial_ledger_event_spine.sql",
+      "label": "DROP TRIGGER",
+      "count": 3,
+      "approved_by": "platform-data",
+      "approved_on": "2026-02-13",
+      "rationale": "Ledger immutability triggers intentionally replaced to enforce event linkage and settlement semantics."
+    },
+    {
+      "file": "051_fix_time_utility_views.sql",
+      "label": "DROP VIEW",
+      "count": 8,
+      "approved_by": "platform-data",
+      "approved_on": "2026-02-13",
+      "rationale": "Views intentionally replaced to correct joins from non-existent masters table to master_assets + people."
+    }
+  ]
+}

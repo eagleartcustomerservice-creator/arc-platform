@@ -1,0 +1,11 @@
+{
+  "$id": "arccore.derivative.bundle.hash.input",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["bundle_id", "manifest_hash"],
+  "properties": {
+    "bundle_id": { "type": "string", "minLength": 1 },
+    "manifest_hash": { "type": "string", "minLength": 64, "description": "SHA-256 of bundle manifest" }
+  },
+  "additionalProperties": false
+}

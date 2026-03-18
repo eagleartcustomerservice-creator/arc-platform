@@ -1,0 +1,56 @@
+@import "../../shared/theme/arc-theme.css";
+
+/* ────────────────────────────────────────────────────────────
+   LICENSING PORTAL — Yellow + Purple accent overrides
+   ──────────────────────────────────────────────────────────── */
+
+:root {
+  /* Yellow (replaces gold as primary accent) */
+  --arc-gold-1: #F5C542;
+  --arc-gold-2: #FFD666;
+  --arc-gold-3: #C9A020;
+  --arc-gold-dim: rgba(245, 197, 66, 0.12);
+  --arc-gold-border: rgba(245, 197, 66, 0.25);
+
+  /* Purple (secondary accent) */
+  --arc-purple-1: #8B5CF6;
+  --arc-purple-2: #A78BFA;
+  --arc-purple-3: #6D28D9;
+  --arc-purple-dim: rgba(139, 92, 246, 0.12);
+  --arc-purple-border: rgba(139, 92, 246, 0.25);
+
+  /* Glow overrides */
+  --arc-shadow-gold-glow: 0 0 20px rgba(245, 197, 66, 0.15), 0 0 4px rgba(245, 197, 66, 0.3);
+  --arc-shadow-gold-glow-lg: 0 0 40px rgba(245, 197, 66, 0.2), 0 0 8px rgba(245, 197, 66, 0.4);
+  --arc-shadow-purple-glow: 0 0 20px rgba(139, 92, 246, 0.15), 0 0 4px rgba(139, 92, 246, 0.3);
+}
+
+/* Tailwind v4 overrides */
+@theme {
+  --color-arc-gold-1: #F5C542;
+  --color-arc-gold-2: #FFD666;
+  --color-arc-gold-3: #C9A020;
+  --color-arc-gold-dim: rgba(245, 197, 66, 0.12);
+  --color-arc-gold-border: rgba(245, 197, 66, 0.25);
+
+  --color-arc-purple-1: #8B5CF6;
+  --color-arc-purple-2: #A78BFA;
+  --color-arc-purple-3: #6D28D9;
+  --color-arc-purple-dim: rgba(139, 92, 246, 0.12);
+  --color-arc-purple-border: rgba(139, 92, 246, 0.25);
+
+  --shadow-gold-glow: 0 0 20px rgba(245, 197, 66, 0.15), 0 0 4px rgba(245, 197, 66, 0.3);
+  --shadow-purple-glow: 0 0 20px rgba(139, 92, 246, 0.15), 0 0 4px rgba(139, 92, 246, 0.3);
+}
+
+/* Selection highlight — yellow/purple blend */
+::selection {
+  background: rgba(139, 92, 246, 0.3);
+  color: var(--arc-text-1);
+}
+
+/* Focus rings — purple */
+*:focus-visible {
+  outline: 2px solid var(--arc-purple-1);
+  outline-offset: 2px;
+}

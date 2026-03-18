@@ -1,0 +1,47 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — RBAC (Least-Privilege)
+#
+# The arc-api service account can:
+#   - Read configmaps (for runtime config)
+#   - Read its own secrets (for JWT keys, API keys)
+#
+# Portal pods have automountServiceAccountToken: false
+# and use the default service account with no bindings.
+# ─────────────────────────────────────────────────────────────────
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: arc-api-role
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-api
+    app.kubernetes.io/component: rbac
+rules:
+  # Read configmaps for runtime configuration
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch"]
+  # Read own secrets (JWT keys, external API keys)
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["arc-api-secrets"]
+    verbs: ["get"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: arc-api-role-binding
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-api
+    app.kubernetes.io/component: rbac
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: arc-api-role
+subjects:
+  - kind: ServiceAccount
+    name: arc-api
+    namespace: arc-platform

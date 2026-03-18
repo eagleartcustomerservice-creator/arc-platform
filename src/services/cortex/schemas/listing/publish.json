@@ -1,0 +1,10 @@
+{
+  "$id": "schemas/listing/publish.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["listing_id", "publish_hash"],
+  "properties": {
+    "listing_id": { "type": "string", "minLength": 1 },
+    "publish_hash": { "type": "string", "minLength": 16 }
+  }
+}

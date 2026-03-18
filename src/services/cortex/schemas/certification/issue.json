@@ -1,0 +1,11 @@
+{
+  "$id": "schemas/certification/issue.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["asset_id", "version_id", "capture_session_id"],
+  "properties": {
+    "asset_id": { "type": "string", "minLength": 1 },
+    "version_id": { "type": "string", "minLength": 1 },
+    "capture_session_id": { "type": "string", "minLength": 1 }
+  }
+}

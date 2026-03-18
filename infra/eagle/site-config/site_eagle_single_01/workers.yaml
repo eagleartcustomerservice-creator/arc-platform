@@ -1,0 +1,34 @@
+workers:
+  rip_pool:
+    concurrency_per_node: 3
+    max_active_jobs_per_printer: 1
+    scratch_root: "/eagle/cache/tmp"
+    spool_root: "/eagle/cache/spools"
+    derivative_root: "/eagle/cache/derivatives"
+    rip_logs_root: "/eagle/cache/rip-logs"
+
+  nodes:
+    - node_id: ripworker-01
+      enabled: true
+      lanes: [AQ, SOL]
+      allowed_classes: [AQ44, AQ64, SOL64]
+      max_concurrent_jobs: 3
+    - node_id: ripworker-02
+      enabled: true
+      lanes: [AQ, SOL]
+      allowed_classes: [AQ44, AQ64, SOL64]
+      max_concurrent_jobs: 3
+    - node_id: ripworker-03
+      enabled: true
+      lanes: [AQ, SOL]
+      allowed_classes: [AQ44, AQ64, SOL64]
+      max_concurrent_jobs: 3
+
+idempotency:
+  refuse_duplicate_job_completion: true
+  key_prefix: "eagle"
+
+checksums:
+  require_manifest_hash: true
+  require_spool_hash: true
+  refuse_hash_drift: true

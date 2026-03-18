@@ -1,0 +1,11 @@
+{
+  "$id": "schemas/asset/record_create.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ingest_id", "sha256", "arc_meta_norm_id"],
+  "properties": {
+    "ingest_id": { "type": "string", "minLength": 1 },
+    "sha256": { "type": "string", "minLength": 64 },
+    "arc_meta_norm_id": { "type": "string", "minLength": 1 }
+  }
+}

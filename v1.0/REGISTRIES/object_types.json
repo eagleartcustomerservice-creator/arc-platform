@@ -1,0 +1,18 @@
+{
+  "items": [
+    {
+      "object_id_source": "master_id",
+      "object_type": "Distribution"
+    },
+    {
+      "object_id_source": "rights_profile_id",
+      "object_type": "RightsProfile"
+    },
+    {
+      "object_id_source": "edition_policy_id",
+      "object_type": "EditionPolicy"
+    }
+  ],
+  "registry": "object_types",
+  "version": "1.0"
+}

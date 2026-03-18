@@ -1,0 +1,59 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-02-20T00:00:00Z",
+  "active_bundles": [
+    {
+      "preset_id": "AQ44_PRESET_BUNDLE_STD",
+      "lane": "AQ",
+      "printer_class": "AQ44",
+      "version": 1,
+      "hash": "sha256:b13618f2612c029fff6df91749c039500a6621aee2f8472517d32da6442f24b2",
+      "allowed_media_skus": [
+        "AQ_MEDIA_EPSON_ENHANCED_MATTE",
+        "AQ_MEDIA_EPSON_COLD_PRESS",
+        "AQ_MEDIA_EPSON_HOT_PRESS"
+      ],
+      "onyx_profile_map": {
+        "AQ_MEDIA_EPSON_ENHANCED_MATTE": "ONYX_PROFILE_AQ44_EPSON_ENHANCED_MATTE_V1",
+        "AQ_MEDIA_EPSON_COLD_PRESS": "ONYX_PROFILE_AQ44_EPSON_COLD_PRESS_V1",
+        "AQ_MEDIA_EPSON_HOT_PRESS": "ONYX_PROFILE_AQ44_EPSON_HOT_PRESS_V1"
+      },
+      "color_lock": {
+        "policy": "locked",
+        "working_space": "AdobeRGB1998",
+        "rendering_intent": "relative_colorimetric",
+        "black_point_compensation": true
+      },
+      "status": "active"
+    },
+    {
+      "preset_id": "AQ64_PRESET_BUNDLE_STD",
+      "lane": "AQ",
+      "printer_class": "AQ64",
+      "version": 1,
+      "hash": "sha256:6fadd15b045b84cbd6897543c1537d27b5fad10309dd1362752ddc7dca2c5721",
+      "allowed_media_skus": [
+        "AQ_MEDIA_EPSON_ENHANCED_MATTE",
+        "AQ_MEDIA_EPSON_COLD_PRESS",
+        "AQ_MEDIA_EPSON_HOT_PRESS"
+      ],
+      "onyx_profile_map": {
+        "AQ_MEDIA_EPSON_ENHANCED_MATTE": "ONYX_PROFILE_AQ64_EPSON_ENHANCED_MATTE_V1",
+        "AQ_MEDIA_EPSON_COLD_PRESS": "ONYX_PROFILE_AQ64_EPSON_COLD_PRESS_V1",
+        "AQ_MEDIA_EPSON_HOT_PRESS": "ONYX_PROFILE_AQ64_EPSON_HOT_PRESS_V1"
+      },
+      "color_lock": {
+        "policy": "locked",
+        "working_space": "AdobeRGB1998",
+        "rendering_intent": "relative_colorimetric",
+        "black_point_compensation": true
+      },
+      "status": "active"
+    }
+  ],
+  "policy": {
+    "refuse_unknown_preset": true,
+    "require_bundle_hash_match": true,
+    "refuse_cross_lane_profiles": true
+  }
+}

@@ -1,0 +1,821 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — Continuous Deployment Pipeline
+#
+# Triggered after CI passes on main. Stages:
+#   1. Build & push Docker images to GHCR
+#   2. Deploy to staging (auto)
+#   3. Smoke test staging
+#   4. Deploy to production (manual approval gate)
+#   5. Canary verification + full rollout
+#
+# Image refs: immutable digest pinning for deploys
+# Registry:   ghcr.io/<owner>/arc-*
+# ─────────────────────────────────────────────────────────────────
+
+name: CD
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      skip_staging:
+        description: "Skip staging deployment (hotfix)"
+        required: false
+        default: "false"
+        type: boolean
+      target_env:
+        description: "Target environment"
+        required: false
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - production
+
+# Only one deployment at a time
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+# ── Shared Environment ────────────────────────────────────────────
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ${{ github.repository_owner }}/arc
+  NODE_VERSION: "22"
+
+# ── Jobs ──────────────────────────────────────────────────────────
+
+jobs:
+  # ────────────────────────────────────────────────────────────────
+  # 1. Wait for CI to pass (on push to main)
+  # ────────────────────────────────────────────────────────────────
+  ci-gate:
+    name: CI Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Verify CI workflow passed
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // For workflow_dispatch, skip CI gate check
+            if (context.eventName === 'workflow_dispatch') {
+              core.info('Manual dispatch — skipping CI gate');
+              return;
+            }
+            const maxAttempts = 40;
+            const sleepMs = 15000;
+
+            for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+              const runs = await github.rest.actions.listWorkflowRunsForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                head_sha: context.sha,
+                per_page: 100,
+              });
+
+              const ciRuns = runs.data.workflow_runs
+                .filter((r) => r.name === 'CI')
+                .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+              if (ciRuns.length === 0) {
+                core.info(`CI run not found yet for ${context.sha} (attempt ${attempt}/${maxAttempts})`);
+              } else {
+                const ciRun = ciRuns[0];
+                core.info(
+                  `CI status for ${context.sha}: ${ciRun.status}/${ciRun.conclusion ?? 'pending'} ` +
+                  `(attempt ${attempt}/${maxAttempts})`,
+                );
+
+                if (ciRun.status === 'completed') {
+                  if (ciRun.conclusion === 'success') {
+                    core.info(`CI passed: ${ciRun.html_url}`);
+                    return;
+                  }
+                  core.setFailed(`CI finished with conclusion=${ciRun.conclusion}: ${ciRun.html_url}`);
+                  return;
+                }
+              }
+
+              await new Promise((resolve) => setTimeout(resolve, sleepMs));
+            }
+
+            core.setFailed(`Timed out waiting for CI to complete for commit ${context.sha}`);
+
+  # ────────────────────────────────────────────────────────────────
+  # 2. Build & Push Docker Images
+  # ────────────────────────────────────────────────────────────────
+  build-images:
+    name: Build & Push Images
+    needs: ci-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_tag: sha-${{ steps.vars.outputs.short_sha }}
+      short_sha: ${{ steps.vars.outputs.short_sha }}
+      api_digest: ${{ steps.build_api.outputs.digest }}
+      marketplace_digest: ${{ steps.build_marketplace.outputs.digest }}
+      arc_portal_digest: ${{ steps.build_arc_portal.outputs.digest }}
+      artist_digest: ${{ steps.build_artist.outputs.digest }}
+      chroma_portal_digest: ${{ steps.build_chroma_portal.outputs.digest }}
+      eagle_portal_digest: ${{ steps.build_eagle_portal.outputs.digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set variables
+        id: vars
+        run: echo "short_sha=$(echo ${{ github.sha }} | cut -c1-7)" >> $GITHUB_OUTPUT
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # ── API Image (Litestream-enabled for streaming SQLite replication) ──
+      - name: Build & push API image
+        id: build_api
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile.litestream
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-api:sha-${{ steps.vars.outputs.short_sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NODE_ENV=production
+
+      # ── Portal Images (parallel via matrix would add complexity,
+      #    sequential is fine for 5 lightweight Next.js builds) ────
+      - name: Build & push Marketplace portal
+        id: build_marketplace
+        uses: docker/build-push-action@v5
+        with:
+          context: ./web
+          file: ./web/Dockerfile.portal
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-marketplace:sha-${{ steps.vars.outputs.short_sha }}
+          build-args: |
+            PORTAL=marketplace
+            PORT=3100
+
+      - name: Build & push ARC portal
+        id: build_arc_portal
+        uses: docker/build-push-action@v5
+        with:
+          context: ./web
+          file: ./web/Dockerfile.portal
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-arc-portal:sha-${{ steps.vars.outputs.short_sha }}
+          build-args: |
+            PORTAL=arc-portal
+            PORT=3200
+
+      - name: Build & push Artist portal
+        id: build_artist
+        uses: docker/build-push-action@v5
+        with:
+          context: ./web
+          file: ./web/Dockerfile.portal
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-artist-portal:sha-${{ steps.vars.outputs.short_sha }}
+          build-args: |
+            PORTAL=artist-portal
+            PORT=3300
+
+      - name: Build & push Chroma portal
+        id: build_chroma_portal
+        uses: docker/build-push-action@v5
+        with:
+          context: ./web
+          file: ./web/Dockerfile.portal
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-chroma-portal:sha-${{ steps.vars.outputs.short_sha }}
+          build-args: |
+            PORTAL=chroma-portal
+            PORT=3500
+
+      - name: Build & push Eagle portal
+        id: build_eagle_portal
+        uses: docker/build-push-action@v5
+        with:
+          context: ./web
+          file: ./web/Dockerfile.portal
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-eagle-portal:sha-${{ steps.vars.outputs.short_sha }}
+          build-args: |
+            PORTAL=eagle-portal
+            PORT=3400
+
+  # ────────────────────────────────────────────────────────────────
+  # 2b. Container Vulnerability Scan (Trivy)
+  # ────────────────────────────────────────────────────────────────
+  scan-images:
+    name: Container Security Scan
+    needs: build-images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - api
+          - marketplace
+          - arc-portal
+          - artist-portal
+          - chroma-portal
+          - eagle-portal
+    steps:
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: "Scan ${{ matrix.image }}"
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:sha-${{ needs.build-images.outputs.short_sha }}"
+          format: "sarif"
+          output: "trivy-${{ matrix.image }}.sarif"
+          severity: "CRITICAL,HIGH"
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Upload Trivy SARIF
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: "trivy-${{ matrix.image }}.sarif"
+          category: "trivy-${{ matrix.image }}"
+
+  # ────────────────────────────────────────────────────────────────
+  # 2c. Validate Migrations (build + run against fresh DB)
+  # ────────────────────────────────────────────────────────────────
+  validate-migrations:
+    name: Validate Migrations
+    needs: ci-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build app
+        run: npm run build:app
+
+      - name: Run migrations against fresh DB
+        run: |
+          node - <<'NODE'
+          import('./dist-app/db/migrate.js')
+            .then(({ migrate }) => {
+              const db = migrate();
+              const tables = db.prepare("SELECT count(*) as n FROM sqlite_master WHERE type='table'").get();
+              console.log(`Migration validation passed: ${tables.n} tables created`);
+              db.close();
+            })
+            .catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          NODE
+        env:
+          NODE_ENV: test
+
+  # ────────────────────────────────────────────────────────────────
+  # 3. Deploy to Staging
+  # ────────────────────────────────────────────────────────────────
+  deploy-staging:
+    name: Deploy to Staging
+    needs: [build-images, scan-images, validate-migrations]
+    if: ${{ github.event.inputs.skip_staging != 'true' && github.event.inputs.target_env != 'production' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: staging
+      url: https://staging-api.arc.art/health/live
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: "v1.29.0"
+
+      - name: Setup kustomize
+        uses: imranismail/setup-kustomize@v2
+        with:
+          kustomize-version: "5.4.3"
+
+      - name: Verify kustomize
+        run: kustomize version
+
+      - name: Set kubeconfig
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBE_CONFIG_STAGING }}" | base64 -d > $HOME/.kube/config
+
+      - name: Validate required staging secrets
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          MEDIA_SIGNING_SECRET: ${{ secrets.MEDIA_SIGNING_SECRET }}
+          METRICS_SCRAPE_TOKEN: ${{ secrets.METRICS_SCRAPE_TOKEN }}
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: |
+          missing=()
+          required=(JWT_SECRET MEDIA_SIGNING_SECRET METRICS_SCRAPE_TOKEN REDIS_URL ALERT_WEBHOOK_URL)
+          for key in "${required[@]}"; do
+            if [ -z "${!key}" ]; then
+              missing+=("$key")
+            fi
+          done
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "Missing required staging secrets: ${missing[*]}"
+            exit 1
+          fi
+
+          if [ "${#JWT_SECRET}" -lt 32 ]; then
+            echo "JWT_SECRET must be at least 32 characters"
+            exit 1
+          fi
+          if [ "${#MEDIA_SIGNING_SECRET}" -lt 32 ]; then
+            echo "MEDIA_SIGNING_SECRET must be at least 32 characters"
+            exit 1
+          fi
+          if [ "${#METRICS_SCRAPE_TOKEN}" -lt 24 ]; then
+            echo "METRICS_SCRAPE_TOKEN must be at least 24 characters"
+            exit 1
+          fi
+          if [ "$JWT_SECRET" = "arc-core-dev-secret-change-in-production" ]; then
+            echo "JWT_SECRET must not use development default"
+            exit 1
+          fi
+          if [ "$METRICS_SCRAPE_TOKEN" = "arc-dev-prometheus-scrape-token" ]; then
+            echo "METRICS_SCRAPE_TOKEN must not use development default"
+            exit 1
+          fi
+
+      - name: Create/Update staging arc-secrets
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          MEDIA_SIGNING_SECRET: ${{ secrets.MEDIA_SIGNING_SECRET }}
+          METRICS_SCRAPE_TOKEN: ${{ secrets.METRICS_SCRAPE_TOKEN }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          AUTH_BOOTSTRAP_SECRET: ${{ secrets.AUTH_BOOTSTRAP_SECRET }}
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+          SENDGRID_API_KEY: ${{ secrets.SENDGRID_API_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          kubectl -n arc-staging create secret generic arc-secrets \
+            --from-literal=JWT_SECRET="${JWT_SECRET}" \
+            --from-literal=MEDIA_SIGNING_SECRET="${MEDIA_SIGNING_SECRET}" \
+            --from-literal=METRICS_SCRAPE_TOKEN="${METRICS_SCRAPE_TOKEN}" \
+            --from-literal=ALERT_WEBHOOK_URL="${ALERT_WEBHOOK_URL}" \
+            --from-literal=AUTH_BOOTSTRAP_SECRET="${AUTH_BOOTSTRAP_SECRET}" \
+            --from-literal=REDIS_URL="${REDIS_URL}" \
+            --from-literal=SENDGRID_API_KEY="${SENDGRID_API_KEY}" \
+            --from-literal=STRIPE_SECRET_KEY="${STRIPE_SECRET_KEY}" \
+            --from-literal=STRIPE_WEBHOOK_SECRET="${STRIPE_WEBHOOK_SECRET}" \
+            --from-literal=SENTRY_DSN="${SENTRY_DSN}" \
+            --from-literal=SLACK_WEBHOOK_URL="${SLACK_WEBHOOK_URL}" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Update image tags in staging overlay
+        run: |
+          cd infra/k8s/overlays/staging
+          kustomize edit set image \
+            arc-api=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-api@${{ needs.build-images.outputs.api_digest }} \
+            arc-marketplace=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-marketplace@${{ needs.build-images.outputs.marketplace_digest }} \
+            arc-portal=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-arc-portal@${{ needs.build-images.outputs.arc_portal_digest }} \
+            arc-artist=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-artist-portal@${{ needs.build-images.outputs.artist_digest }} \
+            arc-chroma=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-chroma-portal@${{ needs.build-images.outputs.chroma_portal_digest }} \
+            arc-eagle=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-eagle-portal@${{ needs.build-images.outputs.eagle_portal_digest }}
+
+      - name: Deploy to staging
+        run: |
+          kubectl apply -k infra/k8s/overlays/staging
+          echo "Waiting for API StatefulSet rollout..."
+          kubectl -n arc-staging rollout status statefulset/arc-api --timeout=300s
+          echo "Waiting for portal rollouts..."
+          kubectl -n arc-staging rollout status deployment/arc-marketplace --timeout=120s
+
+      - name: Staging smoke tests
+        run: |
+          echo "Running smoke tests against staging..."
+          STAGING_URL="https://staging-api.arc.art"
+
+          # Health check
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$STAGING_URL/health/live" || echo "000")
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Health check failed: HTTP $HTTP_CODE"
+            exit 1
+          fi
+          echo "Health check passed: HTTP $HTTP_CODE"
+
+          # Readiness check
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$STAGING_URL/health/ready" || echo "000")
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Readiness check failed: HTTP $HTTP_CODE"
+            exit 1
+          fi
+          echo "Readiness check passed: HTTP $HTTP_CODE"
+
+          # OpenAPI spec accessible
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$STAGING_URL/v1/docs/json" || echo "000")
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "OpenAPI spec check failed: HTTP $HTTP_CODE (non-blocking)"
+          else
+            echo "OpenAPI spec accessible: HTTP $HTTP_CODE"
+          fi
+
+          echo "All staging smoke tests passed"
+
+  # ────────────────────────────────────────────────────────────────
+  # 4. Deploy to Production (Manual Approval Gate)
+  # ────────────────────────────────────────────────────────────────
+  deploy-production:
+    name: Deploy to Production
+    needs: [build-images, scan-images, validate-migrations, deploy-staging]
+    if: ${{ always() && (github.event_name != 'workflow_dispatch' || github.event.inputs.target_env == 'production') && needs.build-images.result == 'success' && needs.scan-images.result == 'success' && needs.validate-migrations.result == 'success' && (needs.deploy-staging.result == 'success' || needs.deploy-staging.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://api.arc.art/health/live
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: "v1.29.0"
+
+      - name: Setup kustomize
+        uses: imranismail/setup-kustomize@v2
+        with:
+          kustomize-version: "5.4.3"
+
+      - name: Verify kustomize
+        run: kustomize version
+
+      - name: Set kubeconfig
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBE_CONFIG_PRODUCTION }}" | base64 -d > $HOME/.kube/config
+
+      - name: Validate required production secrets
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          MEDIA_SIGNING_SECRET: ${{ secrets.MEDIA_SIGNING_SECRET }}
+          METRICS_SCRAPE_TOKEN: ${{ secrets.METRICS_SCRAPE_TOKEN }}
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          AUTH_BOOTSTRAP_SECRET: ${{ secrets.AUTH_BOOTSTRAP_SECRET }}
+        run: |
+          missing=()
+          required=(JWT_SECRET MEDIA_SIGNING_SECRET METRICS_SCRAPE_TOKEN REDIS_URL ALERT_WEBHOOK_URL)
+          for key in "${required[@]}"; do
+            if [ -z "${!key}" ]; then
+              missing+=("$key")
+            fi
+          done
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "Missing required production secrets: ${missing[*]}"
+            exit 1
+          fi
+
+          if [ "${#JWT_SECRET}" -lt 32 ]; then
+            echo "JWT_SECRET must be at least 32 characters"
+            exit 1
+          fi
+          if [ "${#MEDIA_SIGNING_SECRET}" -lt 32 ]; then
+            echo "MEDIA_SIGNING_SECRET must be at least 32 characters"
+            exit 1
+          fi
+          if [ "${#METRICS_SCRAPE_TOKEN}" -lt 24 ]; then
+            echo "METRICS_SCRAPE_TOKEN must be at least 24 characters"
+            exit 1
+          fi
+          if [ "$JWT_SECRET" = "arc-core-dev-secret-change-in-production" ]; then
+            echo "JWT_SECRET must not use development default"
+            exit 1
+          fi
+          if [ "$METRICS_SCRAPE_TOKEN" = "arc-dev-prometheus-scrape-token" ]; then
+            echo "METRICS_SCRAPE_TOKEN must not use development default"
+            exit 1
+          fi
+          if [ -n "${AUTH_BOOTSTRAP_SECRET}" ]; then
+            echo "AUTH_BOOTSTRAP_SECRET must be empty in production"
+            exit 1
+          fi
+
+      - name: Create/Update production arc-secrets
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          MEDIA_SIGNING_SECRET: ${{ secrets.MEDIA_SIGNING_SECRET }}
+          METRICS_SCRAPE_TOKEN: ${{ secrets.METRICS_SCRAPE_TOKEN }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          AUTH_BOOTSTRAP_SECRET: ${{ secrets.AUTH_BOOTSTRAP_SECRET }}
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+          SENDGRID_API_KEY: ${{ secrets.SENDGRID_API_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          kubectl -n arc-platform create secret generic arc-secrets \
+            --from-literal=JWT_SECRET="${JWT_SECRET}" \
+            --from-literal=MEDIA_SIGNING_SECRET="${MEDIA_SIGNING_SECRET}" \
+            --from-literal=METRICS_SCRAPE_TOKEN="${METRICS_SCRAPE_TOKEN}" \
+            --from-literal=ALERT_WEBHOOK_URL="${ALERT_WEBHOOK_URL}" \
+            --from-literal=AUTH_BOOTSTRAP_SECRET="${AUTH_BOOTSTRAP_SECRET}" \
+            --from-literal=REDIS_URL="${REDIS_URL}" \
+            --from-literal=SENDGRID_API_KEY="${SENDGRID_API_KEY}" \
+            --from-literal=STRIPE_SECRET_KEY="${STRIPE_SECRET_KEY}" \
+            --from-literal=STRIPE_WEBHOOK_SECRET="${STRIPE_WEBHOOK_SECRET}" \
+            --from-literal=SENTRY_DSN="${SENTRY_DSN}" \
+            --from-literal=SLACK_WEBHOOK_URL="${SLACK_WEBHOOK_URL}" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Update image tags in production overlay
+        run: |
+          cd infra/k8s/overlays/production
+          kustomize edit set image \
+            arc-api=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-api@${{ needs.build-images.outputs.api_digest }} \
+            arc-marketplace=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-marketplace@${{ needs.build-images.outputs.marketplace_digest }} \
+            arc-portal=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-arc-portal@${{ needs.build-images.outputs.arc_portal_digest }} \
+            arc-artist=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-artist-portal@${{ needs.build-images.outputs.artist_digest }} \
+            arc-chroma=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-chroma-portal@${{ needs.build-images.outputs.chroma_portal_digest }} \
+            arc-eagle=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-eagle-portal@${{ needs.build-images.outputs.eagle_portal_digest }}
+
+      - name: Capture baseline revisions
+        id: baseline_revisions
+        run: |
+          # API is a StatefulSet
+          rev="$(kubectl -n arc-platform get statefulset arc-api -o jsonpath='{.status.currentRevision}' 2>/dev/null || true)"
+          echo "arc_api_revision=${rev}" >> "$GITHUB_OUTPUT"
+          echo "arc-api baseline revision: ${rev:-unknown}"
+
+          # Portals are Deployments
+          for dep in arc-marketplace arc-portal arc-artist arc-chroma arc-eagle; do
+            key="${dep//-/_}_revision"
+            rev="$(kubectl -n arc-platform get deployment "${dep}" -o jsonpath='{.metadata.annotations.deployment\.kubernetes\.io/revision}' 2>/dev/null || true)"
+            echo "${key}=${rev}" >> "$GITHUB_OUTPUT"
+            echo "${dep} baseline revision: ${rev:-unknown}"
+          done
+
+      # ── Canary: deploy API only first ──────────────────────────
+      - name: "Canary: Deploy API image only"
+        run: |
+          API_IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-api@${{ needs.build-images.outputs.api_digest }}"
+          echo "Starting API canary with image: ${API_IMAGE}"
+          kubectl -n arc-platform set image statefulset/arc-api api="${API_IMAGE}"
+          kubectl -n arc-platform rollout status statefulset/arc-api --timeout=300s
+          echo "API canary rollout complete"
+
+      - name: "Canary: Health verification (60s soak)"
+        env:
+          PROMETHEUS_URL: ${{ secrets.PROMETHEUS_URL }}
+          PROMETHEUS_BEARER_TOKEN: ${{ secrets.PROMETHEUS_BEARER_TOKEN }}
+        run: |
+          PROD_URL="https://api.arc.art"
+          echo "Running canary health/readiness checks for 60 seconds..."
+
+          FAILURES=0
+          for i in $(seq 1 12); do
+            LIVE_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$PROD_URL/health/live" || echo "000")
+            READY_OK=$(curl -sf "$PROD_URL/health/ready" | jq -r '.ok // false' 2>/dev/null || echo "false")
+
+            if [ "$LIVE_CODE" != "200" ] || [ "$READY_OK" != "true" ]; then
+              FAILURES=$((FAILURES + 1))
+              echo "Check $i/12: FAIL (live=$LIVE_CODE, ready=$READY_OK)"
+            else
+              echo "Check $i/12: OK (live=$LIVE_CODE, ready=$READY_OK)"
+            fi
+            sleep 5
+          done
+
+          if [ "$FAILURES" -gt 2 ]; then
+            echo "Canary failed: $FAILURES/12 checks failed"
+            exit 1
+          fi
+
+          echo "Canary passed: $((12 - FAILURES))/12 checks succeeded"
+
+          if [ -n "${PROMETHEUS_URL}" ]; then
+            echo "Evaluating SLO burn rates from Prometheus..."
+
+            AUTH_HEADER=()
+            if [ -n "${PROMETHEUS_BEARER_TOKEN}" ]; then
+              AUTH_HEADER=(-H "Authorization: Bearer ${PROMETHEUS_BEARER_TOKEN}")
+            fi
+
+            BURN_5M=$(curl -sS "${AUTH_HEADER[@]}" -G "${PROMETHEUS_URL%/}/api/v1/query" \
+              --data-urlencode "query=arc:slo_burn_rate_5m" | jq -r '.data.result[0].value[1] // "0"')
+            BURN_1H=$(curl -sS "${AUTH_HEADER[@]}" -G "${PROMETHEUS_URL%/}/api/v1/query" \
+              --data-urlencode "query=arc:slo_burn_rate_1h" | jq -r '.data.result[0].value[1] // "0"')
+
+            echo "Burn rates: 5m=${BURN_5M}, 1h=${BURN_1H}"
+
+            if awk "BEGIN {exit !(${BURN_5M} > 14.4 || ${BURN_1H} > 14.4)}"; then
+              echo "Canary rejected by SLO burn-rate policy"
+              exit 1
+            fi
+          else
+            echo "PROMETHEUS_URL not configured; skipping burn-rate canary check"
+          fi
+
+      - name: Deploy full production overlay
+        run: |
+          kubectl -n arc-platform apply -k infra/k8s/overlays/production
+          echo "Waiting for API StatefulSet rollout..."
+          kubectl -n arc-platform rollout status statefulset/arc-api --timeout=300s
+          echo "Deploying portal updates..."
+          kubectl -n arc-platform rollout status deployment/arc-marketplace --timeout=120s
+          kubectl -n arc-platform rollout status deployment/arc-portal --timeout=120s
+          kubectl -n arc-platform rollout status deployment/arc-artist --timeout=120s
+          kubectl -n arc-platform rollout status deployment/arc-chroma --timeout=120s
+          kubectl -n arc-platform rollout status deployment/arc-eagle --timeout=120s
+          echo "All production rollouts complete"
+
+      - name: Production smoke tests + version check
+        run: |
+          PROD_URL="https://api.arc.art"
+          echo "Running production smoke tests..."
+
+          # Liveness
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$PROD_URL/health/live")
+          [ "$HTTP_CODE" = "200" ] && echo "Liveness: OK" || { echo "Liveness: FAIL ($HTTP_CODE)"; exit 1; }
+
+          # Readiness + version verification
+          READY_RESPONSE=$(curl -sf "$PROD_URL/health/ready" || echo '{}')
+          HTTP_CODE=$(echo "$READY_RESPONSE" | jq -r '.ok // empty')
+          VERSION=$(echo "$READY_RESPONSE" | jq -r '.version // "unknown"')
+          STATUS=$(echo "$READY_RESPONSE" | jq -r '.status // "unknown"')
+          DB_LATENCY=$(echo "$READY_RESPONSE" | jq -r '.checks.database.latency_ms // "N/A"')
+
+          if [ "$HTTP_CODE" = "true" ]; then
+            echo "Readiness: OK (status: $STATUS)"
+          else
+            echo "Readiness: FAIL"
+            exit 1
+          fi
+
+          echo "API Version:  $VERSION"
+          echo "DB Latency:   ${DB_LATENCY}ms"
+
+          # Verify API responds on /v1/ prefix
+          V1_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$PROD_URL/v1/marketplace/discover" || echo "000")
+          [ "$V1_CODE" = "200" ] && echo "API v1 prefix: OK" || echo "API v1 prefix: $V1_CODE (non-blocking)"
+
+          echo "Production deployment verified (version: $VERSION)"
+
+      - name: Annotate StatefulSet
+        if: success()
+        run: |
+          kubectl -n arc-platform annotate statefulset/arc-api \
+            kubernetes.io/change-cause="cd: sha-${{ needs.build-images.outputs.short_sha }} deployed at $(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --overwrite
+
+      - name: Auto rollback to baseline revisions on failure
+        if: failure()
+        run: |
+          echo "Deployment failure detected; rolling back to baseline revisions..."
+
+          # Rollback API StatefulSet
+          echo "Rolling back arc-api StatefulSet..."
+          kubectl -n arc-platform rollout undo statefulset/arc-api || true
+          kubectl -n arc-platform rollout status statefulset/arc-api --timeout=180s || true
+
+          # Rollback portal Deployments
+          rollback_deployment() {
+            local deployment="$1"
+            local revision="$2"
+
+            if [ -n "${revision}" ]; then
+              echo "Rolling back ${deployment} to revision ${revision}"
+              kubectl -n arc-platform rollout undo "deployment/${deployment}" --to-revision="${revision}" || \
+                kubectl -n arc-platform rollout undo "deployment/${deployment}" || true
+            else
+              echo "No baseline revision for ${deployment}; using immediate previous revision"
+              kubectl -n arc-platform rollout undo "deployment/${deployment}" || true
+            fi
+
+            kubectl -n arc-platform rollout status "deployment/${deployment}" --timeout=180s || true
+          }
+
+          rollback_deployment arc-marketplace "${{ steps.baseline_revisions.outputs.arc_marketplace_revision }}"
+          rollback_deployment arc-portal "${{ steps.baseline_revisions.outputs.arc_portal_revision }}"
+          rollback_deployment arc-artist "${{ steps.baseline_revisions.outputs.arc_artist_revision }}"
+          rollback_deployment arc-chroma "${{ steps.baseline_revisions.outputs.arc_chroma_revision }}"
+          rollback_deployment arc-eagle "${{ steps.baseline_revisions.outputs.arc_eagle_revision }}"
+
+          echo "Rollback workflow completed"
+
+  # ────────────────────────────────────────────────────────────────
+  # 5. Post-Deploy Notification
+  # ────────────────────────────────────────────────────────────────
+  notify:
+    name: Deployment Summary
+    needs: [build-images, scan-images, validate-migrations, deploy-staging, deploy-production]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Summary
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const staging = '${{ needs.deploy-staging.result }}';
+            const production = '${{ needs.deploy-production.result }}';
+            const migrations = '${{ needs.validate-migrations.result }}';
+            const buildImages = '${{ needs.build-images.result }}';
+            const sha = '${{ needs.build-images.outputs.short_sha }}';
+
+            let summary = `## Deployment Summary\n\n`;
+            summary += `| Stage | Status |\n|-------|--------|\n`;
+            const scan = '${{ needs.scan-images.result }}';
+            summary += `| Build Images | ${buildImages === 'success' ? '✅' : '❌'} |\n`;
+            summary += `| Security Scan | ${scan === 'success' ? '✅' : scan === 'skipped' ? '⏭️' : '❌'} |\n`;
+            summary += `| Migrations | ${migrations === 'success' ? '✅' : migrations === 'skipped' ? '⏭️' : '❌'} |\n`;
+            summary += `| Staging | ${staging === 'success' ? '✅' : staging === 'skipped' ? '⏭️' : '❌'} |\n`;
+            summary += `| Production | ${production === 'success' ? '✅' : production === 'skipped' ? '⏭️' : '❌'} |\n`;
+            summary += `\n**Image tag:** \`sha-${sha}\`\n`;
+
+            await core.summary.addRaw(summary).write();
+
+      - name: Slack notification
+        if: always() && env.SLACK_WEBHOOK_URL != ''
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          SHA="${{ needs.build-images.outputs.short_sha }}"
+          STAGING="${{ needs.deploy-staging.result }}"
+          PRODUCTION="${{ needs.deploy-production.result }}"
+
+          if [ "$PRODUCTION" = "success" ]; then
+            COLOR="#36a64f"
+            STATUS="✅ Production deployed"
+          elif [ "$STAGING" = "success" ]; then
+            COLOR="#2196f3"
+            STATUS="🔵 Staging deployed"
+          else
+            COLOR="#ff0000"
+            STATUS="❌ Deployment failed"
+          fi
+
+          curl -sf -X POST "$SLACK_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d "{
+              \"attachments\": [{
+                \"color\": \"${COLOR}\",
+                \"title\": \"ARC Platform Deployment\",
+                \"text\": \"${STATUS}\",
+                \"fields\": [
+                  {\"title\": \"Image\", \"value\": \"sha-${SHA}\", \"short\": true},
+                  {\"title\": \"Staging\", \"value\": \"${STAGING}\", \"short\": true},
+                  {\"title\": \"Production\", \"value\": \"${PRODUCTION}\", \"short\": true}
+                ],
+                \"footer\": \"ARC CD Pipeline\",
+                \"ts\": $(date +%s)
+              }]
+            }" || echo "Slack notification failed (non-blocking)"

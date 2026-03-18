@@ -1,0 +1,9 @@
+{
+  "$id": "schemas/arccore.derivative.job.run.input.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["job_id"],
+  "properties": {
+    "job_id": { "type": "string", "minLength": 3 }
+  }
+}

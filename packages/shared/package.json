@@ -1,0 +1,17 @@
+{
+  "name": "@arc/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./auth/guard": "./src/auth/guard.ts",
+    "./auth/capabilities": "./src/auth/capabilities.ts",
+    "./auth/token": "./src/auth/token.ts",
+    "./auth/actions": "./src/auth/actions.ts",
+    "./auth/caps": "./src/auth/caps.ts",
+    "./auth/roleMap": "./src/auth/roleMap.ts",
+    "./utils/response": "./src/utils/response.ts",
+    "./types": "./src/types/index.ts"
+  },
+  "dependencies": {}
+}

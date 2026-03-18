@@ -1,0 +1,771 @@
+{
+  "schema_version": "arc-trust-conformance-registry-1.0",
+  "registry_id": "arc-trust-public-conformance-registry-v1.0",
+  "canonicalization": {
+    "id": "ARC-C14N-v1",
+    "tool": "jq",
+    "args": [
+      "-S",
+      "del(.integrity.document_sha256) | del(.integrity.signatures)"
+    ],
+    "notes": "Canonical bytes = UTF-8 JSON text emitted by jq with sorted keys (-S) after deleting integrity fields. Hash inputs MUST be these canonical bytes."
+  },
+  "published_at": "2026-01-30T00:00:00Z",
+  "spec_ref": {
+    "id": "ARC-TRUST-SPEC-v1.0",
+    "sha256": "8961234e830e86265325d5b97a48358e9969df1e0c864fd5f2f4578dac6468a3"
+  },
+  "entries": [
+    {
+      "entry_id": "arc-registry-arc-trust-v1.0-8961234e",
+      "status": "active",
+      "published_at": "2026-01-30T00:00:00Z",
+      "issuer": {
+        "name": "ARC (Art Reproduction Co.)",
+        "type": "project",
+        "website": "https://eaglefinearts.com",
+        "contact_email": "support@eaglefinearts.com",
+        "jurisdiction": "US-FL",
+        "identifier": {
+          "scheme": "other",
+          "value": "arc-core"
+        }
+      },
+      "targets": {
+        "system_name": "arc-core",
+        "system_version": "v1.4.0",
+        "deployment": "mixed",
+        "repo": {
+          "url": "https://github.com/eagleartcustomerservice-creator/arc-core",
+          "tag": "arc-core-v1.4.0"
+        }
+      },
+      "declaration": {
+ mkdir -p lake/staging/meta && mkdir -p arc-trust/reports && cp arc-meta.sample.json lake/staging/meta/sample.meta.json
+ npm i -D tsx && npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report arc-trust/reports/meta-verify-report-metaonly.json
+ chmod +x verify-meta.sh
+ ls -R arc-trust/ts/src | head
+        "id": "arc-conformance-arc-trust-v1.0-8961234e",
+ nl -ba arc-trust/ts/bin/arc-meta-verify.ts | sed -n '130,180p'
+ mkdir -p lake/staging/meta arc-trust/reports
+# Seed if needed:
+test -f lake/staging/meta/sample.meta.json || cp arc-meta.sample.json lake/staging/meta/sample.meta.json
+
+npm i -D tsx >/dev/null 2>&1 || true
+
+set -o pipefail
+npx tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report arc-trust/reports/meta-verify-report-metaonly.json \
+  > arc-trust/reports/meta-verify-run.log 2>&1 || true
+
+echo "EXIT_CODE=$?"
+ls -la arc-trust/reports
+tail -n 80 arc-trust/reports/meta-verify-run.log
+        "issued_at": "2026-01-30T00:00:00Z",
+        "url": "https://github.com/eagleartcustomerservice-creator/arc-core/blob/main/arc-trust/v1.0/CONFORMANCE/arc.conformance.v1.0.json",
+        "sha256": "c73a77d2bf4aa5e061b0dae1f7e5512c791f398c8934b5fdbcaf9f1bc347993b"
+      },
+      "conformance": {
+ chmod +x /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core/seal-meta.sh
+ npx tsx arc-trust/ts/bin/arc-meta-verify.ts --help
+ npx tsx arc-trust/ts/bin/arc-meta-verify.ts --help
+ npx tsx arc-trust/ts/bin/arc-meta-verify.ts --help
+ mkdir -p lake/staging/meta arc-trust/reports
+test -f lake/staging/meta/sample.meta.json || cp arc-meta.sample.json lake/staging/meta/sample.meta.json
+
+npx tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report arc-trust/reports/meta-verify-report-metaonly.json
+ ls -la arc-trust/reports
+sed -n '1,40p' arc-trust/reports/meta-verify-report-metaonly.json
+ ./seal-meta.sh arc-meta.sample.json arc-trust/registry/privatekey.minisign
+ ./verify-meta.sh arc-meta.sample.json arc-trust/registry/publickey.minisign
+ npm run meta:verify -- --pub ../arc-trust/registry/publickey.minisign --file ../arc-meta.sample.json --script ../verify-meta.sh
+ chmod +x seal-meta.sh
+chmod +x verify-meta.sh
+ chmod +x seal-meta.sh
+chmod +x verify-meta.sh
+ ./seal-meta.sh arc-meta.sample.json arc-trust/registry/privatekey.minisign
+ ./verify-meta.sh arc-meta.sample.json arc-trust/registry/publickey.minisign
+ npm run meta:verify -- --pub arc-trust/registry/publickey.minisign --file arc-meta.sample.json --script verify-meta.sh
+ npm run build
+
+node --enable-source-maps dist/bin/arc-meta-verify.js --dir ../lake/staging/meta --pub ../arc-trust/registry/publickey.minisign --script ../verify-meta.sh --pattern \.json$
+ npm run meta:verify:dir
+ npm run meta:verify:dir:metaonly
+ npm run meta:verify:dir:metaonly
+ npm run build && npm run meta:verify:dir:metaonly
+ ls -lh reports/
+        "level": "partial",
+ cd /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core
+mkdir -p lake/staging/meta arc-trust/reports
+test -f lake/staging/meta/sample.meta.json || cp arc-meta.sample.json lake/staging/meta/sample.meta.json
+ls -la lake/staging/meta
+find lake/staging/meta -type f -name "*.meta.json" -maxdepth 1
+set -o pipefail
+npx tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report arc-trust/reports/meta-verify-report-metaonly.json \
+  > arc-trust/reports/meta-verify-run.log 2>&1 || true
+echo "EXIT_CODE=$?"
+ls -la arc-trust/reports
+tail -n 120 arc-trust/reports/meta-verify-run.log
+ npm i -D tsx >/dev/null 2>&1 || true
+npx tsx arc-trust/ts/bin/arc-meta-verify.ts --help
+ mkdir -p lake/staging/meta arc-trust/reports
+test -f lake/staging/meta/sample.meta.json || cp arc-meta.sample.json lake/staging/meta/sample.meta.json
+npx tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report arc-trust/reports/meta-verify-report-metaonly.json
+ls -la arc-trust/reports
+sed -n '1,40p' arc-trust/reports/meta-verify-report-metaonly.json
+ npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report arc-trust/reports/meta-verify-report-metaonly.json
+ head -n 40 arc-trust/reports/meta-verify-report-metaonly.json
+ mkdir -p lake/staging/meta arc-trust/reports && cp -f arc-meta.sample.json lake/staging/meta/sample.meta.json && ls -la lake/staging/meta
+ npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report arc-trust/reports/meta-verify-report-metaonly.json
+ ls -la arc-trust/reports
+ sed -n '1,60p' arc-trust/reports/meta-verify-report-metaonly.json
+ ls -la arc-trust/reports
+ sed -n '1,60p' arc-trust/reports/meta-verify-report-metaonly.json
+        "summary": "Implements policy hashing, TTL-aware proofs, deterministic failure codes, and registry-backed reason codes aligned to ARC Trust Specification v1.0.",
+        "exceptions_count": 0
+      },
+      "integrity": {
+        "entry_sha256": "24d522af5b2bb3e65e45bb24b6798a3d3f757bfd7e193907c0643abfd6f4f718",
+        "signatures": []
+      },
+      "canonicalization_ref": "ARC-C14N-v1"
+    }
+  ],
+ ls -la arc-trust/reports
+ sed -n '1,60p' arc-trust/reports/meta-verify-report-metaonly.json
+ mkdir -p lake/staging/meta arc-trust/reports && cp -f arc-meta.sample.json lake/staging/meta/sample.meta.json && ls -la lake/staging/meta
+ npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report arc-trust/reports/meta-verify-report-metaonly.json
+ ls -la arc-trust/reports && sed -n '1,60p' arc-trust/reports/meta-verify-report-metaonly.json
+ ls -la arc-trust/reports
+ sed -n '1,60p' arc-trust/reports/meta-verify-report-metaonly.json
+ set -o pipefail
+npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report arc-trust/reports/meta-verify-report-metaonly.json > arc-trust/reports/meta-verify-run.log 2>&1 || true
+echo "EXIT_CODE=$?"
+tail -n 120 arc-trust/reports/meta-verify-run.log
+ls -la arc-trust/reports
+ mkdir -p reports
+set -o pipefail
+npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report reports/meta-verify-report-metaonly.json 2>&1 | tee reports/meta-verify-run.log
+echo "EXIT_CODE=$?"
+ls -la reports
+tail -n 120 reports/meta-verify-run.log
+sed -n '1,60p' reports/meta-verify-report-metaonly.json
+ mkdir -p reports && set -o pipefail && npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report reports/meta-verify-report-metaonly.json 2>&1 | tee reports/meta-verify-run.log; echo "EXIT_CODE=$?"
+ ls -la reports
+ tail -n 120 reports/meta-verify-run.log
+ sed -n '1,60p' reports/meta-verify-report-metaonly.json
+ mkdir -p reports && set -o pipefail && npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report reports/meta-verify-report-metaonly.json 2>&1 | tee reports/meta-verify-run.log; echo "EXIT_CODE=$?"; sed -n '1,120p' reports/meta-verify-report-metaonly.json
+ npx tsx --version >/dev/null 2>&1 || true
+npx tsx -e "console.log('tsx parse ok')"
+npx tsx arc-trust/ts/bin/arc-meta-verify.ts --help >/dev/null
+echo "PARSE_OK=$?"
+ mkdir -p reports
+set -o pipefail
+npx tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report reports/meta-verify-report-metaonly.json \
+  2>&1 | tee reports/meta-verify-run.log
+
+echo "EXIT_CODE=$?"
+ls -la reports
+sed -n '1,80p' reports/meta-verify-report-metaonly.json
+ npx tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report reports/meta-verify-report-metaonly.json
+ sed -n '1,80p' reports/meta-verify-report-metaonly.json
+  "integrity": {
+    "document_sha256": "6539addbb5d11fbca98e986019978ead9d5a87f436e2447b358d9a8c564bfa17",
+    "signatures": [
+      {
+        "sig_id": "sig-20260130-185352",
+        "alg": "ed25519-openssh",
+        "scope": "integrity.entry_sha256",
+        "signer": {
+          "key_id": "arc-ed25519-main-2026",
+          "public_key": "c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUU1VTh3VVNZVzRudXk5NWV0dzZ5NUlUcWE3RnJ3M3gxL0xnTzBiYnY3T1UgYXJjLWVkMjU1MTktbWFpbi0yMDI2Cg==",
+          "key_format": "openssh-public-key-base64",
+          "key_url": null
+        },
+        "signature": "LS0tLS1CRUdJTiBTU0ggU0lHTkFUVVJFLS0tLS0KVTFOSVUwbEhBQUFBQVFBQUFETUFBQUFMYzNOb0xXVmtNalUxTVRrQUFBQWdUbFR6QlJKaGJpZTdMM2w2M0RyTGtoT3BycwpXdkRmSFg4dUE3UnR1L3M1UUFBQUFKWVhKakxYUnlkWE4wQUFBQUFBQUFBQVp6YUdFMU1USUFBQUJUQUFBQUMzTnphQzFsClpESTFOVEU1QUFBQVFNVFhJdEZWLzdCS0ZUMUVQelNCRWhtaUxsb0RoaEd6MWliQlFOZktQbzhudmFlL3kzbVZaMEpKUGsKSzVHTVV0ZzlhdXk3a0F4RHVGMTErbWVNVWV1dzg9Ci0tLS0tRU5EIFNTSCBTSUdOQVRVUkUtLS0tLQo=",
+        "signature_format": "openssh-ssh-keygen-Y-sign-base64",
+        "signed_at": "2026-01-30T18:53:52Z"
+      }
+ sed -i '' '23d' ts/bin/arc-meta-verify.ts
+    ],
+    "entry_sha256": "56e284f6d6f919ee7fd864438805cd5643be6b1c5795456b184fd707a5e07165"
+  }
+}
+jq . arc-trust/v1.0/CONFORMANCE/conformance_registry.json
+ jq . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null && echo "OK: valid JSON"
+ jq -S 'del(.integrity.document_sha256) | del(.integrity.signatures)' arc-trust/v1.0/CONFORMANCE/conformance_registry.json > /tmp/arc-registry.c14n.json
+
+ jq -S 'del(.integrity.document_sha256) | del(.integrity.signatures)' arc-trust/v1.0/CONFORMANCE/conformance_registry.json > /tmp/arc-registry.c14n.json && shasum -a 256 /tmp/arc-registry.c14n.json
+ jq -r '.integrity.entry_sha256' arc-trust/v1.0/CONFORMANCE/conformance_registry.json | tr -d '\n' > arc-trust/v1.0/CONFORMANCE/conformance_registry.entry_sha256.txt
+ ssh-keygen -Y verify -f arc-trust/v1.0/CONFORMANCE/allowed_signers -I signer -n arc-trust -s arc-trust/v1.0/CONFORMANCE/conformance_registry.entry_sha256.txt.sig < arc-trust/v1.0/CONFORMANCE/conformance_registry.entry_sha256.txt
+ chmod +x scripts/trust/seal-registry.sh
+ ./scripts/trust/seal-registry.sh
+ SIGNING_KEY="arc-trust/v1.0/KEYS/arc-ed25519-main-2026" ./scripts/trust/seal-registry.sh
+ chmod +x scripts/trust/verify-registry.sh
+ rm -f ts/bin/arc-meta-verify.ts
+ wc -l ts/bin/arc-meta-verify.ts
+ chmod +x arc-trust/v1.1/TOOLS/*.sh
+ minisign -G -p arc-trust/registry/publickey.minisign -s arc-trust/registry/privatekey.minisign
+ minisign -G -p arc-trust/registry/publickey.minisign -s arc-trust/registry/privatekey.minisign
+ ./arc-trust/tools/seal-registry.sh arc-trust/registry/arc-registry.json arc-trust/registry/privatekey.minisign
+ ./arc-trust/tools/verify-registry.sh arc-trust/registry/arc-registry.json arc-trust/registry/publickey.minisign
+ chmod +x arc-trust/tools/seal-meta.sh arc-trust/tools/verify-meta.sh
+ chmod +x arc-trust/tools/*.sh
+ minisign -G -p arc-trust/registry/publickey.minisign -s arc-trust/registry/privatekey.minisign
+ ./arc-trust/tools/seal-meta.sh arc-trust/examples/arc-meta.sample.json arc-trust/registry/privatekey.minisign
+ ./arc-trust/tools/verify-meta.sh arc-trust/examples/arc-meta.sample.json arc-trust/registry/publickey.minisign
+
+ cd arc-trust && npm run build
+ cd arc-trust && npm run meta:validate -- --file arc-trust/examples/arc-meta.sample.json
+ wc -l ts/bin/arc-meta-verify.ts && tail -n 5 ts/bin/arc-meta-verify.ts
+ cd arc-trust && npm run meta:verify -- --file arc-trust/examples/arc-meta.sample.json --pub arc-trust/registry/publickey.minisign
+
+ ./verify-meta.sh arc-meta.sample.json arc-trust/registry/publickey.minisign
+ echo $?
+
+ npx tsc -p tsconfig.json --listFiles | grep "arc-meta-verify.ts"
+ npx tsc -p tsconfig.json --listFiles | grep arc-meta-verify.ts; echo "---"; pwd
+ npx tsc -p ../tsconfig.json --listFiles | grep arc-meta-verify.ts; echo "---"; pwd
+ cd .. && npx tsc -p tsconfig.json --listFiles | grep arc-meta-verify.ts; echo "---"; pwd
+ cd .. && npx tsc -p tsconfig.json --listFiles | grep arc-meta-verify
+ cd .. && find . -name 'arc-meta-verify.ts'
+ pwd; ls -l ts/bin/arc-meta-verify.ts; head -n 5 ts/bin/arc-meta-verify.ts
+ ls -l ../ts/bin/arc-meta-verify.ts && head -n 5 ../ts/bin/arc-meta-verify.ts
+ cd .. && npx tsc -p tsconfig.json --listFiles | grep arc-meta-verify
+
+ cd .. && npx tsc -p tsconfig.json --listFiles | grep arc-meta-verify.ts
+
+ wc -l ../ts/bin/arc-meta-verify.ts
+ nl -ba ../ts/bin/arc-meta-verify.ts | sed -n '480,520p'
+ cd /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core/arc-trust && wc -l ts/bin/arc-meta-verify.ts > /tmp/arc_meta_verify_wc.txt && tail -n 20 ts/bin/arc-meta-verify.ts > /tmp/arc_meta_verify_tail.txt && nl -ba ts/bin/arc-meta-verify.ts | sed -n '480,540p' > /tmp/arc_meta_verify_480_540.txt && grep -n "<<<<<<<\|=======\|>>>>>>>" ts/bin/arc-meta-verify.ts > /tmp/arc_meta_verify_conflicts.txt || true && python3 - <<'PY' > /tmp/arc_meta_verify_comment_counts.txt
+from pathlib import Path
+s = Path("ts/bin/arc-meta-verify.ts").read_text("utf-8", errors="ignore")
+print("open_block_comments", s.count("/*"))
+print("close_block_comments", s.count("*/"))
+print("backticks", s.count("`"))
+print("open_braces", s.count("{"))
+print("close_braces", s.count("}"))
+print("open_parens", s.count("("))
+print("close_parens", s.count(")"))
+print("open_brackets", s.count("["))
+print("close_brackets", s.count("]"))
+PY
+ cat /tmp/arc_meta_verify_wc.txt
+ cat /tmp/arc_meta_verify_conflicts.txt
+ cat /tmp/arc_meta_verify_comment_counts.txt
+ cat /tmp/arc_meta_verify_480_540.txt
+
+ cd /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core/arc-trust && wc -l ts/bin/arc-meta-verify.ts > /tmp/arc_meta_verify_wc.txt && tail -n 20 ts/bin/arc-meta-verify.ts > /tmp/arc_meta_verify_tail.txt && nl -ba ts/bin/arc-meta-verify.ts | sed -n '480,540p' > /tmp/arc_meta_verify_480_540.txt && grep -n "<<<<<<<\|=======\|>>>>>>>" ts/bin/arc-meta-verify.ts > /tmp/arc_meta_verify_conflicts.txt || true && python3 - <<'PY' > /tmp/arc_meta_verify_comment_counts.txt
+from pathlib import Path
+s = Path("ts/bin/arc-meta-verify.ts").read_text("utf-8", errors="ignore")
+print("open_block_comments", s.count("/*"))
+print("close_block_comments", s.count("*/"))
+print("backticks", s.count("`"))
+print("open_braces", s.count("{"))
+print("close_braces", s.count("}"))
+print("open_parens", s.count("("))
+print("close_parens", s.count(")"))
+print("open_brackets", s.count("["))
+print("close_brackets", s.count("]"))
+PY
+npx tsc -p tsconfig.json --listFiles > /tmp/tsc_listfiles.txt
+grep "arc-meta-verify.ts" /tmp/tsc_listfiles.txt > /tmp/tsc_verify_paths.txt
+ wc -l ts/bin/arc-meta-verify.ts
+
+ cd /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core/arc-trust && cat package.json | head -n 40
+ cd /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core/arc-trust && npm run
+ npm run | grep "meta:verify:dir"
+ cd /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core/arc-trust && npm run build && mkdir -p reports && node --enable-source-maps dist/bin/arc-meta-verify.js --dir ../lake/staging/meta --pub ../arc-trust/registry/publickey.minisign --script ../verify-meta.sh --pattern \.meta\.json$ --report reports/meta-verify-report-metaonly.json
+ ls -la reports
+ ls -la arc-trust/ts/bin/arc-meta-verify.ts
+ find . -maxdepth 4 -type f -name "arc-meta-verify.js" -o -name "arc-meta-verify.mjs" -o -name "arc-meta-verify.cjs"
+ npx tsc -p tsconfig.json --listEmittedFiles | grep -i "arc-meta-verify"
+ npm i -D tsx && mkdir -p arc-trust/reports && npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report arc-trust/reports/meta-verify-report-metaonly.json
+ ls -la arc-trust/reports
+ sed -n '1,40p' arc-trust/reports/meta-verify-report-metaonly.json
+ npm i -D tsx >/dev/null 2>&1 || true; mkdir -p arc-trust/reports; set -o pipefail; npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report arc-trust/reports/meta-verify-report-metaonly.json > arc-trust/reports/meta-verify-run.log 2>&1 || true; echo "EXIT_CODE=$?"; ls -la arc-trust/reports; tail -n 120 arc-trust/reports/meta-verify-run.log
+ find lake/staging/meta -type f -name "*.meta.json" | head
+ find . -type d -path "*lake*staging*meta*" -maxdepth 6 2>/dev/null
+ sed -n '1,40p' reports/meta-verify-report-metaonly.json
+ cd /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core/arc-trust && npm run build || exit 1; mkdir -p reports; set -o pipefail; node --enable-source-maps dist/bin/arc-meta-verify.js --dir ../lake/staging/meta --pub ../arc-trust/registry/publickey.minisign --script ../verify-meta.sh --pattern '\.meta\.json$' --report reports/meta-verify-report-metaonly.json > reports/meta-verify-run.log 2>&1 || true; echo "EXIT_CODE=$?"; ls -la reports; tail -n 80 reports/meta-verify-run.log
+
+ find . -type f -name "*.meta.json" | head -n 25
+ find . -maxdepth 4 -type d -name "lake" 2>/dev/null
+
+ mkdir -p arc-trust/reports && ls -la arc-trust/reports
+ find . -type d -path "*staging*meta*" -maxdepth 8 2>/dev/null
+ find . -type f -name "*.json" | grep -E "/(lake|staging|meta)/" | head -n 50
+ mkdir -p lake/staging/meta && cp arc-meta.sample.json lake/staging/meta/sample.meta.json 2>/dev/null || true && npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir "lake/staging/meta" --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report arc-trust/reports/meta-verify-report-metaonly.json
+ mkdir -p reports && ls -la reports
+ mkdir -p ../lake/staging/meta
+ cp ../arc-meta.sample.json ../lake/staging/meta/sample.meta.json && ls -la ../lake/staging/meta
+ find .. -maxdepth 3 -type f -name "arc-meta.sample.json"
+ find .. -maxdepth 3 -type f -name "arc-meta.sample.json"
+ cp ../arc-meta.sample.json ../lake/staging/meta/sample.meta.json
+ npm i -D tsx >/dev/null 2>&1 || true && npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report arc-trust/reports/meta-verify-report-metaonly.json
+ ls -la arc-trust/reports && sed -n '1,40p' arc-trust/reports/meta-verify-report-metaonly.json
+ ls -la ../lake/staging/meta && ls -la arc-trust/reports
+ cd /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core || exit 1
+mkdir -p lake/staging/meta
+mkdir -p arc-trust/reports
+SAMPLE="$(find . -maxdepth 4 -type f -name 'arc-meta.sample.json' | head -n 1)"
+echo "SAMPLE=$SAMPLE"
+if [ -n "$SAMPLE" ]; then
+  cp "$SAMPLE" lake/staging/meta/sample.meta.json
+  echo "Seeded: lake/staging/meta/sample.meta.json"
+else
+  echo "ERROR: arc-meta.sample.json not found under repo root."
+  echo "Run: find . -type f -name 'arc-meta.sample.json'"
+  exit 1
+fi
+ls -la lake/staging/meta
+npm i -D tsx >/dev/null 2>&1 || true
+set -o pipefail
+npx tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report arc-trust/reports/meta-verify-report-metaonly.json \
+  > arc-trust/reports/meta-verify-run.log 2>&1 || true
+echo "EXIT_CODE=$?"
+ls -la arc-trust/reports
+tail -n 120 arc-trust/reports/meta-verify-run.log
+if [ -f arc-trust/reports/meta-verify-report-metaonly.json ]; then
+  sed -n '1,40p' arc-trust/reports/meta-verify-report-metaonly.json
+else
+  echo "REPORT NOT WRITTEN. See log above."
+fi
+ ls -la lake/staging/meta && ls -la arc-trust/reports && if [ ! -f arc-trust/reports/meta-verify-report-metaonly.json ]; then tail -n 60 arc-trust/reports/meta-verify-run.log; fi
+
+ tail -n 60 arc-trust/reports/meta-verify-run.log
+
+ jq . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null && echo "OK: JSON parses" || echo "BROKEN: JSON does not parse"
+ git checkout -- arc-trust/v1.0/CONFORMANCE/conformance_registry.json
+ sha256sum arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-run.log | awk '{print $1}'
+ shasum -a 256 arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-run.log | awk '{print $1}'
+ jq . arc-trust/v1.0/CONFORMANCE/conformance_registry.json | head -n 80
+
+ git checkout -- arc-trust/v1.0/CONFORMANCE/conformance_registry.json && jq . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null && echo "OK: registry restored"
+ shasum -a 256 arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-run.log | awk '{print $1}'
+ shasum -a 256 arc-trust/v1.0/CONFORMANCE/EVIDENCE/commands.sh | awk '{print $1}'
+ jq . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null && echo "OK: JSON parses" || echo "BROKEN: still not JSON"
+ jq . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null && echo "OK: JSON parses" || echo "BROKEN: still not JSON"
+ jq . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null && echo "OK: JSON parses" || echo "BROKEN: still not JSON"
+ jq -e . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null
+echo "JQ_EXIT=$?"
+ jq -S . arc-trust/v1.0/CONFORMANCE/conformance_registry.json > /tmp/registry.norm.json && mv /tmp/registry.norm.json arc-trust/v1.0/CONFORMANCE/conformance_registry.json
+ jq -e . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null
+echo "JQ_EXIT=$?"
+ jq -e . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null
+echo "JQ_EXIT=$?"
+ jq -e . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null
+echo "JQ_EXIT=$?"
+ jq -e . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null
+echo "JQ_EXIT=$?"
+ jq '.entries[].declaration.url |= gsub("\\s*\\n\\s*"; "")' arc-trust/v1.0/CONFORMANCE/conformance_registry.json > /tmp/registry.fixed.json && mv /tmp/registry.fixed.json arc-trust/v1.0/CONFORMANCE/conformance_registry.json
+ ./scripts/trust/seal-registry.sh
+ ./scripts/trust/verify-registry.sh
+echo "VERIFY_EXIT=$?"
+ jq -r '.entries[0].declaration.url' arc-trust/v1.0/CONFORMANCE/conformance_registry.json
+ ./scripts/trust/seal-registry.sh
+ jq -e '(.entries[].declaration.url | test("\\n") | not)' arc-trust/v1.0/CONFORMANCE/conformance_registry.json && echo "OK: no newlines in urls" || (echo "FAIL: newline detected in declaration.url" && exit 1)
+ npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report reports/vas-diagnostics.json 2>&1 | tee reports/vas-diagnostics.log; echo "EXIT_CODE=$?"; ls -la reports
+ npx tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report reports/vas-diagnostics.json 2>&1 | tee reports/vas-diagnostics.log; echo "EXIT_CODE=$?"; ls -la reports
+ npx tsx arc-trust/ts/bin/arc-meta-verify.ts --help >/dev/null
+echo "PARSE_EXIT=$?"
+ mkdir -p reports
+set -o pipefail
+npx tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report reports/meta-verify-report-metaonly.json \
+  2>&1 | tee reports/meta-verify-run.log
+
+echo "EXIT_CODE=$?"
+ls -la reports
+sed -n '1,80p' reports/meta-verify-report-metaonly.json
+ SIGNING_KEY="arc-trust/v1.0/KEYS/arc-ed25519-main-2026" ./scripts/trust/seal-registry.sh
+ ./scripts/trust/verify-registry.sh
+echo "VERIFY_EXIT=$?"
+ jq -r '.canonicalization.notes | @json' arc-trust/v1.0/CONFORMANCE/conformance_registry.json && jq -r '.entries[0].declaration.url | @json' arc-trust/v1.0/CONFORMANCE/conformance_registry.json
+ jq '.entries[0].declaration.url |= gsub("\\s*\\n\\s*"; "")' arc-trust/v1.0/CONFORMANCE/conformance_registry.json > /tmp/registry.fixed.json && mv /tmp/registry.fixed.json arc-trust/v1.0/CONFORMANCE/conformance_registry.json
+ jq -e . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null
+echo "JQ_EXIT=$?"
+ jq -r '.entries[0].declaration.url' arc-trust/v1.0/CONFORMANCE/conformance_registry.json
+ jq '.canonicalization.notes |= gsub("\\s*\\n\\s*"; " ") | .entries[0].conformance.summary |= gsub("\\s*\\n\\s*"; " ")' arc-trust/v1.0/CONFORMANCE/conformance_registry.json > /tmp/registry.fixed.json && mv /tmp/registry.fixed.json arc-trust/v1.0/CONFORMANCE/conformance_registry.json
+ jq -e . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null
+echo "JQ_EXIT=$?"
+ ./scripts/trust/seal-registry.sh
+ ./scripts/trust/verify-registry.sh
+echo "VERIFY_EXIT=$?"
+
+ cd /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core || exit 1
+set -euo pipefail
+
+EVID="arc-trust/v1.0/CONFORMANCE/EVIDENCE"
+mkdir -p "$EVID" reports lake/staging/meta
+
+# 1) Snapshot environment
+{
+  echo "UTC=$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+  echo "PWD=$(pwd)"
+  echo "NODE=$(node -v 2>/dev/null || true)"
+  echo "NPM=$(npm -v 2>/dev/null || true)"
+  echo "TSX=$(npx -y tsx --version 2>/dev/null || true)"
+} | tee "$EVID/env.txt" >/dev/null
+
+# 2) Confirm meta inputs exist
+{
+  echo "---- meta files ----"
+  find lake/staging/meta -maxdepth 3 -type f -name "*.meta.json" -print || true
+  echo "---- ls lake/staging/meta ----"
+  ls -la lake/staging/meta || true
+} | tee "$EVID/meta-discovery.txt" >/dev/null
+
+# 3) Confirm registry JSON parses + normalize it
+jq -e . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null
+echo "JQ_EXIT=$?" | tee "$EVID/jq-exit.txt" >/dev/null
+jq -S . arc-trust/v1.0/CONFORMANCE/conformance_registry.json > "$EVID/conformance_registry.norm.json"
+
+# 4) Run arc-meta-verify (DIR mode) with full logs and report
+rm -f reports/meta-verify-run.log reports/meta-verify-report-metaonly.json
+
+set +e
+npx -y tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report reports/meta-verify-report-metaonly.json \
+  2>&1 | tee reports/meta-verify-run.log
+EXIT=$?
+set -e
+echo "EXIT_CODE=$EXIT" | tee "$EVID/meta-verify-exit.txt" >/dev/null
+
+# 5) Copy artifacts into EVID
+cp -f reports/meta-verify-run.log "$EVID/meta-verify-run.log" || true
+cp -f reports/meta-verify-report-metaonly.json "$EVID/meta-verify-report-metaonly.json" || true
+
+# 6) Hash evidence files (mac-compatible shasum)
+{
+  echo "---- hashes ----"
+  for f in \
+    "$EVID/meta-verify-run.log" \
+    "$EVID/meta-verify-report-metaonly.json" \
+    "$EVID/env.txt" \
+    "$EVID/meta-discovery.txt" \
+    "$EVID/jq-exit.txt" \
+    "$EVID/conformance_registry.norm.json"
+  do
+    if [ -f "$f" ]; then
+      echo "$(shasum -a 256 "$f" | awk '{print $1}')  $(basename "$f")"
+    else
+      echo "MISSING  $(basename "$f")"
+    fi
+  done
+} | tee "$EVID/evidence.sha256" >/dev/null
+
+# 7) Print the only things we need to see in-chat
+echo "==== REPORT FILE EXISTS? ===="
+ls -la reports || true
+echo "==== EXIT CODE ===="
+cat "$EVID/meta-verify-exit.txt"
+echo "==== LOG TAIL ===="
+tail -n 80 reports/meta-verify-run.log || true
+echo "==== REPORT HEAD ===="
+sed -n '1,80p' reports/meta-verify-report-metaonly.json 2>/dev/null || echo "NO REPORT GENERATED"
+cat arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-exit.txt
+ set -euo pipefail
+
+EVD="arc-trust/v1.0/CONFORMANCE/EVIDENCE"
+mkdir -p "$EVD"
+
+npx tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report "$EVD/meta-verify-report-metaonly.json" \
+  2>&1 | tee "$EVD/meta-verify-run.log"
+
+echo "EXIT_CODE=$?" | tee "$EVD/meta-verify-exit.txt"
+
+ls -la "$EVD" | sed -n '1,200p'
+ cd /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core || exit 1
+set -euo pipefail
+
+EVD="arc-trust/v1.0/CONFORMANCE/EVIDENCE"
+mkdir -p "$EVD" reports
+
+echo "UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)" | tee "$EVD/env.txt" >/dev/null
+echo "CWD=$(pwd)" | tee -a "$EVD/env.txt" >/dev/null
+node -v | awk '{print "NODE="$0}' | tee -a "$EVD/env.txt" >/dev/null
+npm -v  | awk '{print "NPM="$0}'  | tee -a "$EVD/env.txt" >/dev/null
+npx -y tsx --version 2>/dev/null | awk '{print "TSX="$0}' | tee -a "$EVD/env.txt" >/dev/null || true
+
+# 1) Meta discovery snapshot
+{
+  echo "---- meta files ----"
+  find lake/staging/meta -maxdepth 3 -type f -name "*.meta.json" -print || true
+  echo "---- ls lake/staging/meta ----"
+  ls -la lake/staging/meta || true
+} | tee "$EVD/meta-discovery.txt" >/dev/null
+
+# 2) Registry JSON parse check
+set +e
+jq -e . arc-trust/v1.0/CONFORMANCE/conformance_registry.json >/dev/null 2>&1
+JQ_EXIT="$?"
+set -e
+echo "JQ_EXIT=$JQ_EXIT" | tee "$EVD/jq-exit.txt" >/dev/null
+jq -S . arc-trust/v1.0/CONFORMANCE/conformance_registry.json > "$EVD/conformance_registry.norm.json"
+
+# 3) Run meta verify with logs+report into EVID directly (no copy step)
+rm -f "$EVD/meta-verify-run.log" "$EVD/meta-verify-report-metaonly.json" "$EVD/meta-verify-exit.txt"
+
+set +e
+npx -y tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report "$EVD/meta-verify-report-metaonly.json" \
+  2>&1 | tee "$EVD/meta-verify-run.log"
+EXIT_CODE="$?"
+set -e
+echo "EXIT_CODE=$EXIT_CODE" | tee "$EVD/meta-verify-exit.txt" >/dev/null
+
+# 4) TypeScript diagnostics (this is what VS Code is surfacing)
+set +e
+npx tsc -p tsconfig.json --noEmit --pretty false > "$EVD/tsc-diagnostics.log" 2>&1
+TSC_EXIT="$?"
+set -e
+echo "TSC_EXIT=$TSC_EXIT" | tee "$EVD/tsc-exit.txt" >/dev/null
+
+# 5) Print the only slices we need in-chat
+echo "==== EVID LIST ===="
+ls -la "$EVD" | sed -n '1,200p'
+
+echo "==== EXIT ===="
+cat "$EVD/meta-verify-exit.txt"
+
+echo "==== LOG TAIL (80) ===="
+tail -n 80 "$EVD/meta-verify-run.log" || true
+
+echo "==== REPORT HEAD (80) ===="
+if [ -f "$EVD/meta-verify-report-metaonly.json" ]; then
+  sed -n '1,80p' "$EVD/meta-verify-report-metaonly.json"
+else
+  echo "NO REPORT GENERATED"
+fi
+
+echo "==== REPORT VERDICT (.results + .failures) ===="
+if [ -f "$EVD/meta-verify-report-metaonly.json" ]; then
+  jq '.results, .failures' "$EVD/meta-verify-report-metaonly.json" || true
+else
+  echo "NO REPORT GENERATED"
+fi
+
+echo "==== NEWLINE STRINGS (first 50) ===="
+if [ -f "$EVD/meta-verify-report-metaonly.json" ]; then
+  jq -r '
+    paths(scalars) as $p
+    | (getpath($p)) as $v
+    | select(type=="string" and ($v|test("\n")))
+    | ($p|join(".")) + " => " + ($v|gsub("\n"; "\\n"))
+  ' "$EVD/meta-verify-report-metaonly.json" | head -n 50 || true
+fi
+
+echo "==== TSC TAIL (120) ===="
+tail -n 120 "$EVD/tsc-diagnostics.log" || true
+ cat arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-exit.txt
+ tail -n 80 arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-run.log
+ if [ -f arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-report-metaonly.json ]; then jq '.results, .failures' arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-report-metaonly.json || true; else echo "NO REPORT GENERATED"; fi
+ tail -n 120 arc-trust/v1.0/CONFORMANCE/EVIDENCE/tsc-diagnostics.log || true
+ cat arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-exit.txt
+ tail -n 80 arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-run.log
+ if [ -f arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-report-metaonly.json ]; then jq '.results, .failures' arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-report-metaonly.json || true; else echo "NO REPORT GENERATED"; fi
+ tail -n 120 arc-trust/v1.0/CONFORMANCE/EVIDENCE/tsc-diagnostics.log || true
+ cd /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core || exit 1
+pwd
+ls -la arc-trust/v1.0/CONFORMANCE || true
+ls -la arc-trust/v1.0/CONFORMANCE/EVIDENCE || true
+ cd /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core || exit 1
+set -euo pipefail
+
+EVD="arc-trust/v1.0/CONFORMANCE/EVIDENCE"
+mkdir -p "$EVD"
+
+rm -f \
+  "$EVD/meta-verify-exit.txt" \
+  "$EVD/meta-verify-run.log" \
+  "$EVD/meta-verify-report-metaonly.json" \
+  "$EVD/tsc-diagnostics.log"
+
+set +e
+npx -y tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report "$EVD/meta-verify-report-metaonly.json" \
+  2>&1 | tee "$EVD/meta-verify-run.log"
+EC="$?"
+set -e
+echo "EXIT_CODE=$EC" > "$EVD/meta-verify-exit.txt"
+
+set +e
+npx tsc -p tsconfig.json --noEmit --pretty false > "$EVD/tsc-diagnostics.log" 2>&1
+TSC="$?"
+set -e
+echo "TSC_EXIT=$TSC" >> "$EVD/meta-verify-exit.txt"
+
+ls -la "$EVD"
+ cd /Users/marshallnorriscott/Desktop/EFA-ARC/arc-core || exit 1
+set -euo pipefail
+
+EVD="arc-trust/v1.0/CONFORMANCE/EVIDENCE"
+mkdir -p "$EVD"
+
+rm -f "$EVD/meta-verify-exit.txt" \
+      "$EVD/meta-verify-run.log" \
+      "$EVD/meta-verify-report-metaonly.json" \
+      "$EVD/tsc-diagnostics.log"
+
+set +e
+npx -y tsx arc-trust/ts/bin/arc-meta-verify.ts --dir lake/staging/meta --pub arc-trust/registry/publickey.minisign --script verify-meta.sh --pattern '\.meta\.json$' --report "$EVD/meta-verify-report-metaonly.json" 2>&1 | tee "$EVD/meta-verify-run.log"
+EC=$?
+set -e
+echo "EXIT_CODE=$EC" > "$EVD/meta-verify-exit.txt"
+
+set +e
+npx tsc -p tsconfig.json --noEmit --pretty false > "$EVD/tsc-diagnostics.log" 2>&1
+TSC=$?
+set -e
+echo "TSC_EXIT=$TSC" >> "$EVD/meta-verify-exit.txt"
+ EVD="arc-trust/v1.0/CONFORMANCE/EVIDENCE"
+mkdir -p "$EVD"
+npx -y tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report "$EVD/meta-verify-report-metaonly.json" \
+  2>&1 | tee "$EVD/meta-verify-run.log"
+echo "EXIT_CODE=$?" | tee "$EVD/meta-verify-exit.txt"
+
+echo "==== EVIDENCE DIR ===="
+ls -la "$EVD"
+ EVD="arc-trust/v1.0/CONFORMANCE/EVIDENCE"
+echo "==== EXIT ===="; cat "$EVD/meta-verify-exit.txt"
+echo "==== LOG TAIL ===="; tail -n 80 "$EVD/meta-verify-run.log"
+echo "==== REPORT HEAD ===="; sed -n '1,80p' "$EVD/meta-verify-report-metaonly.json" 2>/dev/null || echo "NO REPORT GENERATED"
+echo "==== TSC TAIL ===="; tail -n 120 "$EVD/tsc-diagnostics.log" || true
+ set -e
+ node -e 'const fs=require("fs"),path=require("path"); const c=[path.resolve(process.cwd(),"arc-trust/schemas/arc-meta-v1.json"),path.resolve(process.cwd(),"schemas/arc-meta-v1.json")]; console.log(c.map(p=>`${fs.existsSync(p)?"OK ":"MISS"} ${p}`).join("\n"))'
+ jq -e . arc-trust/schemas/arc-meta-v1.json >/dev/null; echo "JQ_SCHEMA_EXIT=$?"
+ nl -ba arc-trust/schemas/arc-meta-v1.json | sed -n '300,360p'
+ sed -n '330p' arc-trust/schemas/arc-meta-v1.json | cat -A
+ jq -e . arc-trust/schemas/arc-meta-v1.json >/dev/null; echo "JQ_SCHEMA_EXIT=$?"
+ jq -e . arc-trust/schemas/arc-meta-v1.json >/dev/null; echo "JQ_SCHEMA_EXIT=$?"
+ pwd && ls -la lake/staging/meta && find lake/staging/meta -type f -maxdepth 5 -print && find lake/staging/meta -type f -maxdepth 5 -name "*.meta.json" -print
+ python3 - <<'PY'
+import re, pathlib
+pat = re.compile(r"\.meta\.json$")
+paths = [p for p in pathlib.Path("lake/staging/meta").rglob("*") if p.is_file()]
+print("files_found:", len(paths))
+m = [str(p) for p in paths if pat.search(str(p))]
+print("files_matched:", len(m))
+print("\n".join(m[:25]))
+PY
+ EVD="arc-trust/v1.0/CONFORMANCE/EVIDENCE"
+jq '{inputs, results, file_results_count:(.file_results|length), failures_count:(.failures|length), fatal_error}' "$EVD/meta-verify-report-metaonly.json"
+ cp arc-meta.sample.json lake/staging/meta/sample.meta.json && ls -l lake/staging/meta && find lake/staging/meta -type f -name "*.meta.json"
+ mkdir -p lake/staging/meta
+cp -f arc-meta.sample.json lake/staging/meta/sample.meta.json
+ls -la lake/staging/meta
+ EVD="arc-trust/v1.0/CONFORMANCE/EVIDENCE"
+npx -y tsx arc-trust/ts/bin/arc-meta-verify.ts \
+  --dir lake/staging/meta \
+  --pub arc-trust/registry/publickey.minisign \
+  --script verify-meta.sh \
+  --pattern '\.meta\.json$' \
+  --report "$EVD/meta-verify-report-metaonly.json" \
+  2>&1 | tee "$EVD/meta-verify-run.log"
+echo "EXIT_CODE=$?"
+jq '.file_results | length' "$EVD/meta-verify-report-metaonly.json"
+ find lake/staging/meta -type f -name "*.meta.json"
+ EVD="arc-trust/v1.0/CONFORMANCE/EVIDENCE"
+jq '{inputs, results, file_results_count:(.file_results|length), failures_count:(.failures|length), fatal_error}' "$EVD/meta-verify-report-metaonly.json"
+ wc -l arc-trust/ts/bin/arc-meta-verify.ts
+grep -n "function parseArgs" arc-trust/ts/bin/arc-meta-verify.ts
+grep -n "process.exit(0)" arc-trust/ts/bin/arc-meta-verify.ts | tail
+ npx tsc -p tsconfig.json --noEmit --pretty false > reports/tsc-diagnostics.log 2>&1
+echo "TSC_EXIT=$?"
+ls -lh reports/tsc-diagnostics.log
+tail -n 40 reports/tsc-diagnostics.log
+for f in arc-trust/schemas/*.json arc-trust/ts/src/**/*.json arc-trust/registry/*.json 2>/dev/null; do
+  [ -f "$f" ] || continue
+  jq -e . "$f" >/dev/null || { echo "BAD_JSON: $f"; break; }
+done
+ ls -la arc-trust/v1.0/CONFORMANCE/EVIDENCE
+ find . -maxdepth 4 -type f \( -name 'meta-verify-report-metaonly.json' -o -name 'meta-verify-run.log' -o -name '*meta-verify*report*.json' -o -name '*meta-verify*run*.log' \) -print
+ set -o pipefail
+EVD="arc-trust/v1.0/CONFORMANCE/EVIDENCE"
+mkdir -p "$EVD"
+echo "START $(date -u +%FT%TZ)" | tee "$EVD/meta-verify-run.log"
+npx tsx arc-trust/ts/bin/arc-meta-verify.ts --help \
+  2>&1 | tee -a "$EVD/meta-verify-run.log"
+echo "HELP_EXIT=$?" | tee "$EVD/meta-verify-exit.txt"
+ls -la "$EVD"
+ jq . ./reports/meta-verify-report-metaonly.json >/dev/null && echo 'JSON_OK' || echo 'JSON_FAIL'
+jq '.results, .failures' ./reports/meta-verify-report-metaonly.json
+jq -r '..|strings|select(test("\\n"))' ./reports/meta-verify-report-metaonly.json
+ jq -e . ./reports/meta-verify-report-metaonly.json >/dev/null && echo "REPORT_JSON_OK=1"
+jq '.results'  ./reports/meta-verify-report-metaonly.json
+jq '.failures' ./reports/meta-verify-report-metaonly.json
+ jq -r 'paths(scalars) as $p | getpath($p) | select(type=="string" and test("\n")) | "HAS_NEWLINE_STRING"' ./reports/meta-verify-report-metaonly.json | head
+ jq -r 'paths(scalars) as $p | (getpath($p)) as $v | select(type=="string" and ($v|test("\n"))) | ($p|join(".")) + " => " + ($v|gsub("\n"; "\\n"))' ./reports/meta-verify-report-metaonly.json | head -n 50
+ npx tsc -p tsconfig.json --noEmit --pretty false > ./reports/tsc-diagnostics.log 2>&1
+echo "TSC_EXIT=$?"
+tail -n 120 ./reports/tsc-diagnostics.log
+
+ EVD="arc-trust/v1.0/CONFORMANCE/EVIDENCE"
+jq '.results, .fatal_error, .file_results[0]?' "$EVD/meta-verify-report-metaonly.json"
+Process chain: fix schema JSON → re-run → confirm passes3) Fix the schema file (surgical repair)Open your schema file (arc-trust/schemas/arc-meta-v1.json most likely).Find the exact area around that allOf and rights.You need one of these two correct structures:Option A (most likely): rights is part of propertiesMeaning you want: jq -e . arc-trust/schemas/arc-meta-v1.json && echo 'SCHEMA_JSON_OK'
+ jq -e . arc-trust/schemas/arc-meta-v1.json && echo 'SCHEMA_JSON_OK'
+ cat arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-run.log
+ jq '.fatal_error, .results' arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-report-metaonly.json
+ jq -r '.inputs.schema_realpath' arc-trust/v1.0/CONFORMANCE/EVIDENCE/meta-verify-report-metaonly.json
+

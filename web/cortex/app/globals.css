@@ -1,0 +1,6 @@
+@import "../../shared/theme/arc-theme.css";
+
+html, body {
+  overflow: hidden;
+  height: 100%;
+}

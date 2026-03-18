@@ -1,0 +1,40 @@
+{
+  "$id": "cms.export_spec.v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "format",
+    "bit_depth",
+    "color_space",
+    "embed_icc_profile_sha256",
+    "dpi",
+    "resample",
+    "no_stretch"
+  ],
+  "properties": {
+    "schema": { "const": "cms.export_spec.v1" },
+    "format": { "const": "tiff" },
+    "bit_depth": { "const": 16 },
+    "color_space": { "type": "string", "enum": ["AdobeRGB1998", "sRGB", "ProPhotoRGB"] },
+    "embed_icc_profile_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+    "dpi": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number", "minimum": 1 },
+        "y": { "type": "number", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "resample": {
+      "type": "object",
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "no_stretch": { "const": true }
+  },
+  "additionalProperties": false
+}

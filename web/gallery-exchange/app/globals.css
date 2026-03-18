@@ -1,0 +1,8 @@
+@import "../../shared/theme/arc-theme.css";
+
+:root {
+  --exchange-accent: #10b981;
+  --exchange-accent-hover: #059669;
+  --exchange-accent-dim: rgba(16, 185, 129, 0.1);
+  --exchange-accent-border: rgba(16, 185, 129, 0.3);
+}

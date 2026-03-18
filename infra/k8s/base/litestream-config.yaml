@@ -1,0 +1,44 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — Litestream ConfigMap
+#
+# Mounts into the API StatefulSet at /etc/litestream.yml.
+# Environment variables are resolved at runtime by Litestream.
+#
+# Required secrets (via arc-secrets):
+#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+#
+# Required config (via arc-config):
+#   LITESTREAM_S3_BUCKET, LITESTREAM_S3_PREFIX, LITESTREAM_S3_REGION
+# ─────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: arc-litestream-config
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-api
+    app.kubernetes.io/component: backup
+    app.kubernetes.io/part-of: arc-platform
+data:
+  litestream.yml: |
+    dbs:
+      - path: ${DB_PATH:-/app/data/arc-core.db}
+
+        replicas:
+          - type: s3
+            bucket: ${LITESTREAM_S3_BUCKET:-arc-backups}
+            path: ${LITESTREAM_S3_PREFIX:-db/arc-core}
+            region: ${LITESTREAM_S3_REGION:-us-east-1}
+            endpoint: ${LITESTREAM_S3_ENDPOINT:-}
+            force-path-style: ${LITESTREAM_S3_FORCE_PATH_STYLE:-false}
+
+            # Retention: 7 days of WAL + daily full snapshots
+            retention: 168h
+            retention-check-interval: 1h
+            snapshot-interval: 24h
+
+            # RPO ~10 seconds
+            sync-interval: 10s
+
+            # Integrity validation every 12 hours
+            validation-interval: 12h

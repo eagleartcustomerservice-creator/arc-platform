@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-02-20T00:00:00Z",
+  "media": [
+    {
+      "canonical_media_sku": "AQ_MEDIA_EPSON_ENHANCED_MATTE",
+      "display_name": "Epson Enhanced Matte",
+      "lane": "AQ",
+      "allowed_printer_classes": ["AQ44", "AQ64"],
+      "attributes": {
+        "finish": "matte",
+        "media_type": "paper",
+        "brand": "Epson"
+      }
+    },
+    {
+      "canonical_media_sku": "AQ_MEDIA_EPSON_COLD_PRESS",
+      "display_name": "Epson Cold Press",
+      "lane": "AQ",
+      "allowed_printer_classes": ["AQ44", "AQ64"],
+      "attributes": {
+        "finish": "matte",
+        "media_type": "fine_art_paper",
+        "brand": "Epson"
+      }
+    },
+    {
+      "canonical_media_sku": "AQ_MEDIA_EPSON_HOT_PRESS",
+      "display_name": "Epson Hot Press",
+      "lane": "AQ",
+      "allowed_printer_classes": ["AQ44", "AQ64"],
+      "attributes": {
+        "finish": "matte",
+        "media_type": "fine_art_paper",
+        "brand": "Epson"
+      }
+    }
+  ],
+  "policy": {
+    "unknown_media_policy": "hard_block",
+    "allow_fuzzy_matching": false,
+    "require_exact_mapping": true
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-02-20T00:00:00Z",
+  "normalization": {
+    "trim": true,
+    "collapse_whitespace": true,
+    "uppercase": true,
+    "remove_punctuation": true
+  },
+  "aliases": [
+    {
+      "canonical_media_sku": "AQ_MEDIA_EPSON_ENHANCED_MATTE",
+      "device_media_ids": [
+        "EPSON ENHANCED MATTE",
+        "ENHANCED MATTE",
+        "ENH MATTE",
+        "EPSON ENHANCEDMATTE",
+        "ENHANCEDMATTE"
+      ]
+    },
+    {
+      "canonical_media_sku": "AQ_MEDIA_EPSON_COLD_PRESS",
+      "device_media_ids": [
+        "EPSON COLD PRESS",
+        "COLD PRESS",
+        "COLDPRESS",
+        "EPSON COLDPRESS"
+      ]
+    },
+    {
+      "canonical_media_sku": "AQ_MEDIA_EPSON_HOT_PRESS",
+      "device_media_ids": [
+        "EPSON HOT PRESS",
+        "HOT PRESS",
+        "HOTPRESS",
+        "EPSON HOTPRESS"
+      ]
+    }
+  ],
+  "policy": {
+    "reject_unmapped_device_media_id": true
+  }
+}

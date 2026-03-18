@@ -1,0 +1,7 @@
+
+> build
+> tsc -p tsconfig.json
+
+ts/bin/arc-meta-verify.BACKUP.1769825265.ts(506,1): error TS1005: ',' expected.
+ts/bin/arc-meta-verify.BACKUP.1769825265.ts(506,7): error TS1005: ':' expected.
+ts/bin/arc-meta-verify.BACKUP.1769825265.ts(506,29): error TS1005: ',' expected.

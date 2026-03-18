@@ -1,0 +1,170 @@
+# ARC Repository .gitignore
+# Security-first exclusions
+
+# ============================================================================
+# SECRETS & CREDENTIALS (CRITICAL - NEVER COMMIT)
+# ============================================================================
+*.key
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+!.env.example
+secrets/
+credentials/
+cosign.key
+*.minisign
+
+# ============================================================================
+# SENSITIVE DATA (NEVER COMMIT)
+# ============================================================================
+# Data lake contents (only commit structure, not data)
+arc-lake/arc-lake-data/raw/**
+arc-lake/arc-lake-data/index/**
+!arc-lake/arc-lake-data/.gitkeep
+
+# Databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Logs
+*.log
+logs/
+audit/
+
+# ============================================================================
+# DEPENDENCIES (SECURITY RISK IF COMMITTED)
+# ============================================================================
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Node.js (if used in future)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json  # Include if using npm ci, exclude if using npm install
+yarn.lock
+
+# ============================================================================
+# BUILD ARTIFACTS
+# ============================================================================
+dist/
+build/
+*.tar.gz
+*.zip
+release/
+
+# ============================================================================
+# IDE & OS FILES
+# ============================================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# JetBrains
+.idea/
+*.iml
+
+# Vim
+*.swp
+*.swo
+*~
+.*.sw?
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# ============================================================================
+# TESTING & COVERAGE
+# ============================================================================
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+
+# ============================================================================
+# VIRTUAL ENVIRONMENTS
+# ============================================================================
+venv/
+ENV/
+env/
+.venv
+
+# ============================================================================
+# TEMPORARY FILES
+# ============================================================================
+*.tmp
+*.temp
+tmp/
+temp/
+
+# ============================================================================
+# CONFIGURATION OVERRIDES (LOCAL DEV)
+# ============================================================================
+config/local.env
+docker-compose.override.yml
+
+# ============================================================================
+# EXCEPTIONS (EXPLICITLY INCLUDE DESPITE PATTERNS ABOVE)
+# ============================================================================
+# Include schema files (these are the protocol)
+!arc-meta-v1.json
+!arc-meta-v1.c14n.json
+!arc-meta-v1.sha256
+
+# Include example assets for testing
+!arc-lake/example-asset.json
+
+# Include public keys (for release verification)
+!cosign.pub
+!*.pub
+
+# Include example env files
+!.env.example
+!config/*.env.example

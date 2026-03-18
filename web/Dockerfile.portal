@@ -1,0 +1,68 @@
+# ─────────────────────────────────────────────────────────────
+# ARC Web Portal — Multi-stage Dockerfile
+#
+# Generic Dockerfile for all 5 Next.js portals.
+# Build args:
+#   PORTAL   — portal directory name (marketplace, arc-portal, artist-portal, chroma-portal, eagle-portal)
+#   PORT     — port to expose (3100, 3200, 3300, 3400, 3500)
+#
+# Usage:
+#   docker build --build-arg PORTAL=marketplace --build-arg PORT=3100 -t arc-marketplace .
+# ─────────────────────────────────────────────────────────────
+
+# ---- Stage 1: Install & Build ----
+FROM node:22-alpine AS builder
+
+ARG PORTAL=marketplace
+ARG PORT=3100
+
+WORKDIR /app
+
+# Copy shared workspace files
+COPY package.json package-lock.json* ./
+COPY tsconfig.base.json ./
+
+# Copy shared library
+COPY shared/ ./shared/
+
+# Copy the target portal
+COPY ${PORTAL}/ ./${PORTAL}/
+
+# Install dependencies required for the build (includes Tailwind/PostCSS toolchain)
+RUN npm ci
+
+# Build the portal
+WORKDIR /app/${PORTAL}
+RUN mkdir -p /app/${PORTAL}/public
+RUN npx next build
+
+# ---- Stage 2: Production ----
+FROM node:22-alpine AS production
+
+ARG PORTAL=marketplace
+ARG PORT=3100
+
+WORKDIR /app
+
+# Create non-root user
+RUN addgroup -g 1001 arc && adduser -u 1001 -G arc -D arc
+
+# Copy standalone build (Next.js output: standalone)
+COPY --from=builder /app/${PORTAL}/.next/standalone ./
+COPY --from=builder /app/${PORTAL}/.next/static ./${PORTAL}/.next/static
+COPY --from=builder /app/${PORTAL}/public ./${PORTAL}/public
+
+# Set ownership
+RUN chown -R arc:arc /app
+
+USER arc
+
+WORKDIR /app/${PORTAL}
+
+ENV NODE_ENV=production \
+    PORT=${PORT} \
+    HOSTNAME=0.0.0.0
+
+EXPOSE ${PORT}
+
+CMD ["node", "server.js"]

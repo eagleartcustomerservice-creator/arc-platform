@@ -1,0 +1,97 @@
+# Secrets and sensitive files
+*.env
+*.env.*
+!.env.example
+*.secret
+*.secrets
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.bak
+*.swp
+*.sqlite*
+node_modules/
+db/*.sqlite*
+db/*.db
+db/*.bak
+db/*.log
+arc-trust/secrets/
+node_modules/
+dist/
+coverage/
+.env
+.DS_Store
+*.log
+*.tmp
+
+# --- ARC safety defaults ---
+node_modules/
+dist/
+*.log
+*.pid
+
+# Local databases / state (catch all DB files anywhere)
+*.db
+db/*.sqlite
+db/*.db
+state/
+reports/
+data/lake/
+
+# OS/editor
+.DS_Store
+*.swp
+
+# build outputs
+/dist-app/
+/dist-tests/
+/public/
+
+# Provenance build artifacts (generated, not source)
+arc-core.provenance.json
+arc-core.provenance.json.sig
+arc-core.provenance.json.cert
+evidence-bundle-*/
+
+# Public keys: allow .asc (armored ASCII) to be committed
+!keys/*.asc
+
+# Next.js portal build artifacts
+web/**/.next/
+web/**/out/
+web/*/tsconfig.tsbuildinfo
+web/playwright-report/
+web/test-results/
+
+# Hardhat artifacts
+/cache/
+/artifacts/
+/chain/cache/
+/chain/artifacts/
+typechain-types/
+arc-platform.db
+
+# ML model files (downloaded at build time)
+web/chroma-portal/public/models/*.onnx
+models/*.onnx
+
+# Runtime artifacts
+data/
+output/
+dist-test/
+eagle-output/
+efos-spool/
+efos-tile-cache/
+
+# Next.js dev server cache
+.next-dev/
+**/.next-dev/
+
+# Native addon build artifacts
+packages/lcms2-native/build/
+uploads/
+.superpowers/

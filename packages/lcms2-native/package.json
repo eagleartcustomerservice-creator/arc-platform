@@ -1,0 +1,33 @@
+{
+  "name": "@efos/lcms2-native",
+  "version": "0.1.0",
+  "private": true,
+  "gypfile": true,
+  "main": "dist/index.cjs",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "build/Release/*.node"
+  ],
+  "scripts": {
+    "clean": "rm -rf dist build .cmake-js",
+    "clean:napi": "node-gyp clean",
+    "build:ts": "tsup",
+    "build:native": "cmake-js compile -S native -B build",
+    "build:napi": "node-gyp rebuild",
+    "build": "npm run build:native && npm run build:ts",
+    "test": "vitest run",
+    "dev:test": "vitest"
+  },
+  "dependencies": {
+    "node-addon-api": "^7.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "cmake-js": "^7.3.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.0.0"
+  }
+}

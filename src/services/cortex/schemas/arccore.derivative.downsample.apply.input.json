@@ -1,0 +1,11 @@
+{
+  "$id": "arccore.derivative.downsample.apply.input",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["output_id", "max_px"],
+  "properties": {
+    "output_id": { "type": "string", "minLength": 1 },
+    "max_px": { "type": "integer", "minimum": 1, "description": "Maximum dimension in pixels" }
+  },
+  "additionalProperties": false
+}

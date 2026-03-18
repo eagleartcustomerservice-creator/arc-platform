@@ -1,0 +1,194 @@
+policy_id: "print_policy_v1"
+version: 1
+status: "active"
+description: "Chroma master-lock + ARC derivative manufacturing policy (AdobeRGB1998-centered)."
+
+color_management:
+  required_embedded_icc: true
+
+  locked_master_target_profile:
+    name: "Adobe RGB (1998)"
+    icc_signature_hint: "AdobeRGB1998"
+    conversion:
+      enabled: true
+      intent: "relative_colorimetric"
+      black_point_compensation: true
+      allow_perceptual_override: false
+
+  inbound_profile_rules:
+    - match: "Adobe RGB (1998)"
+      action: "pass"
+      allowed_for: ["master_candidate", "print_derivative", "web_derivative"]
+    - match: "sRGB IEC61966-2.1"
+      action: "conditional"
+      allowed_for: ["web_derivative"]
+      remediation:
+        for_print_master: "normalize_to_locked_master_target_profile"
+        note: "sRGB allowed for web; print master requires normalization + audit event."
+    - match: "ProPhoto RGB"
+      action: "conditional"
+      allowed_for: ["master_candidate"]
+      remediation:
+        for_print_master: "normalize_to_locked_master_target_profile"
+        note: "ProPhoto accepted as candidate; normalize at lock for standardization."
+    - match: "CMYK"
+      action: "fail"
+      note: "Reject CMYK inbound unless operator override with documented workflow."
+    - match: "Lab"
+      action: "fail"
+      note: "Reject Lab inbound unless operator override with documented workflow."
+    - match: "UNKNOWN_OR_MISSING"
+      action: "fail"
+      note: "ICC must be embedded. Missing/unknown profiles require remediation."
+
+file_acceptance:
+  inbound_types:
+    master_candidate:
+      - "tif"
+      - "tiff"
+      - "psd"
+      - "psb"
+      - "png"
+      - "jpg"
+      - "jpeg"
+      - "dng"
+      - "raw"
+    print_ready:
+      - "tif"
+      - "tiff"
+      - "pdf"
+    web_ready:
+      - "jpg"
+      - "jpeg"
+      - "png"
+      - "webp"
+
+  locked_master_type:
+    extension: "tif"
+    bit_depth_required: 16
+    flattened_required: true
+    compression_allowed: ["lzw", "zip", "none"]
+    layers_allowed: false
+    embedded_icc_required: true
+
+bit_depth_policy:
+  locked_master_required: 16
+  allow_8bit_locked_master:
+    enabled: false
+    override_role: "operator_admin"
+    note: "8-bit locked masters are legacy-only and must be explicitly approved."
+
+resolution_policy:
+  # DPI metadata is ignored; compute effective PPI from pixels and requested print size.
+  effective_ppi_thresholds:
+    - long_edge_in_max: 16
+      ppi_min_pass: 300
+      ppi_min_conditional: 240
+    - long_edge_in_max: 24
+      ppi_min_pass: 240
+      ppi_min_conditional: 200
+    - long_edge_in_max: 40
+      ppi_min_pass: 200
+      ppi_min_conditional: 180
+    - long_edge_in_max: 999
+      ppi_min_pass: 180
+      ppi_min_conditional: 160
+
+  conditional_requires_disclaimer: true
+  fail_below_ppi: 160
+
+geometry_policy:
+  border_presets:
+    B0:
+      name: "Borderless"
+      border_in: 0.0
+      risk_modifier: 1.12
+      requires_printer_borderless_support: true
+    B1:
+      name: "Gallery 1 inch"
+      border_in: 1.0
+      risk_modifier: 1.00
+    B2:
+      name: "Exhibit 2 inch"
+      border_in: 2.0
+      risk_modifier: 1.00
+
+  safe_area_in:
+    borderless_min: 0.25
+
+  aspect_ratio_mismatch:
+    tolerance_percent: 1.0
+    action: "require_crop_or_border_strategy"
+
+sharpening_policy:
+  capture_sharpening:
+    allowed: true
+    note: "Capture sharpening is permitted at mastering stage only."
+  output_sharpening:
+    enabled: true
+    profiles:
+      RAG_SMALL:   { media: "RAG",    size_class: "SMALL",  strength: "low" }
+      RAG_LARGE:   { media: "RAG",    size_class: "LARGE",  strength: "medium" }
+      BARYTA_SMALL: { media: "BARYTA", size_class: "SMALL",  strength: "low" }
+      BARYTA_LARGE: { media: "BARYTA", size_class: "LARGE",  strength: "medium" }
+      LUSTER_SMALL: { media: "LUSTER", size_class: "SMALL",  strength: "medium" }
+      LUSTER_LARGE: { media: "LUSTER", size_class: "LARGE",  strength: "high" }
+
+master_locking:
+  immutable: true
+  hash_algorithm: "sha256"
+  versioning:
+    scheme: "v###"
+    require_increment_on_change: true
+  required_lock_fields:
+    - "master_asset_id"
+    - "master_version"
+    - "sha256_hash"
+    - "icc_profile_name"
+    - "pixel_width"
+    - "pixel_height"
+    - "bit_depth"
+    - "policy_snapshot_hash"
+    - "operator_id"
+    - "locked_at"
+
+  naming_convention:
+    master: "MA-{assetId}_v{###}_LOCKED_ADOBE1998_16B.tif"
+    derivative: "MA-{assetId}_v{###}_{SKU}_{licenseId}_{YYYYMMDD-HHMM}_{hash8}.tif"
+
+derivative_generation:
+  deterministic: true
+  allowed_output_types:
+    print: { ext: "tif", embed_icc: true }
+    web:   { ext: "jpg", embed_icc: true, target_profile: "sRGB IEC61966-2.1" }
+
+  audit_stamp_required: true
+  audit_fields:
+    - "order_id"
+    - "sku_code"
+    - "license_id"
+    - "master_asset_id"
+    - "master_version"
+    - "master_sha256"
+    - "generated_at"
+    - "generator_version"
+
+entitlements_time_utility:
+  enforce_on:
+    - "derivative_generate"
+    - "download"
+    - "listing_visibility"
+
+  default_denial: "deny"
+  clock_source: "server_time"
+
+  utility_templates:
+    WEB_PREVIEW_30D:
+      duration_days: 30
+      grants: ["web_derivative_download"]
+    PRINT_RIGHTS_1Y:
+      duration_days: 365
+      grants: ["print_order_allowed", "print_derivative_generate"]
+    COMMERCIAL_90D:
+      duration_days: 90
+      grants: ["commercial_use", "web_derivative_download"]

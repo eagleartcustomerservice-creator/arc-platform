@@ -1,0 +1,11 @@
+{
+  "$id": "arccore.derivative.watermark.apply.input",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["output_id", "watermark_profile_id"],
+  "properties": {
+    "output_id": { "type": "string", "minLength": 1 },
+    "watermark_profile_id": { "type": "string", "minLength": 1, "description": "Watermark profile (e.g. wm_standard_visible)" }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,41 @@
+# ── Analyze Worker Dockerfile ─────────────────────────────────
+# Standalone worker that polls derivative_job_queue and processes
+# analyze/plan/render/validate jobs independently of the API server.
+#
+# Build:  docker build -f Dockerfile.worker -t arc-analyze-worker .
+# Run:    docker run -v ./db:/app/db -v ./uploads:/app/uploads arc-analyze-worker
+
+FROM node:20-slim AS base
+
+# Sharp requires these for native libvips bindings
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libvips-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# ── Dependencies ──────────────────────────────────────────────
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+# ── Build ─────────────────────────────────────────────────────
+COPY tsconfig.app.json ./
+COPY src/ src/
+COPY db/ db/
+RUN npx tsc -p tsconfig.app.json
+
+# ── Runtime ───────────────────────────────────────────────────
+ENV NODE_ENV=production
+ENV DERIVATIVE_WORKER_ENABLED=true
+ENV DERIVATIVE_WORKER_POLL_MS=10000
+ENV DERIVATIVE_WORKER_BATCH_SIZE=5
+
+# Resource caps — prevent runaway memory from large image decodes
+# Sharp uses libvips which manages its own memory pool
+ENV UV_THREADPOOL_SIZE=4
+ENV NODE_OPTIONS="--max-old-space-size=512"
+
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD node -e "process.exit(0)"
+
+CMD ["node", "dist-app/worker.js"]

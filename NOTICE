@@ -1,0 +1,23 @@
+ARC-Core Platform
+Copyright (c) 2024-2026 Marshall Cott. All rights reserved.
+
+This product includes software developed by Marshall Cott (marshall@efagroup.co).
+
+Provenance and authorship verification procedures are documented in PROVENANCE.md.
+Cryptographic signatures for all releases are available alongside release artifacts.
+
+Third-Party Software
+====================
+
+This software incorporates the following open-source components:
+
+- Fastify (MIT License) - https://fastify.io
+- Next.js (MIT License) - https://nextjs.org
+- better-sqlite3 (MIT License) - https://github.com/WiseLibs/better-sqlite3
+- ethers.js (MIT License) - https://ethers.org
+
+For a complete list of dependencies and their licenses, run:
+  npx license-checker --summary
+
+All third-party components remain under their respective licenses.
+No third-party component grants any rights to the proprietary portions of this software.

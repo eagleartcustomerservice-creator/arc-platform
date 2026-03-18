@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arc.example/spec/arc-trust/v1.0/conformance_registry.schema.json",
+  "title": "ARC Trust Public Conformance Registry Index v1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "registry_id",
+    "published_at",
+    "spec",
+    "entries",
+    "integrity"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "arc-trust-conformance-registry-1.0"
+    },
+    "registry_id": {
+      "type": "string",
+      "description": "Stable identifier for this registry instance (UUID or tag-derived id).",
+      "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["canonical_tag", "canonical_path", "sha256"],
+      "properties": {
+        "canonical_tag": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "canonical_path": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "spec_url": { "type": "string", "format": "uri" }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/registry_entry" }
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_sha256"],
+      "properties": {
+        "document_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "The value of integrity.document_sha256 MUST be computed over the canonical byte stream produced by ARC-C14N-v1, as normatively defined in Section “Canonicalization & Integrity Sealing (ARC-C14N-v1)” of the ARC Trust Specification v1.0; no other canonicalization or hashing procedure is permitted."
+        },
+        "signatures": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/signature" },
+          "description": "Optional signatures covering the registry document."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "registry_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry_id",
+        "status",
+        "issuer",
+        "targets",
+        "declaration",
+        "conformance",
+        "published_at",
+        "integrity"
+      ],
+      "properties": {
+        "entry_id": {
+          "type": "string",
+          "description": "Stable registry entry id (issuer + target + spec hash recommended).",
+          "pattern": "^[A-Za-z0-9._:-]{8,256}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "superseded", "revoked", "expired", "disputed"],
+          "description": "Registry-level status (not the conformance level)."
+        },
+        "published_at": { "type": "string", "format": "date-time" },
+        "supersedes_entry_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{8,256}$",
+          "description": "If this entry supersedes a prior registry entry."
+        },
+        "issuer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "type"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "type": {
+              "type": "string",
+              "enum": ["individual", "company", "nonprofit", "government", "institution", "project"]
+            },
+            "website": { "type": "string", "format": "uri" },
+            "contact_email": { "type": "string", "format": "email" },
+            "jurisdiction": { "type": "string", "minLength": 2, "maxLength": 32 },
+            "identifier": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "scheme": {
+                  "type": "string",
+                  "enum": ["duns", "lei", "ein", "vat", "company-reg", "did", "other"]
+                },
+                "value": { "type": "string", "minLength": 1, "maxLength": 128 }
+              }
+            }
+          }
+        },
+        "targets": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["system_name", "system_version", "deployment"],
+          "properties": {
+            "system_name": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "system_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "deployment": { "type": "string", "enum": ["prod", "staging", "dev", "local", "mixed"] },
+            "repo": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "url": { "type": "string", "format": "uri" },
+                "commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+                "tag": { "type": "string", "minLength": 1, "maxLength": 128 }
+              }
+            }
+          }
+        },
+        "declaration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "issued_at", "url", "sha256"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "declaration_id from the conformance declaration document.",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "issued_at": { "type": "string", "format": "date-time" },
+            "expires_at": { "type": "string", "format": "date-time" },
+            "url": { "type": "string", "format": "uri" },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "description": "SHA-256 of the declaration JSON bytes (canonicalization rule agreed by publisher)."
+            }
+          }
+        },
+        "conformance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["level", "summary", "exceptions_count"],
+          "properties": {
+            "level": { "type": "string", "enum": ["full", "partial", "profiled", "experimental"] },
+            "summary": { "type": "string", "minLength": 1, "maxLength": 2000 },
+            "exceptions_count": { "type": "integer", "minimum": 0, "maximum": 100000 }
+          }
+        },
+        "integrity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["entry_sha256"],
+          "properties": {
+            "entry_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "description": "SHA-256 over a canonicalized subset of this entry (publisher-defined; JCS recommended)."
+            },
+            "signatures": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/signature" },
+              "description": "Optional signatures on the entry. If present, should match issuer identity."
+            }
+          }
+        }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "alg", "kid", "value"],
+      "properties": {
+        "type": { "type": "string", "enum": ["JWS", "JWS-JSON", "PGP", "X509", "DID-JWS", "other"] },
+        "alg": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "kid": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "value": { "type": "string", "minLength": 16 },
+        "signed_at": { "type": "string", "format": "date-time" },
+        "public_key_url": { "type": "string", "format": "uri" },
+        "notes": { "type": "string", "maxLength": 2000 }
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+cmd_Release/turbojpeg_native.node := c++ -bundle -undefined dynamic_lookup -Wl,-search_paths_first -mmacosx-version-min=11.0 -arch arm64 -L./Release -stdlib=libc++  -o Release/turbojpeg_native.node Release/obj.target/turbojpeg_native/src/addon.o Release/obj.target/turbojpeg_native/src/turbojpeg_encode.o Release/nothing.a -L/opt/homebrew/lib -L/usr/local/lib -lturbojpeg

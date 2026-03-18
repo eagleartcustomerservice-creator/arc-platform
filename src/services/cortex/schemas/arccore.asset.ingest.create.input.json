@@ -1,0 +1,11 @@
+{
+  "$id": "schemas/arccore.asset.ingest.create.input.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["external_reference_id"],
+  "properties": {
+    "external_reference_id": { "type": "string", "minLength": 3 },
+    "source": { "type": "string" },
+    "notes": { "type": "string" }
+  }
+}

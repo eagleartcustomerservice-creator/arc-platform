@@ -1,0 +1,258 @@
+name: Provenance Check
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    paths:
+      - 'arc-core.provenance.json'
+      - 'arc-core.provenance.json.sig'
+      - 'scripts/generate-provenance.mjs'
+
+env:
+  # Expected GPG fingerprint of the authorized signing key (Marshall Cott).
+  # This is a second factor: even if someone swaps the PROVENANCE_PUBKEY secret,
+  # the fingerprint here (committed to the repo) must match.
+  EXPECTED_FINGERPRINT: ${{ vars.PROVENANCE_FINGERPRINT }}
+
+jobs:
+  check-provenance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Use Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # ── Determine if this is a critical ref (main or tag) ──
+      - name: Set enforcement level
+        id: enforcement
+        run: |
+          if [[ "${{ github.ref }}" == "refs/heads/main" ]] || [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            echo "critical=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "critical=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # ── Manifest validation ──
+      - name: Ensure manifest exists
+        run: |
+          if [ ! -f arc-core.provenance.json ]; then
+            echo "::error::Missing arc-core.provenance.json — run 'npm run provenance:gen' before tagging"
+            exit 1
+          fi
+
+      - name: Validate manifest schema version
+        run: |
+          SCHEMA_VERSION=$(node -e "console.log(JSON.parse(require('fs').readFileSync('arc-core.provenance.json','utf8')).schemaVersion || 'missing')")
+          echo "Schema version: $SCHEMA_VERSION"
+          if [ "$SCHEMA_VERSION" = "missing" ]; then
+            echo "::error::Manifest missing schemaVersion field"
+            exit 1
+          fi
+
+      - name: Validate manifest fields
+        run: |
+          node -e "
+            const m = JSON.parse(require('fs').readFileSync('arc-core.provenance.json','utf8'));
+            const required = ['schemaVersion','repo','gitCommit','gitTree','authorIdentity','timestamp','fileHashes','integrityDigest'];
+            const missing = required.filter(k => !(k in m));
+            if (missing.length > 0) {
+              console.error('Missing required fields:', missing.join(', '));
+              process.exit(1);
+            }
+            console.log('All required fields present.');
+            console.log('Commit:', m.gitCommit.slice(0,12));
+            console.log('Files:', Object.keys(m.fileHashes).length);
+            console.log('Integrity:', m.integrityDigest.slice(0,16) + '...');
+          "
+
+      # ── Loophole #3: Fail closed on critical refs when pubkey is missing ──
+      - name: Require PROVENANCE_PUBKEY on critical refs
+        if: steps.enforcement.outputs.critical == 'true'
+        env:
+          PUBKEY: ${{ secrets.PROVENANCE_PUBKEY }}
+        run: |
+          if [ -z "$PUBKEY" ]; then
+            echo "::error::PROVENANCE_PUBKEY secret is not configured. Critical refs (main, tags) require a pinned public key — pipeline cannot downgrade to warning-only."
+            exit 1
+          fi
+          echo "PROVENANCE_PUBKEY is present — importing..."
+          echo "$PUBKEY" | gpg --import 2>/dev/null
+          echo "Public key imported."
+
+      # ── Import + cross-check in-repo key (item #1) ──
+      - name: Cross-check in-repo public key
+        if: steps.enforcement.outputs.critical == 'true'
+        env:
+          PUBKEY: ${{ secrets.PROVENANCE_PUBKEY }}
+        run: |
+          # Import from secret (already done above, but steps are isolated)
+          echo "$PUBKEY" | gpg --import 2>/dev/null
+
+          # If the in-repo key exists, import it too and verify they resolve to the same fingerprint
+          if [ -f keys/marshall-cott-publickey.asc ]; then
+            REPO_FP=$(gpg --with-colons --import-options show-only --import keys/marshall-cott-publickey.asc 2>/dev/null | awk -F: '/^fpr/{print $10; exit}')
+            SECRET_FP=$(echo "$PUBKEY" | gpg --with-colons --import-options show-only --import 2>/dev/null | awk -F: '/^fpr/{print $10; exit}')
+            echo "In-repo key fingerprint:  $REPO_FP"
+            echo "Secret key fingerprint:   $SECRET_FP"
+            if [ "$REPO_FP" != "$SECRET_FP" ]; then
+              echo "::error::In-repo public key (keys/marshall-cott-publickey.asc) fingerprint does NOT match PROVENANCE_PUBKEY secret. Possible key swap."
+              exit 1
+            fi
+            echo "In-repo key matches secret — consistent."
+          else
+            echo "::warning::keys/marshall-cott-publickey.asc not yet committed — skipping cross-check"
+          fi
+
+      # ── Item #3: Verify signer identity matches expected fingerprint ──
+      - name: Verify signer fingerprint matches expected
+        if: steps.enforcement.outputs.critical == 'true' && env.EXPECTED_FINGERPRINT != ''
+        env:
+          PUBKEY: ${{ secrets.PROVENANCE_PUBKEY }}
+        run: |
+          echo "$PUBKEY" | gpg --import 2>/dev/null
+          IMPORTED_FP=$(echo "$PUBKEY" | gpg --with-colons --import-options show-only --import 2>/dev/null | awk -F: '/^fpr/{print $10; exit}')
+          echo "Imported fingerprint: $IMPORTED_FP"
+          echo "Expected fingerprint: $EXPECTED_FINGERPRINT"
+          if [ "$IMPORTED_FP" != "$EXPECTED_FINGERPRINT" ]; then
+            echo "::error::Imported key fingerprint ($IMPORTED_FP) does not match PROVENANCE_FINGERPRINT ($EXPECTED_FINGERPRINT). Someone may have swapped the signing key secret."
+            exit 1
+          fi
+          echo "Signer identity confirmed — fingerprint matches pinned value."
+
+      # ── Verify HEAD commit is signed (main pushes) ──
+      - name: Verify HEAD commit is signed
+        if: github.ref == 'refs/heads/main'
+        env:
+          PUBKEY: ${{ secrets.PROVENANCE_PUBKEY }}
+        run: |
+          if [ -n "$PUBKEY" ]; then
+            echo "$PUBKEY" | gpg --import 2>/dev/null
+            if git verify-commit HEAD 2>/dev/null; then
+              echo "HEAD commit signature verified."
+            else
+              echo "::error::HEAD commit is NOT signed — all pushes to main must be signed"
+              exit 1
+            fi
+          else
+            echo "::warning::PROVENANCE_PUBKEY not configured — commit signature verification skipped (non-critical ref)"
+          fi
+
+      # ── Loophole #1 + #2 + Bonus 4.2: Full tag verification chain ──
+      # TAG → Require annotated → Resolve target commit → Verify commit sig → Verify tag sig
+      - name: Verify tag is annotated (not lightweight)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          OBJ_TYPE=$(git cat-file -t "$TAG" 2>/dev/null || echo "unknown")
+          echo "Tag object type: $OBJ_TYPE"
+          if [ "$OBJ_TYPE" != "tag" ]; then
+            echo "::error::Tag $TAG is a lightweight tag (type=$OBJ_TYPE). Release tags must be annotated (git tag -a or git tag -s)."
+            exit 1
+          fi
+          echo "Tag $TAG is annotated."
+
+      - name: Verify tag target commit is signed
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          PUBKEY: ${{ secrets.PROVENANCE_PUBKEY }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Resolve the commit the tag points to (not HEAD, not the tag object)
+          TARGET=$(git rev-list -n 1 "$TAG")
+          echo "Tag $TAG resolves to commit: $TARGET"
+
+          if [ -n "$PUBKEY" ]; then
+            echo "$PUBKEY" | gpg --import 2>/dev/null
+            if git verify-commit "$TARGET" 2>/dev/null; then
+              echo "Tag target commit $TARGET signature verified."
+            else
+              echo "::error::The commit that tag $TAG points to ($TARGET) is NOT signed. Both the tag and the release commit must be signed."
+              exit 1
+            fi
+          else
+            echo "::warning::PROVENANCE_PUBKEY not configured — tag target commit verification skipped (non-critical ref)"
+          fi
+
+      - name: Verify tag signature
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          PUBKEY: ${{ secrets.PROVENANCE_PUBKEY }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ -n "$PUBKEY" ]; then
+            echo "$PUBKEY" | gpg --import 2>/dev/null
+            if git tag -v "$TAG" 2>/dev/null; then
+              echo "Tag $TAG signature verified."
+            else
+              echo "::error::Tag $TAG is NOT signed — release tags must be signed"
+              exit 1
+            fi
+          else
+            echo "::warning::PROVENANCE_PUBKEY not configured — tag signature verification skipped (non-critical ref)"
+          fi
+
+      # ── Verify provenance manifest signature against pinned key ──
+      - name: Verify provenance manifest signature
+        if: github.event_name == 'push'
+        env:
+          PUBKEY: ${{ secrets.PROVENANCE_PUBKEY }}
+        run: |
+          if [ ! -f arc-core.provenance.json.sig ]; then
+            if [ "${{ steps.enforcement.outputs.critical }}" = "true" ]; then
+              echo "::error::No manifest signature file (arc-core.provenance.json.sig) — releases must include a signed manifest"
+              exit 1
+            else
+              echo "::warning::No signature file found — consider signing releases"
+              exit 0
+            fi
+          fi
+
+          if [ -n "$PUBKEY" ]; then
+            echo "$PUBKEY" | gpg --import 2>/dev/null
+            if gpg --verify arc-core.provenance.json.sig arc-core.provenance.json 2>&1; then
+              echo "Manifest signature verified against pinned key."
+            else
+              echo "::error::Manifest signature verification FAILED — signature does not match pinned PROVENANCE_PUBKEY"
+              exit 1
+            fi
+          else
+            echo "::warning::Signature file exists but PROVENANCE_PUBKEY secret not configured — skipping verification"
+          fi
+
+      # ── File hash integrity spot check ──
+      - name: Verify file hashes (spot check)
+        run: |
+          node -e "
+            const crypto = require('crypto');
+            const fs = require('fs');
+            const m = JSON.parse(fs.readFileSync('arc-core.provenance.json','utf8'));
+            const files = Object.keys(m.fileHashes);
+            // Spot-check up to 50 random files
+            const sample = files.sort(() => Math.random() - 0.5).slice(0, 50);
+            let ok = 0, fail = 0;
+            for (const f of sample) {
+              try {
+                const hash = crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+                if (hash !== m.fileHashes[f]) {
+                  console.error('MISMATCH:', f);
+                  fail++;
+                } else {
+                  ok++;
+                }
+              } catch (e) {
+                console.warn('SKIP (not found):', f);
+              }
+            }
+            console.log('Spot-checked ' + sample.length + ' files: ' + ok + ' ok, ' + fail + ' failed');
+            if (fail > 0) process.exit(1);
+          "

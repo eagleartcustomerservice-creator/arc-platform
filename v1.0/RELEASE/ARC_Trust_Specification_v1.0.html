@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="ARC Trust Working Group" />
+  <meta name="dcterms.date" content="2026-01-29" />
+  <title>ARC Trust Specification v1.0</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">ARC Trust Specification v1.0</h1>
+<p class="author">ARC Trust Working Group</p>
+<p class="date">2026-01-29</p>
+</header>
+<h1 id="arc-trust-specification-v1.0">ARC TRUST SPECIFICATION v1.0</h1>
+<p>Canonical Governance &amp; Temporal Trust Standard</p>
+<p><strong>Status:</strong> Normative<br />
+<strong>Audience:</strong> Engineers, institutions, auditors, insurers,
+archivists, regulators<br />
+<strong>Scope:</strong> Digital assets, rights, distribution,
+provenance, archival integrity</p>
+<hr />
+<h2 id="executive-abstract-non-marketing">0. Executive Abstract
+(Non-Marketing)</h2>
+<p><strong>Purpose:</strong> Define a deterministic, time-aware trust
+framework for digital assets that makes provenance, rights, and
+distribution verifiable, enforceable, and auditable across independent
+systems.</p>
+<p><strong>Design Principle:</strong></p>
+<p>Trust is not a claim. Trust is a state machine governed by time.</p>
+<hr />
+<h2 id="terminology-normative-language">1. Terminology &amp; Normative
+Language</h2>
+<h3 id="keywords">1.1 Keywords</h3>
+<ul>
+<li>MUST / MUST NOT</li>
+<li>SHOULD / SHOULD NOT</li>
+<li>MAY</li>
+<li>INVALID</li>
+<li>NON-COMPLIANT</li>
+</ul>
+<h3 id="core-terms">1.2 Core Terms</h3>
+<ul>
+<li>Policy Graph</li>
+<li>Transition</li>
+<li>Proof Requirement</li>
+<li>TTL (Time-To-Live)</li>
+<li>Audit Event</li>
+<li>Resolver</li>
+<li>Canonical Timestamp</li>
+<li>Policy Version</li>
+<li>Policy Hash</li>
+<li>Derived State</li>
+<li>Primary Blocker</li>
+</ul>
+<p>Any implementation deviating from definitions herein is
+NON-COMPLIANT.</p>
+<hr />
+<h2 id="system-model-overview">2. System Model Overview</h2>
+<p><strong>Process Chain</strong></p>
+<p>Policy Graph → Proof Ledger → Temporal Evaluation → Derived State →
+Trust Assertion</p>
+<h3 id="high-level-architecture">2.1 High-Level Architecture</h3>
+<ul>
+<li>Declarative governance</li>
+<li>Immutable policy rules</li>
+<li>Append-only audit</li>
+<li>Time-bounded validity</li>
+<li>Deterministic evaluation</li>
+</ul>
+<hr />
+<h2 id="policy-graph-model">3. Policy Graph Model</h2>
+<h3 id="transition-graph">3.1 Transition Graph</h3>
+<ul>
+<li>Policies define allowed state transitions</li>
+<li>Each transition is identified by a TransitionKey
+<Object>.state:<from>-&gt;<to></li>
+</ul>
+<hr />
+<h2 id="canonical-source-single-source-of-truth">Canonical Source
+(Single Source of Truth)</h2>
+<p><strong>What this is:</strong> The authoritative version. If there’s
+ever a dispute, this wins.</p>
+<p><strong>Format</strong> - Markdown (.md) - Plain text - No rich
+formatting dependencies</p>
+<p><strong>Why</strong> - Diff-able - Hashable - Version-controllable -
+Tool-agnostic</p>
+<p><strong>File Name</strong>: ARC_TRUST_SPEC_v1.0.md<br />
+<strong>Where</strong>: /arc-canon/specs/</p>
+<p>⸻</p>
+<p>Appendix C — Legal Interpretation Notes (Non-Normative)</p>
+<p>C.1 Purpose and Scope</p>
+<p>This appendix provides interpretive guidance for courts, regulators,
+auditors, insurers, and contracting parties when evaluating systems that
+implement the ARC Trust Specification.</p>
+<p>This appendix: • Does not create new obligations • Does not override
+normative sections • Clarifies intent, evidentiary meaning, and legal
+posture</p>
+<p>In any conflict, Sections 1–13 of this specification prevail.</p>
+<p>⸻</p>
+<p>C.2 Relationship to Contract Law</p>
+<p>The ARC Trust Specification is not itself a contract.</p>
+<p>However, it is contract-capable and may be incorporated by reference
+into: • Licensing agreements • Terms of service • Custodial or archival
+agreements • Institutional governance frameworks • IP, estate, or
+succession instruments</p>
+<p>When incorporated by reference, the specification functions as: • A
+deterministic rule system • A procedural enforcement mechanism • A
+shared source of truth</p>
+<p>Parties adopting ARC Trust do so voluntarily, but once adopted, its
+rules are binding by design.</p>
+<p>⸻</p>
+<p>C.3 Evidentiary Standing</p>
+<p>C.3.1 Audit Ledger as Evidence The Audit Event Ledger is intended to
+function as: • A business record • A chain-of-custody log • A procedural
+history</p>
+<p>Provided it is: • Append-only • Time-stamped • Policy-hash-bound</p>
+<p>…the ledger SHOULD be admissible under common evidentiary standards
+for system-generated records.</p>
+<p>⸻</p>
+<p>C.3.2 Proofs as Assertions, Not Opinions A Proof represents: • A
+verifiable factual assertion • Anchored to time, policy, and object
+identity</p>
+<p>A Proof: • Is not a legal conclusion • Is not an aesthetic judgment •
+Is not a moral claim</p>
+<p>It is an attestation of state, suitable for corroboration.</p>
+<p>⸻</p>
+<p>C.4 Policy Immutability and Reliance</p>
+<p>Once a policy hash is published and referenced: • Parties MAY
+reasonably rely on its permanence • Retroactive modification is
+explicitly disallowed</p>
+<p>This supports doctrines such as: • Reasonable reliance • Estoppel •
+Procedural fairness • Non-retroactivity</p>
+<p>ARC Trust is designed to prevent silent rule changes, a common
+failure mode in digital systems.</p>
+<p>⸻</p>
+<p>C.5 Temporal Enforcement and Legal Time</p>
+<p>TTL (Time-To-Live) enforcement: • Represents procedural validity
+windows • Not expiration of legal rights per se</p>
+<p>An expired proof indicates: • The system no longer recognizes the
+assertion as procedurally current • Not that the underlying real-world
+event did not occur</p>
+<p>Legal actors MAY introduce external evidence if necessary, but ARC
+Trust will not infer or assume it.</p>
+<p>⸻</p>
+<p>C.6 Separation of Trust and Ownership</p>
+<p>ARC Trust distinguishes between: • Trust state (what is procedurally
+verified) • Ownership claims (what law or contract asserts)</p>
+<p>The specification: • Does not adjudicate ownership disputes • Does
+not override statutory IP law • Does not claim jurisdiction</p>
+<p>Instead, it provides verifiable context in which such disputes may be
+resolved.</p>
+<p>⸻</p>
+<p>C.7 Forks, Derivatives, and Attribution</p>
+<p>If an implementation: • Modifies the Policy Graph • Alters proof
+semantics • Changes TTL enforcement</p>
+<p>…it MUST be treated as a distinct trust regime.</p>
+<p>Failure to disclose divergence MAY constitute: • Misrepresentation •
+False attribution • Breach of implied trust</p>
+<p>Lineage transparency is a core legal safety feature of the model.</p>
+<p>⸻</p>
+<p>C.8 Institutional Use and Fiduciary Duty</p>
+<p>Institutions adopting ARC Trust (museums, archives, funds, estates)
+may use it to: • Demonstrate due diligence • Show procedural consistency
+• Reduce discretionary risk</p>
+<p>ARC Trust is designed to support fiduciary responsibility, not
+replace it.</p>
+<p>Human oversight remains mandatory.</p>
+<p>⸻</p>
+<p>C.9 Jurisdictional Neutrality</p>
+<p>The ARC Trust Specification: • Is jurisdiction-neutral • Makes no
+claims of sovereign authority • Defers to applicable law</p>
+<p>Its function is procedural truth, not legal supremacy.</p>
+<p>⸻</p>
+<p>C.10 Limitation of Claims</p>
+<p>ARC Trust does not guarantee: • Absence of fraud • Correctness of
+inputs • Moral or ethical outcomes</p>
+<p>It guarantees: • Consistency • Auditability • Non-retroactivity •
+Verifiable process</p>
+<p>This distinction is critical for proper legal interpretation.</p>
+<p>⸻</p>
+<p>C.11 Interpretive Priority</p>
+<p>In disputes involving ARC Trust systems, the recommended order of
+interpretation is: 1. This specification (normative sections) 2. The
+referenced policy version hash 3. The audit event ledger 4. External
+agreements incorporating ARC Trust 5. Applicable statutory and case
+law</p>
+<p>⸻</p>
+<p>C.12 Closing Statement</p>
+<p>ARC Trust is intentionally designed to be: • Boring in court • Clear
+to auditors • Defensible over decades</p>
+<p>Its value is not speed or novelty, but procedural truth that survives
+time.</p>
+<p>⸻</p>
+<p>END OF APPENDIX C</p>
+<p>⸻</p>
+<p>Appendix D — Comparative Trust Models (Blockchain, DRM, Registries)
+(Non-Normative)</p>
+<p>D.1 Purpose</p>
+<p>This appendix positions the ARC Trust model relative to three
+dominant trust paradigms: 1. Public Blockchains / Distributed Ledgers 2.
+DRM / Access-Control Enforcement Systems 3. Central Registries /
+Institutional Databases</p>
+<p>The goal is not marketing. The goal is audit-grade differentiation:
+what each model can prove, what it cannot, and where ARC Trust sits as a
+policy-bound procedural trust layer.</p>
+<p>⸻</p>
+<p>D.2 Comparative Frame</p>
+<p>ARC Trust is best understood as:</p>
+<p>Policy Graph + Proof Ledger + Time-bounded Validity that produces
+deterministic state eligibility.</p>
+<p>It is not a replacement for blockchain, DRM, or registries. It is a
+trust operating system that can integrate with each.</p>
+<p>⸻</p>
+<p>D.3 Model 1 — Public Blockchain Trust</p>
+<p>D.3.1 What Blockchain Proves Well Blockchains are strong at proving:
+• Existence at time (timestamping / anchoring) • Ordering of events
+(immutability of sequence) • Non-repudiation via signatures (depending
+on implementation) • Global verifiability without relying on a single
+institution</p>
+<p>D.3.2 What Blockchain Does Not Prove Blockchains do not inherently
+prove: • Truth of the underlying event (garbage-in / oracle problem) •
+Correctness of state transitions unless encoded in smart contracts •
+Compliance with evolving procedural requirements unless carefully
+versioned • Interpretability for auditors without additional semantics
+and documentation</p>
+<p>D.3.3 ARC Trust vs Blockchain ARC Trust differs by making procedural
+validity first-class: • ARC Trust defines what must be proven (Policy
+Graph) • ARC Trust defines when proofs expire (TTL) • ARC Trust defines
+eligibility gates for transitions</p>
+<p>Blockchain can be used as an anchor: • Store ARC policy hash on-chain
+• Store periodic ledger checkpoints • Store proof summaries</p>
+<p>In that configuration: • Blockchain becomes immutability substrate •
+ARC Trust remains procedural truth engine</p>
+<p>⸻</p>
+<p>D.4 Model 2 — DRM / Access Control Trust</p>
+<p>D.4.1 What DRM Proves/Enforces Well DRM systems are strong at: •
+Enforcing access constraints • Restricting copying, playback, or usage
+(to varying degrees) • Revocation of access in managed environments •
+Device-level compliance where hardware/software is controlled</p>
+<p>D.4.2 What DRM Does Not Prove DRM typically does not produce: •
+Transparent, audit-grade logs that survive vendor churn • Durable
+cross-platform evidence that a requirement was met • A stable policy
+lineage that prevents silent rule changes • Institutional-grade
+interoperability</p>
+<p>DRM is enforcement-first; auditability is often secondary.</p>
+<p>D.4.3 ARC Trust vs DRM ARC Trust is legibility-first: • It does not
+assume control over devices, file systems, or clients • It assumes
+adversarial reality and focuses on provable process • It produces
+portable evidence: proofs + audit events + policy hash</p>
+<p>DRM can be a downstream enforcement layer: • ARC Trust determines
+whether rights are valid • DRM enforces delivery conditions in supported
+environments</p>
+<p>ARC Trust also supports “DRM-less governance,” where the system
+cannot prevent copying but can: • Prove authorized vs unauthorized usage
+• Provide evidentiary leverage for enforcement and settlement</p>
+<p>⸻</p>
+<p>D.5 Model 3 — Central Registries / Institutional Databases</p>
+<p>D.5.1 What Registries Prove Well Registries excel at: • Canonical
+indexing • Institutional custody • Standardized metadata • Operational
+throughput • Controlled access and governance</p>
+<p>They can be reliable when the institution is stable and trusted.</p>
+<p>D.5.2 What Registries Do Not Prove Central registries often fail at:
+• Immutability under internal pressure • Non-retroactivity (rules and
+records change quietly) • Transparent proof requirements •
+Cross-institution portability • Strong event lineage (records appear
+“true” without a procedural trail)</p>
+<p>D.5.3 ARC Trust vs Registries ARC Trust converts a registry from
+“database of claims” into “ledger of procedural truth” by adding: • A
+Policy Graph describing required evidence for transitions • A Proof
+Ledger showing that evidence exists, when, and under what policy • A
+policy hash preventing silent governance drift</p>
+<p>ARC Trust can run inside a registry (institution-hosted) while
+preserving: • Versioned rules • Deterministic eligibility • External
+audit defensibility</p>
+<p>⸻</p>
+<p>D.6 Trust Properties Matrix</p>
+<p>The matrix below uses qualitative signals: • Strong: core competency
+of the model • Medium: possible but requires additional
+engineering/governance • Weak: not native; hard to guarantee Property /
+Model Blockchain DRM Registry ARC Trust ——————————————————————————————
+Immutability of records Strong Weak/Medium Weak/Medium Strong<em> Audit
+trail clarity Medium Weak Medium Strong Procedural gating (eligibility)
+Medium Weak Weak/Medium Strong Time-bounded validity (TTL) Weak/Medium
+Medium Weak Strong Truth of real-world events Weak Weak Medium
+Medium/Strong<strong> Cross-org portability Medium Weak Weak/Medium
+Strong Non-retroactivity guarantee Medium Weak Weak Strong
+Interoperability Medium Weak Medium Strong Enforcement on devices Weak
+Strong Weak Weak/Medium</strong></em> Institutional legibility Medium
+Weak Strong Strong —————————————————————————————— * Strong if policy
+hash + append-only audit ledger are enforced. ** ARC Trust proves the
+procedure happened; truth of inputs still depends on human/system
+attestations. *** ARC Trust can drive enforcement systems; it is not
+itself a device enforcement system. D.7 The Key Differentiator:
+“Procedural Truth”</p>
+<p>Most trust systems reduce to one of two claims: 1. “This record
+exists and hasn’t changed.” (immutability) 2. “This user/device can or
+cannot do something.” (control)</p>
+<p>ARC Trust is a third claim: 3. “This state transition is eligible
+under a frozen policy and current proofs.”</p>
+<p>That is procedural truth: • Policy-defined • Evidence-backed •
+Time-scoped • Audit-legible</p>
+<p>⸻</p>
+<p>D.8 Integration Patterns</p>
+<p>ARC Trust is designed to be composable. Typical patterns:</p>
+<p>D.8.1 ARC + Blockchain (Anchored Trust) • Store policy_hash on-chain
+• Store periodic ledger checkpoints on-chain • Use blockchain as
+external timestamp witness</p>
+<p>Outcome: maximum non-repudiation and public verifiability.</p>
+<p>D.8.2 ARC + DRM (Enforced Delivery) • ARC determines if rights are
+active/eligible • DRM enforces playback/usage where supported</p>
+<p>Outcome: enforcement + legal defensibility.</p>
+<p>D.8.3 ARC + Registry (Institutional Custody) • Registry remains
+canonical storage • ARC adds policy immutability, TTL, proofs, and audit
+trail</p>
+<p>Outcome: “registry of record” becomes “registry of procedural
+truth.”</p>
+<p>⸻</p>
+<p>D.9 Failure Modes and How ARC Trust Addresses Them</p>
+<p>D.9.1 Silent Rule Change Common in registries and vendor systems. •
+ARC Trust prevents it via policy hashing + policy version stamping.</p>
+<p>D.9.2 “We Have Logs” but No Semantics Common in DRM and enterprise
+systems. • ARC Trust makes logs interpretable via explicit
+ProofRequirement schema.</p>
+<p>D.9.3 “On-chain” Without Real Proof Common in shallow NFT / token
+systems. • ARC Trust forces evidence gating via proofs and TTL
+validity.</p>
+<p>⸻</p>
+<p>D.10 Closing Statement</p>
+<p>ARC Trust does not compete with blockchain, DRM, or registries as
+technologies. It competes with their weakest link: • Unverifiable
+procedure • Unclear eligibility • Mutable governance • Non-auditable
+state changes</p>
+<p>ARC Trust standardizes the missing layer: policy-bound procedural
+trust.</p>
+<p>⸻</p>
+<p>END OF APPENDIX D</p>
+<p>⸻</p>
+<p>Appendix E — Institutional Adoption Profiles (Non-Normative)</p>
+<p>E.1 Purpose</p>
+<p>This appendix defines canonical institutional adoption profiles for
+ARC Trust. These profiles are not implementation mandates; they are
+governance patterns describing how different classes of institutions can
+adopt ARC Trust without restructuring their entire technology stack.</p>
+<p>Each profile maps: • Trust motivation • Integration depth •
+Governance posture • Operational impact • Failure modes mitigated</p>
+<p>The intent is to make ARC Trust deployable without heroics.</p>
+<p>⸻</p>
+<p>E.2 Adoption Profile Taxonomy</p>
+<p>ARC Trust adoption follows a predictable gradient: Observer →
+Validator → Issuer → Sovereign Each level increases institutional
+responsibility, authority, and reputational leverage.</p>
+<p>⸻</p>
+<p>E.3 Profile 1 — Observer Institution</p>
+<p>E.3.1 Description</p>
+<p>An Observer institution does not issue or enforce ARC Trust proofs,
+but consumes ARC Trust artifacts for: • Verification • Due diligence •
+Audit • Risk assessment</p>
+<p>E.3.2 Typical Institutions • Museums • Galleries • Archives •
+Publishers • Academic institutions • Insurers • Courts / arbitrators</p>
+<p>E.3.3 Capabilities • Read-only access to: • Policy Graph • Proof
+Ledger summaries • Audit events • Policy hashes • Independent
+verification of: • Policy version • Proof freshness (TTL) • Transition
+eligibility</p>
+<p>E.3.4 What They Gain • Objective provenance verification • Reduced
+due diligence cost • Defensible reliance on third-party process • No
+operational burden</p>
+<p>E.3.5 What They Do NOT Assume • No policy authorship • No proof
+issuance • No enforcement responsibility</p>
+<p>E.3.6 Adoption Barrier</p>
+<p>Minimal. This is the lowest-friction entry point and the most common
+first adoption.</p>
+<p>⸻</p>
+<p>E.4 Profile 2 — Validator Institution</p>
+<p>E.4.1 Description</p>
+<p>A Validator institution recognizes ARC Trust policies and proofs as
+authoritative, but does not author the policies themselves.</p>
+<p>E.4.2 Typical Institutions • Marketplaces • Licensing agencies •
+Distribution platforms • Financial intermediaries • Rights management
+organizations</p>
+<p>E.4.3 Capabilities • Validate: • Policy hash integrity • Proof
+compliance • TTL validity • Reject operations that fail ARC Trust
+eligibility • Cache or mirror proof summaries</p>
+<p>E.4.4 What They Gain • Reduced liability • Clear eligibility
+boundaries • Automated acceptance/rejection logic • Consistent rules
+across partners</p>
+<p>E.4.5 Governance Implication</p>
+<p>Validators outsource rule definition while retaining execution
+authority.</p>
+<p>E.4.6 Risk Reduction • Prevents silent rule drift • Prevents stale or
+invalid rights usage • Prevents “we didn’t know” defenses</p>
+<p>⸻</p>
+<p>E.5 Profile 3 — Issuer Institution</p>
+<p>E.5.1 Description</p>
+<p>An Issuer institution issues proofs under an existing ARC Trust
+policy.</p>
+<p>E.5.2 Typical Institutions • Certification bodies • Capture labs •
+Restoration facilities • Rights-clearing organizations • Compliance
+auditors</p>
+<p>E.5.3 Capabilities • Issue audit events / proofs • Sign proofs
+(human, system, or hybrid) • Attach evidence metadata • Operate under
+TTL constraints</p>
+<p>E.5.4 What They Gain • Institutional authority without owning full
+governance • Revenue from verification and certification • Durable
+reputational leverage • Reduced dispute exposure</p>
+<p>E.5.5 Constraints • Cannot change policy • Cannot extend TTL
+arbitrarily • Cannot retroactively modify proofs</p>
+<p>E.5.6 Trust Model</p>
+<p>Issuers are trusted to attest, not to redefine reality.</p>
+<p>⸻</p>
+<p>E.6 Profile 4 — Policy Authority (Governing Institution)</p>
+<p>E.6.1 Description</p>
+<p>A Policy Authority authors, versions, and publishes ARC Trust
+policies.</p>
+<p>E.6.2 Typical Institutions • Standards bodies • Industry consortia •
+Regulatory agencies • Large platforms acting as de facto standards</p>
+<p>E.6.3 Capabilities • Define: • Transition graphs • Proof requirements
+• TTL semantics • Version policies immutably • Deprecate policies
+through governance process</p>
+<p>E.6.4 Responsibilities • Policy clarity • Change management •
+Backward compatibility strategy • Public documentation</p>
+<p>E.6.5 Risk Profile</p>
+<p>High authority, high scrutiny. Errors propagate widely, but are
+traceable and non-retroactive.</p>
+<p>⸻</p>
+<p>E.7 Profile 5 — Sovereign Trust Operator</p>
+<p>E.7.1 Description</p>
+<p>A Sovereign operator runs ARC Trust as foundational
+infrastructure.</p>
+<p>E.7.2 Typical Institutions • Nation-state archives • Cultural
+heritage authorities • Financial clearinghouses • Major global
+platforms</p>
+<p>E.7.3 Capabilities • Full-stack operation: • Policy authoring • Proof
+issuance • Ledger custody • External anchoring (optional) • Legal-grade
+audit guarantees • Cross-border trust signaling</p>
+<p>E.7.4 What They Gain • De facto standard-setting power • Maximum
+defensibility • Historical authorship of governance norms</p>
+<p>E.7.5 Cost • Operational responsibility • Governance transparency
+obligations • Long-term stewardship commitment</p>
+<p>⸻</p>
+<p>E.8 Incremental Adoption Path (Recommended)</p>
+<p>ARC Trust is designed to allow non-disruptive progression: Observer ↓
+Validator ↓ Issuer ↓ Policy Authority ↓ Sovereign OperatorInstitutions
+can stop at any level and still extract value.</p>
+<p>⸻</p>
+<p>E.9 Cross-Institution Interoperability</p>
+<p>Different institutions may occupy different profiles
+simultaneously:</p>
+<p>Example: • Museum = Observer • Marketplace = Validator • Capture Lab
+= Issuer • Industry Consortium = Policy Authority</p>
+<p>ARC Trust aligns them without forcing consolidation.</p>
+<p>⸻</p>
+<p>E.10 Institutional Incentives Alignment</p>
+<p>ARC Trust works because it aligns incentives: • Observers reduce risk
+• Validators reduce liability • Issuers monetize credibility •
+Authorities gain legitimacy • Sovereigns define history</p>
+<p>No actor must trust another blindly—only the procedure.</p>
+<p>⸻</p>
+<p>E.11 Adoption Signal Strength</p>
+<p>ARC Trust adoption produces measurable trust signals: • Presence of
+policy hash • Proof freshness (TTL) • Transition eligibility status •
+Audit lineage</p>
+<p>These signals are machine-verifiable and institution-readable.</p>
+<p>⸻</p>
+<p>E.12 Closing Statement</p>
+<p>ARC Trust adoption does not require consensus, only participation. It
+spreads because: • It lowers risk • It clarifies responsibility • It
+freezes governance • It makes trust legible</p>
+<p>Institutions do not adopt ARC Trust because it is novel. They adopt
+it because it is safer than improvisation.</p>
+<p>⸻</p>
+<p>END OF APPENDIX E</p>
+<p>⸻</p>
+<p>Appendix F — Standardization &amp; Treaty Pathways
+(Non-Normative)</p>
+<p>F.1 Purpose</p>
+<p>This appendix defines the formal pathways by which ARC Trust
+transitions from a private specification to a recognized standard, and
+ultimately to treaty-level or quasi-treaty institutional adoption.</p>
+<p>This is not aspirational. It is a procedural roadmap grounded in how
+standards actually become inevitable.</p>
+<p>ARC Trust is deliberately designed so that: • Standardization is
+optional • Adoption precedes recognition • Treaties follow operational
+reliance, not ideology</p>
+<p>⸻</p>
+<p>F.2 Foundational Premise</p>
+<p>ARC Trust does not require universal agreement to function.</p>
+<p>Instead, it follows the historical pattern of successful standards:
+Specification → Practice → Reliance → Reference → Standard → Treaty At
+no point is consensus required up front.</p>
+<p>⸻</p>
+<p>F.3 Standardization Layers</p>
+<p>ARC Trust separates standardization into orthogonal layers, allowing
+partial adoption without total alignment.</p>
+<p>F.3.1 Layer 1 — Semantic Standard (Core)</p>
+<p>This layer defines: • Policy Graph semantics • Proof requirements •
+TTL behavior • Transition eligibility logic</p>
+<p>This layer is platform-neutral and technology-agnostic.</p>
+<p>Target bodies: • ISO (conceptual governance standards) • W3C
+(verifiable process models) • IETF (informational RFC)</p>
+<p>⸻</p>
+<p>F.3.2 Layer 2 — Interface Standard (Operational)</p>
+<p>This layer defines: • API contracts • Status payload semantics •
+Audit event formats • Policy hash exchange</p>
+<p>Target bodies: • OpenAPI Initiative • OASIS • Industry consortia</p>
+<p>⸻</p>
+<p>F.3.3 Layer 3 — Compliance Profile (Institutional)</p>
+<p>This layer defines: • What constitutes “ARC Trust compliant” •
+Validation requirements • Audit retention expectations •
+Interoperability constraints</p>
+<p>Target bodies: • Industry groups • Regulatory agencies • Trade
+associations</p>
+<p>⸻</p>
+<p>F.4 RFC / ISO Pathway (Non-Treaty)</p>
+<p>F.4.1 Recommended First Step: Informational RFC</p>
+<p>ARC Trust is ideally suited to an IETF Informational RFC, not a
+standards-track RFC.</p>
+<p>Reasons: • No protocol enforcement required • No transport
+assumptions • Focus on governance semantics</p>
+<p>Outcome: • Permanent public timestamp • Citability in legal and
+technical contexts • Neutral institutional reference</p>
+<p>⸻</p>
+<p>F.4.2 ISO-Style Standard (Optional)</p>
+<p>An ISO-style standard would likely fall under: • Governance
+frameworks • Digital records integrity • Provenance systems</p>
+<p>This path is slow but legitimizing, not required for adoption.</p>
+<p>⸻</p>
+<p>F.5 Treaty &amp; Quasi-Treaty Pathways</p>
+<p>F.5.1 What a “Treaty” Means Here</p>
+<p>In ARC Trust context, a treaty does not necessarily mean a formal UN
+treaty.</p>
+<p>It may include: • Bilateral cultural agreements • Multilateral
+archival accords • Regulatory mutual recognition agreements •
+Procurement mandates</p>
+<p>Treaties emerge after reliance, not before.</p>
+<p>⸻</p>
+<p>F.5.2 Cultural Heritage Treaties</p>
+<p>ARC Trust is especially aligned with: • Cultural preservation •
+Archival authenticity • Restitution documentation • Cross-border
+provenance verification</p>
+<p>Adoption vector: Museums, archives, and cultural ministries recognize
+ARC Trust outputs as authoritative inputs.</p>
+<p>⸻</p>
+<p>F.5.3 Trade &amp; Commerce Agreements</p>
+<p>ARC Trust can be referenced in: • Licensing frameworks • Digital
+asset trade agreements • IP enforcement cooperation</p>
+<p>Key advantage: ARC Trust does not assert ownership—only procedural
+truth.</p>
+<p>⸻</p>
+<p>F.5.4 Regulatory Incorporation</p>
+<p>Regulators do not need to “approve” ARC Trust.</p>
+<p>They can: • Reference it • Accept it as evidence • Defer to it as
+process compliance</p>
+<p>This mirrors how: • Accounting standards • Audit frameworks • Safety
+certifications</p>
+<p>become embedded in law without being written as law.</p>
+<p>⸻</p>
+<p>F.6 The “Reference, Not Mandate” Strategy</p>
+<p>ARC Trust is designed to be:</p>
+<p>Referenced, not imposed</p>
+<p>Institutions can say: • “We rely on ARC Trust-compliant records” •
+“ARC Trust verification is acceptable evidence” • “ARC Trust eligibility
+is required for participation”</p>
+<p>Without legislating its internals.</p>
+<p>⸻</p>
+<p>F.7 Standardization Without Control Loss</p>
+<p>A critical design feature:</p>
+<p>ARC Trust remains sovereign even when standardized.</p>
+<p>Because: • Policy versions are immutable • Implementations can
+diverge • Compliance is verifiable, not asserted</p>
+<p>Standardization does not centralize power—it stabilizes meaning.</p>
+<p>⸻</p>
+<p>F.8 Anti-Capture Safeguards</p>
+<p>ARC Trust resists standard capture by: • Separating policy authorship
+from proof issuance • Using hashes instead of authorities • Making
+deviations visible, not forbidden</p>
+<p>Any fork is detectable. Any mutation is explicit.</p>
+<p>⸻</p>
+<p>F.9 Path to Inevitability</p>
+<p>ARC Trust becomes inevitable when: • Courts accept it as evidence •
+Insurers price against it • Platforms rely on it for eligibility •
+Institutions cite it for defensibility</p>
+<p>At that point: • Standards bodies follow practice • Treaties codify
+reliance • History records authorship</p>
+<p>⸻</p>
+<p>F.10 Strategic Reality Check</p>
+<p>ARC Trust does not need: • Universal buy-in • Political alignment •
+Technological monopoly</p>
+<p>It needs: • One serious institution • One public reliance decision •
+One defensible citation</p>
+<p>From there, standardization is cleanup.</p>
+<p>⸻</p>
+<p>F.11 Closing Statement</p>
+<p>Treaties do not create trust. Standards do not create legitimacy.
+Institutions do not create truth.</p>
+<p>Procedure does.</p>
+<p>ARC Trust survives standardization because it is already complete
+without it.</p>
+<p>⸻</p>
+<p>END OF APPENDIX F</p>
+</body>
+</html>

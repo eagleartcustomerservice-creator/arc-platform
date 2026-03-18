@@ -1,0 +1,12 @@
+{
+  "objects_scanned": 1,
+  "objects_indexed": 1,
+  "errors": [],
+  "indexed_at": "2026-01-31T23:58:14.433139Z",
+  "index_files": [
+    "assets.json",
+    "creators.json",
+    "licenses.json",
+    "keywords.json"
+  ]
+}

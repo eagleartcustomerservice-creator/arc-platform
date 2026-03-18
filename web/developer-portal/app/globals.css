@@ -1,0 +1,157 @@
+@import "../../shared/theme/arc-theme.css";
+
+:root {
+  --dev-accent: #4A7FB5;
+  --dev-accent-dim: rgba(74, 127, 181, 0.1);
+
+  /* Font stacks — loaded via Google Fonts <link> in layout.tsx */
+  --arc-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --arc-font-display: 'Inter', system-ui, sans-serif;
+  --arc-font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+}
+
+/* ── Developer Portal Visual Enhancements ────────────────── */
+
+/* Subtle dot grid background for hero/section areas */
+.dev-grid-bg {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgba(214, 177, 94, 0.04) 1px,
+    transparent 0
+  );
+  background-size: 32px 32px;
+}
+
+/* Radial gradient accent for hero sections */
+.dev-hero-glow {
+  position: relative;
+}
+.dev-hero-glow::before {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80%;
+  height: 60%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(214, 177, 94, 0.06) 0%,
+    rgba(74, 127, 181, 0.03) 40%,
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Gold gradient text effect */
+.dev-gold-text {
+  background: linear-gradient(135deg, #D6B15E 0%, #E3C77A 50%, #D6B15E 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Terminal window styling */
+.dev-terminal {
+  background: #0a0a0f;
+  border: 1px solid var(--arc-border-1);
+  border-radius: var(--arc-radius-card);
+  overflow: hidden;
+}
+
+.dev-terminal-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid var(--arc-border-1);
+}
+
+.dev-terminal-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.dev-terminal-dot--red { background: #ff5f57; }
+.dev-terminal-dot--yellow { background: #febc2e; }
+.dev-terminal-dot--green { background: #28c840; }
+
+.dev-terminal-title {
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--arc-text-3);
+  font-family: var(--arc-font-mono);
+}
+
+/* Animated status pulse */
+@keyframes dev-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.dev-pulse {
+  animation: dev-pulse 2s ease-in-out infinite;
+}
+
+/* Card hover glow */
+.dev-card-glow {
+  transition: border-color var(--arc-transition-base),
+              box-shadow var(--arc-transition-base);
+}
+
+.dev-card-glow:hover {
+  border-color: rgba(214, 177, 94, 0.2);
+  box-shadow: 0 0 20px rgba(214, 177, 94, 0.05),
+              0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+/* Method badges */
+.dev-method-get { color: #2D8A5E; background: rgba(45, 138, 94, 0.12); }
+.dev-method-post { color: #4A7FB5; background: rgba(74, 127, 181, 0.12); }
+.dev-method-put,
+.dev-method-patch { color: #C9952A; background: rgba(201, 149, 42, 0.12); }
+.dev-method-delete { color: #A63D3D; background: rgba(166, 61, 61, 0.12); }
+
+/* Subtle shine border for featured cards */
+@keyframes dev-border-shine {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.dev-border-shine {
+  position: relative;
+}
+
+.dev-border-shine::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--arc-border-1) 0%,
+    rgba(214, 177, 94, 0.3) 50%,
+    var(--arc-border-1) 100%
+  );
+  background-size: 200% 100%;
+  animation: dev-border-shine 4s ease-in-out infinite;
+  z-index: -1;
+}
+
+/* Typing cursor animation */
+@keyframes dev-blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+.dev-cursor::after {
+  content: '|';
+  color: var(--arc-gold-1);
+  animation: dev-blink 1s step-end infinite;
+}

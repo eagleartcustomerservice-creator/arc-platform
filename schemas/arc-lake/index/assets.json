@@ -1,0 +1,33 @@
+[
+  {
+    "content_digest": "sha256:1938618fc9c83927bb44b48fcb5f5d99a1132887907835338650e5e459579566",
+    "storage_path": "/sessions/exciting-trusting-ramanujan/arc-lake/raw/2026/01/31/arc-meta-1938618fc9c83927bb44b48fcb5f5d99a1132887907835338650e5e459579566.json",
+    "indexed_at": "2026-01-31T23:58:14.432591Z",
+    "asset_id": "arc:photo:2026:eagle:abstract-001",
+    "asset_digest": "sha256:a1b2c3d4e5f6789012345678901234567890123456789012345678901234567890",
+    "asset_kind": "photograph",
+    "source_type": "camera_capture",
+    "captured_at": "2026-01-15T14:32:00Z",
+    "operator_id": "operator:studio-001",
+    "org_id": "org:eagle-art-collective",
+    "title": "Abstract Light Study #1",
+    "medium": "Digital Photography",
+    "keywords": [
+      "abstract",
+      "light",
+      "minimalist",
+      "contemporary"
+    ],
+    "creator_id": "artist:eagle",
+    "creator_display_name": "Eagle",
+    "license_state": "cleared",
+    "expires_at": null,
+    "copyright_owner_id": "artist:eagle",
+    "edition_type": "limited",
+    "edition_size": 50,
+    "sku": "EAC-2026-ALS-001",
+    "signed": true,
+    "key_id": "artist:eagle:signing-key-2026-01",
+    "review_state": "approved"
+  }
+]

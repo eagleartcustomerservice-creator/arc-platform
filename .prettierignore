@@ -1,0 +1,40 @@
+# ── Build Outputs ────────────────────────────────────────────────
+dist/
+dist-app/
+dist-tests/
+coverage/
+artifacts/
+cache/
+typechain-types/
+
+# ── Dependencies ─────────────────────────────────────────────────
+node_modules/
+web/node_modules/
+
+# ── Next.js Build ────────────────────────────────────────────────
+web/**/.next/
+web/**/out/
+
+# ── Data / State ─────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+data/
+state/
+reports/
+
+# ── Secrets ──────────────────────────────────────────────────────
+*.env
+*.env.*
+*.key
+*.pem
+*.secret
+
+# ── Generated ────────────────────────────────────────────────────
+*.min.js
+*.min.css
+package-lock.json
+
+# ── OS / Editor ──────────────────────────────────────────────────
+.DS_Store
+*.swp

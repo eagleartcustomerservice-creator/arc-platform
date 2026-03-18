@@ -1,0 +1,11 @@
+{
+  "$id": "schemas/asset/ingest_create.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["external_reference_id"],
+  "properties": {
+    "external_reference_id": { "type": "string", "minLength": 1 },
+    "source_system": { "type": "string" },
+    "notes": { "type": "string" }
+  }
+}

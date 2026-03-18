@@ -1,0 +1,12 @@
+{
+  "$id": "arccore.license.delivery.package.input",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["license_grant_id", "bundle_id", "delivery_profile_id"],
+  "properties": {
+    "license_grant_id": { "type": "string", "minLength": 1 },
+    "bundle_id": { "type": "string", "minLength": 1 },
+    "delivery_profile_id": { "type": "string", "minLength": 1, "description": "Delivery profile (e.g. deliv_external_standard)" }
+  },
+  "additionalProperties": false
+}

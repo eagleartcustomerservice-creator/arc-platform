@@ -1,0 +1,10 @@
+{
+  "$id": "schemas/arccore.asset.ingest.compute_hashes.input.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ingest_id", "file_id"],
+  "properties": {
+    "ingest_id": { "type": "string", "minLength": 3 },
+    "file_id": { "type": "string", "minLength": 3 }
+  }
+}

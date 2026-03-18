@@ -1,0 +1,82 @@
+title = "ARC Platform — Gitleaks Configuration"
+
+# Extend the default ruleset
+[extend]
+useDefault = true
+
+# ── ARC-specific secret patterns ─────────────────────────────────────────────
+
+[[rules]]
+description = "Private key block (RSA/EC/OPENSSH/PGP)"
+regex = '''-----BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----'''
+tags = ["key", "private", "critical"]
+
+[[rules]]
+description = "AWS Access Key ID"
+regex = '''AKIA[0-9A-Z]{16}'''
+tags = ["aws", "credentials"]
+
+[[rules]]
+description = "Stripe live secret key"
+regex = '''sk_live_[0-9a-zA-Z]{16,}'''
+tags = ["stripe", "payments", "critical"]
+
+[[rules]]
+description = "Stripe restricted key"
+regex = '''rk_live_[0-9a-zA-Z]{16,}'''
+tags = ["stripe", "payments"]
+
+[[rules]]
+description = "GitHub personal access token"
+regex = '''ghp_[0-9A-Za-z]{36}'''
+tags = ["github", "token"]
+
+[[rules]]
+description = "GitHub OAuth token"
+regex = '''gho_[0-9A-Za-z]{36}'''
+tags = ["github", "oauth"]
+
+[[rules]]
+description = "GitHub Actions token"
+regex = '''ghs_[0-9A-Za-z]{36}'''
+tags = ["github", "actions"]
+
+[[rules]]
+description = "OpenAI-style API key"
+regex = '''sk-[A-Za-z0-9]{20,}'''
+tags = ["openai", "api-key"]
+
+[[rules]]
+description = "JWT secret assignment in config"
+regex = '''JWT_SECRET\s*=\s*['"][A-Za-z0-9+/=_\-]{32,}['"]'''
+tags = ["jwt", "auth", "critical"]
+
+[[rules]]
+description = "Database connection string with credentials"
+regex = '''(postgres|mysql|mongodb|redis):\/\/[^:]+:[^@]+@'''
+tags = ["database", "credentials"]
+
+# ── Allowlist — safe patterns that trigger rules but are not secrets ───────────
+
+[allowlist]
+description = "Safe patterns and paths to exclude from scanning"
+regexes = [
+  # Common placeholder values
+  '''your[_-]?secret[_-]?here''',
+  '''change[_-]?me''',
+  '''placeholder''',
+  '''example[_-]?secret''',
+  '''test[_-]?(secret|key|token)''',
+]
+paths = [
+  # Config example files (never real secrets)
+  '''.env.example''',
+  # Test fixtures and test files
+  '''tests/.*\.test\.(ts|js)$''',
+  # Documentation
+  '''docs/.*\.md$''',
+  '''.*SECURITY.*\.md$''',
+  # Lock files (false positives from package integrity hashes)
+  '''package-lock\.json$''',
+  '''web/package-lock\.json$''',
+]

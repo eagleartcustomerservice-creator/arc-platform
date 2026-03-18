@@ -1,0 +1,104 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC-Core Platform — Litestream Wrapper Dockerfile
+#
+# Wraps the ARC API with Litestream for continuous SQLite replication.
+# On startup:
+#   1. Litestream restores the latest DB snapshot from S3 (if exists)
+#   2. Litestream starts replicating WAL changes to S3
+#   3. ARC API starts normally
+#
+# On shutdown:
+#   1. ARC API receives SIGTERM, starts graceful shutdown
+#   2. Litestream flushes remaining WAL to S3
+#   3. Container exits cleanly
+#
+# Build:
+#   docker build -f Dockerfile.litestream -t arc-core:litestream .
+#
+# Required env vars:
+#   LITESTREAM_S3_BUCKET        — S3 bucket name
+#   AWS_ACCESS_KEY_ID           — S3 access key
+#   AWS_SECRET_ACCESS_KEY       — S3 secret key
+#   LITESTREAM_S3_ENDPOINT      — Custom S3 endpoint (for R2/MinIO)
+#   LITESTREAM_S3_REGION        — AWS region (default: us-east-1)
+# ─────────────────────────────────────────────────────────────────
+
+# ---- Stage 1: Build the app (same as main Dockerfile) ----
+FROM node:22-alpine AS builder
+
+WORKDIR /app
+
+RUN apk add --no-cache python3 make g++
+
+COPY package.json package-lock.json* ./
+RUN npm ci
+
+COPY tsconfig.app.json ./
+COPY src/ ./src/
+COPY db/ ./db/
+COPY scripts/ ./scripts/
+
+RUN npm run build:app
+
+# ---- Stage 2: Production with Litestream ----
+FROM node:22-alpine AS production
+
+WORKDIR /app
+
+# Install Litestream
+ARG LITESTREAM_VERSION=v0.3.13
+RUN wget -q "https://github.com/benbjohnson/litestream/releases/download/${LITESTREAM_VERSION}/litestream-${LITESTREAM_VERSION}-linux-amd64.tar.gz" \
+      -O /tmp/litestream.tar.gz \
+    && tar -xzf /tmp/litestream.tar.gz -C /usr/local/bin \
+    && rm /tmp/litestream.tar.gz \
+    && chmod +x /usr/local/bin/litestream
+
+# Install sqlite3 for backup/restore verification
+RUN apk add --no-cache sqlite bash
+
+# Create non-root user
+RUN addgroup -g 1001 arc && adduser -u 1001 -G arc -D arc
+
+# Install production dependencies only
+COPY package.json package-lock.json* ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+# Copy built output
+COPY --from=builder /app/dist-app/ ./dist-app/
+
+# Copy migrations, scripts, and Litestream config
+COPY db/migrations/ ./db/migrations/
+COPY scripts/ ./scripts/
+COPY infra/litestream.yml /etc/litestream.yml
+
+# Copy the entrypoint script
+COPY scripts/litestream-entrypoint.sh /usr/local/bin/litestream-entrypoint.sh
+RUN chmod +x /usr/local/bin/litestream-entrypoint.sh
+
+# Create data directories
+RUN mkdir -p data/lake data/media backups && chown -R arc:arc /app
+
+# Switch to non-root user
+USER arc
+
+# Environment defaults
+ENV NODE_ENV=production \
+    PORT=3000 \
+    HOST=0.0.0.0 \
+    DB_PATH=/app/data/arc-core.db \
+    MEDIA_STORAGE_ROOT=./data/media \
+    MEDIA_STORAGE_PROVIDER=filesystem \
+    QUEUE_PROVIDER=local \
+    DATABASE_PROVIDER=sqlite \
+    LOG_LEVEL=info
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/health/live || exit 1
+
+EXPOSE 3000
+
+# Litestream wraps the app process:
+#   1. Restore from S3 (if backup exists)
+#   2. Start replication
+#   3. Launch the app as a subprocess
+ENTRYPOINT ["/usr/local/bin/litestream-entrypoint.sh"]

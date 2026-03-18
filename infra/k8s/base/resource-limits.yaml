@@ -1,0 +1,47 @@
+# ─────────────────────────────────────────────────────────────────
+# ARC Platform — Resource Quotas & Limit Ranges
+#
+# Prevents runaway resource consumption at the namespace level.
+# Staging overlay patches to half these values.
+# ─────────────────────────────────────────────────────────────────
+
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: arc-resource-quota
+  namespace: arc-platform
+spec:
+  hard:
+    requests.cpu: "8"
+    limits.cpu: "16"
+    requests.memory: 16Gi
+    limits.memory: 32Gi
+    pods: "30"
+    persistentvolumeclaims: "10"
+    services: "15"
+
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: arc-limit-range
+  namespace: arc-platform
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: 500m
+        memory: 512Mi
+      defaultRequest:
+        cpu: 100m
+        memory: 128Mi
+      min:
+        cpu: 50m
+        memory: 64Mi
+      max:
+        cpu: "4"
+        memory: 4Gi
+    - type: Pod
+      max:
+        cpu: "8"
+        memory: 8Gi
