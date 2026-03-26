@@ -54,7 +54,12 @@ export function ToolOptionsBar({ activeTool, brushSettings, onBrushChange }: Pro
             onChange={v => onBrushChange({ flow: v })} />
         </>
       ) : activeTool === 'marquee' || activeTool === 'lasso' ? (
-        <Slider label="Feather" value={0} min={0} max={100} unit="px" onChange={() => {}} />
+        <div className="flex items-center gap-2 opacity-40 pointer-events-none">
+          {/* feather not yet in BrushSettings — show as disabled placeholder */}
+          <span className="text-[0.6rem] text-arc-text-3 uppercase tracking-wide w-14 shrink-0">Feather</span>
+          <input type="range" min={0} max={100} value={0} readOnly className="w-24 h-1" />
+          <span className="text-[0.6rem] text-arc-text-2 w-8 text-right">0px</span>
+        </div>
       ) : (
         <span className="text-[0.6rem] text-arc-text-3">— no options —</span>
       )}
