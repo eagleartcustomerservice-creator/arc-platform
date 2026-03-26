@@ -1,0 +1,10 @@
+export { EngineCore } from './EngineCore';
+export type { FBO } from './EngineCore';
+export { TextureManager } from './TextureManager';
+export type { ManagedTexture } from './TextureManager';
+export { ViewportController } from './ViewportController';
+export type { ViewportState, ViewportChangeHandler } from './ViewportController';
+export { DAB_VERTEX, DAB_FRAGMENT } from './shaders/dab.glsl';
+export { BLEND_MODES_FRAG } from './shaders/blendModes.glsl';
+export { BRUSH_COMPOSITE_FRAG } from './shaders/brushComposite.glsl';
+export { BrushEngine } from './BrushEngine';
