@@ -1,8 +1,7 @@
 // web/chroma-artist-portal/components/CmaCanvas.tsx
 'use client';
 import { useEffect, useRef } from 'react';
-import { EngineCore } from '@arc/chroma-engine';
-import { BrushEngine } from '@arc/chroma-engine';
+import { EngineCore, BrushEngine } from '@arc/chroma-engine';
 import type { Tool, BrushSettings, HsbColor, Layer, UndoEntry } from '@/hooks/useEditorState';
 import { hsbToRgb } from './editor/ColorPanel';
 
@@ -120,6 +119,12 @@ export function CmaCanvas({
       });
     }
 
+    function pointerCancel() {
+      if (!painting) return;
+      painting = false;
+      brush.endStroke(); // discard pixels — cancelled stroke gets no undo entry
+    }
+
     function paintDab(e: PointerEvent) {
       const { brushSettings, foregroundColor, activeTool } = liveRef.current;
       const doc = engine.screenToDoc(e.clientX, e.clientY);
@@ -131,7 +136,7 @@ export function CmaCanvas({
         brushSettings.size / 2,
         brushSettings.hardness,
         [r, g, bl, alpha],
-        (brushSettings.flow / 100) * (brushSettings.opacity / 100) * 100, // 0–100 range; BrushEngine divides by 100 internally
+        (brushSettings.flow / 100) * (brushSettings.opacity / 100) * 100, // combined opacity×flow as 0–100; BrushEngine normalises to 0–1 internally
         activeTool === 'eraser',
       );
     }
@@ -139,6 +144,7 @@ export function CmaCanvas({
     canvas.addEventListener('pointerdown', pointerDown);
     canvas.addEventListener('pointermove', pointerMove);
     canvas.addEventListener('pointerup', pointerUp);
+    canvas.addEventListener('pointercancel', pointerCancel);
 
     // Render loop
     const { gl } = engine;
@@ -157,8 +163,10 @@ export function CmaCanvas({
       canvas.removeEventListener('pointerdown', pointerDown);
       canvas.removeEventListener('pointermove', pointerMove);
       canvas.removeEventListener('pointerup', pointerUp);
+      canvas.removeEventListener('pointercancel', pointerCancel);
       ro.disconnect();
       engine.viewport.detach(canvas);
+      engine.textures.release('doc_bg');
       brush.destroy();
       engine.destroy();
       engineRef.current = null;
