@@ -1,0 +1,37 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "types": ["@testing-library/jest-dom"],
+    "paths": {
+      "@/*": [
+        "./app/*",
+        "./*"
+      ],
+      "@arc/shared/*": [
+        "../shared/*"
+      ],
+      "@arc/chroma-engine/*": [
+        "../chroma-engine/src/*"
+      ],
+      "@arc/chroma-engine": [
+        "../chroma-engine/src/index"
+      ]
+    },
+    "allowJs": true,
+    "noEmit": true
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}
