@@ -1,5 +1,5 @@
 'use client';
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useMemo } from 'react';
 
 export type Tool =
   | 'brush' | 'eraser' | 'move' | 'eyedropper'
@@ -55,7 +55,10 @@ function makeLayer(): Layer {
 }
 
 export function useEditorState(docWidth: number, docHeight: number) {
-  const undoCap = docWidth * docHeight > 4_000_000 ? 20 : 50;
+  const undoCap = useMemo(
+    () => (docWidth * docHeight > 4_000_000 ? 20 : 50),
+    [docWidth, docHeight]
+  );
 
   const [activeTool, setActiveTool] = useState<Tool>('brush');
   const [brushSettings, setBrushSettingsState] = useState<BrushSettings>({
@@ -76,6 +79,11 @@ export function useEditorState(docWidth: number, docHeight: number) {
   );
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
   const [redoStack, setRedoStack] = useState<UndoEntry[]>([]);
+  // Undo/redo stacks are maintained in both useState (for UI re-renders) and useRef
+  // (for synchronous return values — React 19 concurrent rendering does not guarantee
+  // that a value captured inside a setState updater is the committed state by the time
+  // the function returns). INVARIANT: every mutation must update BOTH the ref and call
+  // the corresponding setState. Never update one without the other.
   const undoStackRef = useRef<UndoEntry[]>([]);
   const redoStackRef = useRef<UndoEntry[]>([]);
 
@@ -106,16 +114,18 @@ export function useEditorState(docWidth: number, docHeight: number) {
   }, []);
 
   const deleteLayer = useCallback((id: string) => {
+    let newActiveId: string | null = null;
     setLayers(prev => {
       if (prev.length <= 1) return prev;
-      return prev.filter(l => l.id !== id);
+      const next = prev.filter(l => l.id !== id);
+      newActiveId = next[next.length - 1]?.id ?? '';
+      return next;
     });
     setActiveLayerIdState(prev => {
-      // If we just deleted the active layer, pick the last remaining
       if (prev !== id) return prev;
-      return layers.find(l => l.id !== id)?.id ?? '';
+      return newActiveId ?? '';
     });
-  }, [layers]);
+  }, []);
 
   const setActiveLayerId = useCallback((id: string) => {
     setActiveLayerIdState(id);
