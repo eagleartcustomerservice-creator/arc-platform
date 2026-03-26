@@ -1,4 +1,5 @@
 // web/chroma-artist-portal/tests/NewArtworkDialog.test.tsx
+/// <reference types="@testing-library/jest-dom" />
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { NewArtworkDialog } from '../components/NewArtworkDialog';

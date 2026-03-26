@@ -6,7 +6,6 @@
         "name": "next"
       }
     ],
-    "types": ["@testing-library/jest-dom"],
     "paths": {
       "@/*": [
         "./app/*",

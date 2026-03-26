@@ -56,6 +56,7 @@ export function NewArtworkDialog({ open, onClose, onCreated }: Props) {
       onCreated(doc.doc_id);
     } catch (e: any) {
       setError(e?.message ?? 'Failed to create artwork');
+    } finally {
       setCreating(false);
     }
   }
@@ -92,7 +93,7 @@ export function NewArtworkDialog({ open, onClose, onCreated }: Props) {
             <div className="grid grid-cols-2 gap-2">
               {PRESETS.map((p, i) => (
                 <button
-                  key={i}
+                  key={p.label}
                   onClick={() => setSelectedIndex(i)}
                   className={[
                     'flex flex-col text-left px-3 py-2.5 rounded-lg border transition-colors text-xs',

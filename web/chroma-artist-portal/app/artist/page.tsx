@@ -83,6 +83,7 @@ export default function DocumentListPage() {
       )}
 
       <NewArtworkDialog
+        key={String(dialogOpen)}
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         onCreated={(docId) => router.push(`/artist/${docId}`)}
