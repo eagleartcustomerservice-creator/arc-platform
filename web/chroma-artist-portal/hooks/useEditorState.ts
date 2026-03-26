@@ -1,0 +1,197 @@
+'use client';
+import { useState, useCallback, useRef } from 'react';
+
+export type Tool =
+  | 'brush' | 'eraser' | 'move' | 'eyedropper'
+  | 'fill'  | 'marquee' | 'lasso' | 'rect' | 'text' | 'crop';
+
+export type BlendMode =
+  | 'normal' | 'multiply' | 'screen' | 'overlay'
+  | 'soft-light' | 'hard-light' | 'color-dodge' | 'color-burn'
+  | 'darken' | 'lighten' | 'difference' | 'exclusion';
+
+export interface BrushSettings {
+  size: number;
+  opacity: number;
+  hardness: number;
+  flow: number;
+}
+
+export interface HsbColor {
+  h: number; // 0–360
+  s: number; // 0–100
+  b: number; // 0–100
+  a: number; // 0–100
+}
+
+export interface Layer {
+  id: string;
+  name: string;
+  opacity: number;
+  blendMode: BlendMode;
+  visible: boolean;
+}
+
+export interface UndoEntry {
+  layerId: string;
+  pixels: Uint8Array;
+}
+
+const DEFAULT_SWATCHES = [
+  '#000000', '#ffffff', '#e8825a', '#4a7fc1',
+  '#5ab87a', '#c8a87a', '#8b5cf6', '#f0d060',
+];
+
+let layerCounter = 1;
+
+function makeLayer(): Layer {
+  return {
+    id: `layer-${Date.now()}-${layerCounter++}`,
+    name: `Layer ${layerCounter - 1}`,
+    opacity: 100,
+    blendMode: 'normal',
+    visible: true,
+  };
+}
+
+export function useEditorState(docWidth: number, docHeight: number) {
+  const undoCap = docWidth * docHeight > 4_000_000 ? 20 : 50;
+
+  const [activeTool, setActiveTool] = useState<Tool>('brush');
+  const [brushSettings, setBrushSettingsState] = useState<BrushSettings>({
+    size: 30, opacity: 100, hardness: 80, flow: 100,
+  });
+  const [foregroundColor, setForegroundColor] = useState<HsbColor>({
+    h: 0, s: 0, b: 0, a: 100,
+  });
+  const [swatches, setSwatches] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('arc-cma-swatches');
+      return saved ? JSON.parse(saved) : DEFAULT_SWATCHES;
+    } catch { return DEFAULT_SWATCHES; }
+  });
+  const [layers, setLayers] = useState<Layer[]>(() => [makeLayer()]);
+  const [activeLayerId, setActiveLayerIdState] = useState<string>(
+    () => layers[0]?.id ?? ''
+  );
+  const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
+  const [redoStack, setRedoStack] = useState<UndoEntry[]>([]);
+  const undoStackRef = useRef<UndoEntry[]>([]);
+  const redoStackRef = useRef<UndoEntry[]>([]);
+
+  const setBrushSettings = useCallback((patch: Partial<BrushSettings>) => {
+    setBrushSettingsState(prev => ({ ...prev, ...patch }));
+  }, []);
+
+  const addSwatch = useCallback((hex: string) => {
+    setSwatches(prev => {
+      const next = [...prev, hex].slice(0, 32);
+      try { localStorage.setItem('arc-cma-swatches', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }, []);
+
+  const removeSwatch = useCallback((index: number) => {
+    setSwatches(prev => {
+      const next = prev.filter((_, i) => i !== index);
+      try { localStorage.setItem('arc-cma-swatches', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }, []);
+
+  const addLayer = useCallback(() => {
+    const layer = makeLayer();
+    setLayers(prev => [...prev, layer]);
+    setActiveLayerIdState(layer.id);
+  }, []);
+
+  const deleteLayer = useCallback((id: string) => {
+    setLayers(prev => {
+      if (prev.length <= 1) return prev;
+      return prev.filter(l => l.id !== id);
+    });
+    setActiveLayerIdState(prev => {
+      // If we just deleted the active layer, pick the last remaining
+      if (prev !== id) return prev;
+      return layers.find(l => l.id !== id)?.id ?? '';
+    });
+  }, [layers]);
+
+  const setActiveLayerId = useCallback((id: string) => {
+    setActiveLayerIdState(id);
+  }, []);
+
+  const reorderLayer = useCallback((id: string, newIndex: number) => {
+    setLayers(prev => {
+      const arr = [...prev];
+      const oldIndex = arr.findIndex(l => l.id === id);
+      if (oldIndex === -1) return prev;
+      const [item] = arr.splice(oldIndex, 1);
+      arr.splice(newIndex, 0, item);
+      return arr;
+    });
+  }, []);
+
+  const setLayerOpacity = useCallback((id: string, opacity: number) => {
+    setLayers(prev => prev.map(l => l.id === id ? { ...l, opacity } : l));
+  }, []);
+
+  const setLayerBlendMode = useCallback((id: string, blendMode: BlendMode) => {
+    setLayers(prev => prev.map(l => l.id === id ? { ...l, blendMode } : l));
+  }, []);
+
+  const toggleLayerVisibility = useCallback((id: string) => {
+    setLayers(prev => prev.map(l => l.id === id ? { ...l, visible: !l.visible } : l));
+  }, []);
+
+  const renameLayer = useCallback((id: string, name: string) => {
+    setLayers(prev => prev.map(l => l.id === id ? { ...l, name } : l));
+  }, []);
+
+  const pushUndo = useCallback((entry: UndoEntry) => {
+    const next = [...undoStackRef.current, entry].slice(-undoCap);
+    undoStackRef.current = next;
+    redoStackRef.current = [];
+    setUndoStack(next);
+    setRedoStack([]);
+  }, [undoCap]);
+
+  const undo = useCallback((): UndoEntry | null => {
+    const stack = undoStackRef.current;
+    if (stack.length === 0) return null;
+    const entry = stack[stack.length - 1];
+    const nextUndo = stack.slice(0, -1);
+    const nextRedo = [...redoStackRef.current, entry];
+    undoStackRef.current = nextUndo;
+    redoStackRef.current = nextRedo;
+    setUndoStack(nextUndo);
+    setRedoStack(nextRedo);
+    return entry;
+  }, []);
+
+  const redo = useCallback((): UndoEntry | null => {
+    const stack = redoStackRef.current;
+    if (stack.length === 0) return null;
+    const entry = stack[stack.length - 1];
+    const nextRedo = stack.slice(0, -1);
+    const nextUndo = [...undoStackRef.current, entry].slice(-undoCap);
+    redoStackRef.current = nextRedo;
+    undoStackRef.current = nextUndo;
+    setRedoStack(nextRedo);
+    setUndoStack(nextUndo);
+    return entry;
+  }, [undoCap]);
+
+  return {
+    activeTool, setActiveTool,
+    brushSettings, setBrushSettings,
+    foregroundColor, setForegroundColor,
+    swatches, addSwatch, removeSwatch,
+    layers, activeLayerId,
+    addLayer, deleteLayer, setActiveLayerId,
+    reorderLayer, setLayerOpacity, setLayerBlendMode,
+    toggleLayerVisibility, renameLayer,
+    undoStack, redoStack,
+    pushUndo, undo, redo,
+  };
+}
