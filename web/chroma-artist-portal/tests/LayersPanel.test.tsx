@@ -48,7 +48,10 @@ describe('LayersPanel', () => {
   it('visibility toggle calls onVisibilityToggle', () => {
     const onVisibilityToggle = vi.fn();
     render(<LayersPanel {...baseProps} onVisibilityToggle={onVisibilityToggle} />);
-    fireEvent.click(screen.getAllByTitle(/toggle visibility/i)[0]);
+    // Find the visibility button in the row containing "Layer 1"
+    const layerRow = screen.getByText('Layer 1').closest('[class*="px-2"]')!;
+    const visBtn = layerRow.querySelector('button[title="Toggle visibility"]')!;
+    fireEvent.click(visBtn);
     expect(onVisibilityToggle).toHaveBeenCalledWith('l1');
   });
 });

@@ -143,7 +143,8 @@ export function LayersPanel({ layers, activeLayerId, onSelect, onAdd, onDelete, 
         <button title="Add layer" onClick={onAdd} className="text-[#67e8f9] hover:text-[#a5f3fc] text-sm leading-none">+</button>
       </div>
       <div className="overflow-y-auto">
-        {layers.map((layer, idx) => {
+        {[...layers].reverse().map((layer, reverseIdx) => {
+          const realIdx = layers.length - 1 - reverseIdx;
           return (
             <div
               key={layer.id}
@@ -152,7 +153,7 @@ export function LayersPanel({ layers, activeLayerId, onSelect, onAdd, onDelete, 
               onDragOver={e => e.preventDefault()}
               onDrop={() => {
                 if (dragId.current && dragId.current !== layer.id) {
-                  onReorder(dragId.current, idx);
+                  onReorder(dragId.current, realIdx);
                 }
                 dragId.current = null;
               }}
