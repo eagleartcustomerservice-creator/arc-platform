@@ -38,7 +38,9 @@ const TOOLS: { tool: Tool; label: string; key: string; icon: React.ReactNode }[]
     tool: 'eyedropper', label: 'Eyedropper (I)', key: 'i',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+        <path d="M15.5 8.5l-9 9a2.121 2.121 0 01-3-3l9-9" />
+        <path d="M18.5 5.5l-3-3 1.5-1.5 3 3" />
+        <path d="M3.5 19.5l1 2.5 2.5-1" />
       </svg>
     ),
   },
@@ -102,14 +104,14 @@ export function LeftToolbar({ activeTool, onToolChange, onBrushSizeChange, isPan
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement).tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable) return;
       if (e.key === ' ') {
         e.preventDefault();
         isPanningRef.current = true;
         return;
       }
-      if (e.key === '[') { onBrushSizeChange(-5); return; }
-      if (e.key === ']') { onBrushSizeChange(5); return; }
+      if (e.key === '[' && !e.repeat) { onBrushSizeChange(-5); return; }
+      if (e.key === ']' && !e.repeat) { onBrushSizeChange(5); return; }
       const tool = KEY_MAP[e.key.toLowerCase()];
       if (tool) onToolChange(tool);
     }
