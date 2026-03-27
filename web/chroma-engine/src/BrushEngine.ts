@@ -75,6 +75,13 @@ export class BrushEngine {
   }
 
   beginStroke(): void {
+    const { gl } = this.engine;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.paintFBO.framebuffer);
+    gl.viewport(0, 0, this.docWidth, this.docHeight);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.engine.canvas.width, this.engine.canvas.height);
     this.lastDabPos = null;
   }
 
