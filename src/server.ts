@@ -74,6 +74,7 @@ import qualityScoringRoutes from './routes/qualityScoring.js';
 import chromaIntakeRoutes from './routes/chromaIntake.js';
 import chromaMasterStudioRoutes from './routes/chromaMasterStudio.js';
 import chromaMasterArtistRoutes from './routes/chromaMasterArtist.js';
+import chromaMasterArtistLayerRoutes from './routes/chromaMasterArtistLayers.js';
 import segmentationRoutes from './routes/segmentation.js';
 import chromaDevelopRoutes from './routes/chromaDevelop.js';
 import chromaBookingRoutes from './routes/chromaBooking.js';
@@ -140,6 +141,9 @@ import adminDerivativeGovernanceRoutes from './routes/adminDerivativeGovernance.
 // Public Portal routes (unauthenticated + authenticated licensing hub)
 import portalPublicRoutes from './routes/portalPublic.js';
 import portalLicensingRoutes from './routes/portalLicensing.js';
+
+// Marketplace community overview (lightweight, no commerce dependency)
+import marketplaceCommunityRoutes from './routes/marketplaceCommunity.js';
 
 // ARC Trust Protocol (ATP) — external verification API + admin
 import atpRoutes, { atpAdminRoutes } from './routes/atp.js';
@@ -700,6 +704,7 @@ export async function buildServer() {
       await v1.register(chromaIntakeRoutes);
       await v1.register(chromaMasterStudioRoutes);
       await v1.register(chromaMasterArtistRoutes);
+      await v1.register(chromaMasterArtistLayerRoutes);
       await v1.register((await import('./routes/cmsMerge.js')).default, { prefix: '/cms' });
       await v1.register(segmentationRoutes);
       await v1.register(chromaDevelopRoutes);
@@ -745,6 +750,9 @@ export async function buildServer() {
 
       // Portal Licensing Hub (authenticated routes)
       await v1.register(portalLicensingRoutes);
+
+      // Marketplace community overview (public, lightweight)
+      await v1.register(marketplaceCommunityRoutes);
 
       // OpenAPI/Swagger documentation (GET /v1/docs, GET /v1/docs/json)
       await v1.register(swaggerRoute);

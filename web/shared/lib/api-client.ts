@@ -7155,22 +7155,76 @@ export const api = {
       if (opts?.limit !== undefined) qs.set('limit', String(opts.limit));
       if (opts?.offset !== undefined) qs.set('offset', String(opts.offset));
       const q = qs.toString();
-      return request(`/v1/chroma-artist/documents${q ? `?${q}` : ''}`);
+      return request(`/chroma-artist/documents${q ? `?${q}` : ''}`);
     },
     getDocument: (docId: string) =>
-      request(`/v1/chroma-artist/documents/${encodeURIComponent(docId)}`),
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}`),
     createDocument: (body: { title?: string; canvas_width_px?: number; canvas_height_px?: number; canvas_dpi?: number }) =>
-      request('/v1/chroma-artist/documents', { method: 'POST', body }),
+      request('/chroma-artist/documents', { method: 'POST', body }),
     updateDocument: (docId: string, body: { title?: string; description?: string; status?: string }) =>
-      request(`/v1/chroma-artist/documents/${encodeURIComponent(docId)}`, { method: 'PATCH', body }),
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}`, { method: 'PATCH', body }),
     listVersions: (docId: string) =>
-      request(`/v1/chroma-artist/documents/${encodeURIComponent(docId)}/versions`),
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}/versions`),
     createVersion: (docId: string, body: { doc_json: any; snapshot_label?: string }) =>
-      request(`/v1/chroma-artist/documents/${encodeURIComponent(docId)}/versions`, { method: 'POST', body }),
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}/versions`, { method: 'POST', body }),
     createExport: (body: { doc_id: string; version_id: string; canvas_id: string }) =>
-      request('/v1/chroma-artist/exports', { method: 'POST', body }),
+      request('/chroma-artist/exports', { method: 'POST', body }),
     getExport: (exportId: string) =>
-      request(`/v1/chroma-artist/exports/${encodeURIComponent(exportId)}`),
+      request(`/chroma-artist/exports/${encodeURIComponent(exportId)}`),
+
+    listLayers: (docId: string) =>
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}/layers`),
+
+    upsertLayer: (docId: string, body: {
+      layer_id: string; name?: string; opacity?: number;
+      blend_mode?: string; visible?: number; sort_order?: number;
+    }) =>
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}/layers`, { method: 'POST', body }),
+
+    patchLayer: (docId: string, layerId: string, body: {
+      name?: string; opacity?: number; blend_mode?: string;
+      visible?: number; sort_order?: number;
+    }) =>
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}/layers/${encodeURIComponent(layerId)}`, { method: 'PATCH', body }),
+
+    deleteLayer: (docId: string, layerId: string) =>
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}/layers/${encodeURIComponent(layerId)}`, { method: 'DELETE' }),
+
+    putLayerPixels: async (docId: string, layerId: string, pixels: Uint8Array): Promise<void> => {
+      const url = `${_baseUrl}${_apiPrefix}/chroma-artist/documents/${encodeURIComponent(docId)}/layers/${encodeURIComponent(layerId)}/pixels`;
+      const headers: Record<string, string> = { 'Content-Type': 'application/octet-stream' };
+      if (_sessionMode) {
+        const csrf = getCsrfTokenFromCookie();
+        if (csrf) headers['X-CSRF-Token'] = csrf;
+      } else if (_accessToken) {
+        headers.Authorization = `Bearer ${_accessToken}`;
+      }
+      const resp = await fetch(url, {
+        method: 'PUT',
+        headers,
+        body: pixels.buffer as ArrayBuffer,
+        ...(_sessionMode ? { credentials: 'include' as RequestCredentials } : {}),
+      });
+      if (!resp.ok) throw new Error(`putLayerPixels failed: ${resp.status}`);
+    },
+
+    getLayerPixels: async (docId: string, layerId: string): Promise<Uint8Array | null> => {
+      const url = `${_baseUrl}${_apiPrefix}/chroma-artist/documents/${encodeURIComponent(docId)}/layers/${encodeURIComponent(layerId)}/pixels`;
+      const headers: Record<string, string> = {};
+      if (_sessionMode) {
+        const csrf = getCsrfTokenFromCookie();
+        if (csrf) headers['X-CSRF-Token'] = csrf;
+      } else if (_accessToken) {
+        headers.Authorization = `Bearer ${_accessToken}`;
+      }
+      const resp = await fetch(url, {
+        headers,
+        ...(_sessionMode ? { credentials: 'include' as RequestCredentials } : {}),
+      });
+      if (resp.status === 404) return null;
+      if (!resp.ok) throw new Error(`getLayerPixels failed: ${resp.status}`);
+      return new Uint8Array(await resp.arrayBuffer());
+    },
   },
 
   // --- Cortex Control Dashboard ---
