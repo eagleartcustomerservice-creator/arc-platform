@@ -73,7 +73,7 @@ export function useEditorState(docWidth: number, docHeight: number) {
       return saved ? JSON.parse(saved) : DEFAULT_SWATCHES;
     } catch { return DEFAULT_SWATCHES; }
   });
-  const [layers, setLayers] = useState<Layer[]>(() => [makeLayer()]);
+  const [layers, setLayers_state] = useState<Layer[]>(() => [makeLayer()]);
   const [activeLayerId, setActiveLayerIdState] = useState<string>(
     () => layers[0]?.id ?? ''
   );
@@ -109,13 +109,20 @@ export function useEditorState(docWidth: number, docHeight: number) {
 
   const addLayer = useCallback(() => {
     const layer = makeLayer();
-    setLayers(prev => [...prev, layer]);
+    setLayers_state(prev => [...prev, layer]);
     setActiveLayerIdState(layer.id);
+  }, []);
+
+  const setLayers = useCallback((incoming: Layer[]) => {
+    setLayers_state(incoming);
+    if (incoming.length > 0) {
+      setActiveLayerIdState(incoming[incoming.length - 1].id);
+    }
   }, []);
 
   const deleteLayer = useCallback((id: string) => {
     let newActiveId: string | null = null;
-    setLayers(prev => {
+    setLayers_state(prev => {
       if (prev.length <= 1) return prev;
       const next = prev.filter(l => l.id !== id);
       newActiveId = next[next.length - 1]?.id ?? '';
@@ -132,7 +139,7 @@ export function useEditorState(docWidth: number, docHeight: number) {
   }, []);
 
   const reorderLayer = useCallback((id: string, newIndex: number) => {
-    setLayers(prev => {
+    setLayers_state(prev => {
       const arr = [...prev];
       const oldIndex = arr.findIndex(l => l.id === id);
       if (oldIndex === -1) return prev;
@@ -143,19 +150,19 @@ export function useEditorState(docWidth: number, docHeight: number) {
   }, []);
 
   const setLayerOpacity = useCallback((id: string, opacity: number) => {
-    setLayers(prev => prev.map(l => l.id === id ? { ...l, opacity } : l));
+    setLayers_state(prev => prev.map(l => l.id === id ? { ...l, opacity } : l));
   }, []);
 
   const setLayerBlendMode = useCallback((id: string, blendMode: BlendMode) => {
-    setLayers(prev => prev.map(l => l.id === id ? { ...l, blendMode } : l));
+    setLayers_state(prev => prev.map(l => l.id === id ? { ...l, blendMode } : l));
   }, []);
 
   const toggleLayerVisibility = useCallback((id: string) => {
-    setLayers(prev => prev.map(l => l.id === id ? { ...l, visible: !l.visible } : l));
+    setLayers_state(prev => prev.map(l => l.id === id ? { ...l, visible: !l.visible } : l));
   }, []);
 
   const renameLayer = useCallback((id: string, name: string) => {
-    setLayers(prev => prev.map(l => l.id === id ? { ...l, name } : l));
+    setLayers_state(prev => prev.map(l => l.id === id ? { ...l, name } : l));
   }, []);
 
   const pushUndo = useCallback((entry: UndoEntry) => {
@@ -198,7 +205,7 @@ export function useEditorState(docWidth: number, docHeight: number) {
     foregroundColor, setForegroundColor,
     swatches, addSwatch, removeSwatch,
     layers, activeLayerId,
-    addLayer, deleteLayer, setActiveLayerId,
+    addLayer, setLayers, deleteLayer, setActiveLayerId,
     reorderLayer, setLayerOpacity, setLayerBlendMode,
     toggleLayerVisibility, renameLayer,
     undoStack, redoStack,
