@@ -6,6 +6,7 @@ import { api } from '@arc/shared/lib/api-client';
 import type { CmaDocument } from '@arc/shared/lib/types';
 import type { EngineCore } from '@arc/chroma-engine';
 import type { BrushEngine } from '@arc/chroma-engine';
+import type { SaveStatus } from '@arc/chroma-engine';
 import { CmaCanvas } from '@/components/CmaCanvas';
 import { LeftToolbar } from '@/components/editor/LeftToolbar';
 import { ToolOptionsBar } from '@/components/editor/ToolOptionsBar';
@@ -19,6 +20,7 @@ export default function EditorPage() {
   const [doc, setDoc] = useState<CmaDocument | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
 
   const engineRef = useRef<EngineCore | null>(null);
   const brushRef  = useRef<BrushEngine | null>(null);
@@ -97,6 +99,17 @@ export default function EditorPage() {
           <span className="text-[0.6875rem] text-arc-text-3">
             {doc.canvas_width_px} × {doc.canvas_height_px}
           </span>
+          <span className={`text-[10px] font-medium ${
+            saveStatus === 'saved'   ? 'text-emerald-400' :
+            saveStatus === 'saving'  ? 'text-arc-text-3' :
+            saveStatus === 'error'   ? 'text-red-400' :
+            'text-arc-text-3'
+          }`}>
+            {saveStatus === 'saved'   ? '● Saved' :
+             saveStatus === 'saving'  ? '● Saving…' :
+             saveStatus === 'error'   ? '● Save failed' :
+             '● Unsaved'}
+          </span>
         </div>
       </div>
 
@@ -124,6 +137,7 @@ export default function EditorPage() {
         {/* Canvas */}
         <div className="flex-1 bg-[#1a1a1a] overflow-hidden relative">
           <CmaCanvas
+            docId={docId}
             docWidth={doc.canvas_width_px}
             docHeight={doc.canvas_height_px}
             activeTool={state.activeTool}
@@ -138,6 +152,8 @@ export default function EditorPage() {
             }}
             onStrokeEnd={(entry) => state.pushUndo(entry)}
             onColorPicked={(color) => state.setForegroundColor(color)}
+            onLayersLoaded={(serverLayers) => state.setLayers(serverLayers)}
+            onSaveStatusChange={setSaveStatus}
           />
         </div>
 

@@ -1,11 +1,14 @@
 // web/chroma-artist-portal/components/CmaCanvas.tsx
 'use client';
-import { useEffect, useRef } from 'react';
-import { EngineCore, BrushEngine } from '@arc/chroma-engine';
+import { useEffect, useRef, useCallback } from 'react';
+import { EngineCore, BrushEngine, LayerManager, LayerCompositor, AutoSave } from '@arc/chroma-engine';
+import type { SaveStatus } from '@arc/chroma-engine';
 import type { Tool, BrushSettings, HsbColor, Layer, UndoEntry } from '@/hooks/useEditorState';
 import { hsbToRgb } from './editor/ColorPanel';
+import { api } from '@arc/shared/lib/api-client';
 
 interface Props {
+  docId: string;
   docWidth: number;
   docHeight: number;
   activeTool?: Tool;
@@ -17,18 +20,20 @@ interface Props {
   onReady?: (engine: EngineCore, brush: BrushEngine) => void;
   onStrokeEnd?: (entry: UndoEntry) => void;
   onColorPicked?: (color: HsbColor) => void;
+  onLayersLoaded?: (layers: Layer[]) => void;
+  onSaveStatusChange?: (status: SaveStatus) => void;
 }
 
-// Keep active props in a ref so the render loop and pointer handlers
-// always see the latest values without re-mounting.
 interface LiveProps {
   activeTool: Tool;
   brushSettings: BrushSettings;
   foregroundColor: HsbColor;
   isPanningRef: React.MutableRefObject<boolean>;
   activeLayerId: string;
+  layers: Layer[];
   onStrokeEnd?: (entry: UndoEntry) => void;
   onColorPicked?: (color: HsbColor) => void;
+  onSaveStatusChange?: (status: SaveStatus) => void;
 }
 
 const DEFAULT_BRUSH: BrushSettings = { size: 30, opacity: 100, hardness: 80, flow: 100 };
@@ -36,6 +41,7 @@ const DEFAULT_COLOR: HsbColor = { h: 0, s: 0, b: 0, a: 100 };
 const DEFAULT_PANNING_REF: React.MutableRefObject<boolean> = { current: false };
 
 export function CmaCanvas({
+  docId,
   docWidth, docHeight,
   activeTool = 'brush',
   brushSettings = DEFAULT_BRUSH,
@@ -43,36 +49,78 @@ export function CmaCanvas({
   isPanningRef = DEFAULT_PANNING_REF,
   layers = [],
   activeLayerId = '',
-  onReady, onStrokeEnd, onColorPicked,
+  onReady, onStrokeEnd, onColorPicked, onLayersLoaded, onSaveStatusChange,
 }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const engineRef = useRef<EngineCore | null>(null);
-  const brushRef  = useRef<BrushEngine | null>(null);
-  const liveRef   = useRef<LiveProps>({ activeTool, brushSettings, foregroundColor, isPanningRef, activeLayerId, onStrokeEnd, onColorPicked });
-  const onReadyRef = useRef(onReady);
+  const canvasRef    = useRef<HTMLCanvasElement>(null);
+  const engineRef    = useRef<EngineCore | null>(null);
+  const brushRef     = useRef<BrushEngine | null>(null);
+  const layerMgrRef  = useRef<LayerManager | null>(null);
+  const compositorRef = useRef<LayerCompositor | null>(null);
+  const autoSaveRef  = useRef<AutoSave | null>(null);
+  const liveRef      = useRef<LiveProps>({
+    activeTool, brushSettings, foregroundColor,
+    isPanningRef, activeLayerId, layers, onStrokeEnd, onColorPicked, onSaveStatusChange,
+  });
+  const onReadyRef      = useRef(onReady);
+  const onLayersLoadedRef = useRef(onLayersLoaded);
 
-  // Keep live ref up-to-date every render
+  // Keep live refs fresh every render
   useEffect(() => { onReadyRef.current = onReady; });
+  useEffect(() => { onLayersLoadedRef.current = onLayersLoaded; });
   useEffect(() => {
-    liveRef.current = { activeTool, brushSettings, foregroundColor, isPanningRef, activeLayerId, onStrokeEnd, onColorPicked };
+    liveRef.current = {
+      activeTool, brushSettings, foregroundColor,
+      isPanningRef, activeLayerId, layers, onStrokeEnd, onColorPicked, onSaveStatusChange,
+    };
   });
 
-  // Mount / unmount effect (runs once per docWidth/docHeight change)
+  // Sync layer metadata changes into LayerManager every render
+  useEffect(() => {
+    const mgr = layerMgrRef.current;
+    if (!mgr) return;
+    for (const layer of layers) {
+      mgr.setOpacity(layer.id, layer.opacity);
+      mgr.setBlendMode(layer.id, layer.blendMode as any);
+      mgr.setVisible(layer.id, layer.visible);
+    }
+    mgr.reorderLayers(layers.map(l => l.id));
+  }, [layers]);
+
+  // Mount / unmount (once per docWidth/docHeight)
   useEffect(() => {
     if (!canvasRef.current) return;
-    const canvas: HTMLCanvasElement = canvasRef.current;
+    const canvas = canvasRef.current;
 
     let engine: EngineCore;
     let brush: BrushEngine;
+    let layerMgr: LayerManager;
+    let compositor: LayerCompositor;
+    let autoSave: AutoSave;
+
     try {
-      engine = new EngineCore(canvas);
-      brush  = new BrushEngine(engine, docWidth, docHeight);
+      engine    = new EngineCore(canvas);
+      brush     = new BrushEngine(engine, docWidth, docHeight);
+      layerMgr  = new LayerManager(engine, docWidth, docHeight);
+      compositor = new LayerCompositor(engine, docWidth, docHeight);
+      autoSave  = new AutoSave(
+        docId,
+        layerMgr,
+        800,
+        async (dId, lId, pixels) => {
+          await (api.cma as any).putLayerPixels(dId, lId, pixels);
+          liveRef.current.onSaveStatusChange?.(autoSave.getStatus());
+        },
+      );
     } catch (e) {
       console.error('[CmaCanvas] init failed:', e);
       return;
     }
-    engineRef.current = engine;
-    brushRef.current  = brush;
+
+    engineRef.current    = engine;
+    brushRef.current     = brush;
+    layerMgrRef.current  = layerMgr;
+    compositorRef.current = compositor;
+    autoSaveRef.current  = autoSave;
 
     engine.viewport.setImageSize(docWidth, docHeight);
     engine.viewport.attach(canvas, () => {});
@@ -86,16 +134,67 @@ export function CmaCanvas({
     });
     ro.observe(canvas.parentElement ?? canvas);
 
-    // White background texture
-    const bgPixels = new Uint8Array(docWidth * docHeight * 4).fill(255);
-    const bgTex = engine.textures.loadRawPixels('doc_bg', bgPixels, docWidth, docHeight);
+    // Load layers from server
+    (async () => {
+      try {
+        const result = await (api.cma as any).listLayers(docId);
+        const serverLayers: any[] = result?.data ?? [];
 
-    // Pointer events for painting
+        if (serverLayers.length === 0) {
+          // New document — create a default layer on the server
+          const defaultLayer: Layer = {
+            id: `layer-${Date.now()}-1`,
+            name: 'Layer 1',
+            opacity: 100,
+            blendMode: 'normal',
+            visible: true,
+          };
+          await (api.cma as any).upsertLayer(docId, {
+            layer_id: defaultLayer.id,
+            name: defaultLayer.name,
+            opacity: defaultLayer.opacity,
+            blend_mode: defaultLayer.blendMode,
+            visible: 1,
+            sort_order: 0,
+          });
+          layerMgr.addLayer(defaultLayer, engine.gl);
+          onLayersLoadedRef.current?.([defaultLayer]);
+        } else {
+          // Hydrate from server
+          const loadedLayers: Layer[] = serverLayers.map((sl: any) => ({
+            id: sl.layer_id,
+            name: sl.name,
+            opacity: sl.opacity,
+            blendMode: sl.blend_mode as any,
+            visible: Boolean(sl.visible),
+          }));
+          // Add all layer slots first
+          for (const layer of loadedLayers) {
+            layerMgr.addLayer(layer, engine.gl);
+          }
+          layerMgr.reorderLayers(loadedLayers.map(l => l.id));
+          // Load pixel data in parallel
+          await Promise.all(
+            loadedLayers.map(async layer => {
+              try {
+                const pixels = await (api.cma as any).getLayerPixels(docId, layer.id);
+                if (pixels) layerMgr.loadLayer(layer.id, pixels, engine.gl);
+              } catch { /* empty layer — leave transparent */ }
+            }),
+          );
+          onLayersLoadedRef.current?.(loadedLayers);
+        }
+      } catch (e) {
+        console.warn('[CmaCanvas] layer load failed:', e);
+      }
+    })();
+
+    // Pointer events
     let painting = false;
 
     function pointerDown(e: PointerEvent) {
       const { activeTool, isPanningRef } = liveRef.current;
-      if (isPanningRef.current) return; // ViewportController handles pan
+      if (isPanningRef.current) return;
       if (activeTool !== 'brush' && activeTool !== 'eraser') return;
       painting = true;
       canvas.setPointerCapture(e.pointerId);
@@ -112,33 +211,40 @@ export function CmaCanvas({
       if (!painting) return;
       painting = false;
       paintDab(e);
-      const pixels = brush.endStroke();
-      liveRef.current.onStrokeEnd?.({
-        layerId: liveRef.current.activeLayerId,
-        pixels,
-      });
+      commitStroke();
     }
 
     function pointerCancel() {
       if (!painting) return;
       painting = false;
-      brush.endStroke(); // discard pixels — cancelled stroke gets no undo entry
+      brush.endStroke(); // discard; beginStroke already cleared FBO
     }
 
     function paintDab(e: PointerEvent) {
       const { brushSettings, foregroundColor, activeTool } = liveRef.current;
       const doc = engine.screenToDoc(e.clientX, e.clientY);
       if (!doc) return;
-      const [r, g, bl] = hsbToRgb(foregroundColor.h, foregroundColor.s, foregroundColor.b);
+      const [r, g, b] = hsbToRgb(foregroundColor.h, foregroundColor.s, foregroundColor.b);
       const alpha = Math.round(foregroundColor.a / 100 * 255);
       brush.addDab(
         doc.x, doc.y,
         brushSettings.size / 2,
         brushSettings.hardness,
-        [r, g, bl, alpha],
-        (brushSettings.flow / 100) * (brushSettings.opacity / 100) * 100, // combined opacity×flow as 0–100; BrushEngine normalises to 0–1 internally
+        [r, g, b, alpha],
+        (brushSettings.flow / 100) * (brushSettings.opacity / 100) * 100,
         activeTool === 'eraser',
       );
+    }
+
+    function commitStroke() {
+      const { activeLayerId, activeTool, onStrokeEnd, onSaveStatusChange } = liveRef.current;
+      const scratchPixels = brush.endStroke();
+      layerMgr.mergeStroke(activeLayerId, scratchPixels, activeTool === 'eraser', engine.gl);
+      // Undo snapshot: copy of the merged cpuPixels
+      const snapshot = layerMgr.serialize(activeLayerId);
+      onStrokeEnd?.({ layerId: activeLayerId, pixels: snapshot });
+      autoSave.markDirty(activeLayerId);
+      onSaveStatusChange?.(autoSave.getStatus());
     }
 
     canvas.addEventListener('pointerdown', pointerDown);
@@ -152,9 +258,16 @@ export function CmaCanvas({
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0.1, 0.1, 0.1, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
+
       engine.drawCheckerboard();
-      engine.drawWithViewport(bgTex.texture, docWidth, docHeight);
-      engine.drawWithViewport(brush.getTexture(), docWidth, docHeight);
+
+      const { activeLayerId: activeId } = liveRef.current;
+      const layerStates = layerMgr.getLayers();
+
+      // Pass scratch texture only while painting
+      const scratchTex = painting ? brush.getTexture() : null;
+      const composited = compositor.draw(layerStates, scratchTex, activeId);
+      engine.drawWithViewport(composited, docWidth, docHeight);
     });
 
     onReadyRef.current?.(engine, brush);
@@ -166,19 +279,23 @@ export function CmaCanvas({
       canvas.removeEventListener('pointercancel', pointerCancel);
       ro.disconnect();
       engine.viewport.detach(canvas);
-      engine.textures.release('doc_bg');
+      autoSave.destroy();
+      compositor.destroy();
+      layerMgr.destroy(engine.gl);
       brush.destroy();
       engine.destroy();
-      engineRef.current = null;
-      brushRef.current  = null;
+      engineRef.current = layerMgrRef.current = compositorRef.current = autoSaveRef.current = brushRef.current = null;
     };
-  }, [docWidth, docHeight]);
+  }, [docId, docWidth, docHeight]);
 
   return (
     <canvas
       ref={canvasRef}
       className="absolute inset-0 w-full h-full"
-      style={{ display: 'block', cursor: activeTool === 'brush' || activeTool === 'eraser' ? 'crosshair' : 'default' }}
+      style={{
+        display: 'block',
+        cursor: activeTool === 'brush' || activeTool === 'eraser' ? 'crosshair' : 'default',
+      }}
     />
   );
 }
