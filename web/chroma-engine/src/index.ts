@@ -8,3 +8,8 @@ export { DAB_VERTEX, DAB_FRAGMENT } from './shaders/dab.glsl';
 export { BLEND_MODES_FRAG } from './shaders/blendModes.glsl';
 export { BRUSH_COMPOSITE_FRAG } from './shaders/brushComposite.glsl';
 export { BrushEngine } from './BrushEngine';
+export { LayerManager } from './LayerManager';
+export type { LayerMeta, LayerState, BlendMode } from './LayerManager';
+export { LayerCompositor } from './LayerCompositor';
+export { AutoSave } from './AutoSave';
+export type { SaveStatus, PutPixelsFn } from './AutoSave';
