@@ -210,6 +210,8 @@ export class CortexOrchestrator {
       ],
     };
 
+    const regimeState = this.regimeService.computeRegime(DEFAULT_LAMBDA_EV);
+    const regimeClass = regimeState.regime;
     const mode = this.modeService.getState().mode;
     const runId = this.repo.createRun({
       source: 'api',
@@ -218,6 +220,7 @@ export class CortexOrchestrator {
       plan,
       mode,
       riskTier: 1,
+      regimeClass,
     });
 
     this.repo.updateRunStatus(runId, 'executing');
@@ -228,6 +231,7 @@ export class CortexOrchestrator {
       visualConfirmed: false,
       uiConfirmed: false,
       bulkCount: 1,
+      regimeClass,
     });
 
     const firstExecuted = execution.executedActions[0];
