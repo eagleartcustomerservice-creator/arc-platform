@@ -67,6 +67,13 @@ export function minEigenvalue(omega: OmegaMatrix): number {
   const p = p2 - (p1 * p1) / 3;
   const q = (2 * p1 * p1 * p1) / 27 - (p1 * p2) / 3 + p3;
 
+  // Guard degenerate case: p=0, q=0 → all three roots equal to p1/3
+  if (Math.abs(p) < 1e-14 && Math.abs(q) < 1e-14) {
+    // All eigenvalues equal to -b/3 where b = -(trace) = -p1
+    const trace = omega.data[0][0] + omega.data[1][1] + omega.data[2][2];
+    return trace / 3; // all three roots equal
+  }
+
   // Discriminant Δ = -(4p³ + 27q²)
   const discriminant = -(4 * p * p * p + 27 * q * q);
 

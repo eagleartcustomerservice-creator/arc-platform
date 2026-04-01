@@ -41,6 +41,9 @@ export interface WeightResult extends OperatingWeights, NormalizedFactors {
  * @throws Error if W_tot <= 0 (unphysical configuration)
  */
 export function computeWeights(lambdaEV: number, lambdaGeV: number): WeightResult {
+  if (lambdaEV < 0) throw new Error(`lambdaEV must be non-negative, got ${lambdaEV}`);
+  if (lambdaGeV < 0) throw new Error(`lambdaGeV must be non-negative, got ${lambdaGeV}`);
+
   const aQ = alphaQ(lambdaEV);
   const aEM = alphaEM(lambdaEV);
   const aD = alphaDMetric(lambdaEV);
@@ -53,8 +56,8 @@ export function computeWeights(lambdaEV: number, lambdaGeV: number): WeightResul
   const W_ED = 0.05 * aEM * aD;
   const W_tot = W_Q + W_EM + W_D + W_QD + W_ED;
 
-  if (W_tot <= 0) {
-    throw new Error(`computeWeights: W_tot = ${W_tot} <= 0 — unphysical configuration at lambdaEV=${lambdaEV}`);
+  if (isNaN(W_tot) || W_tot <= 0) {
+    throw new Error(`Invalid operating weights: W_tot=${W_tot} (check lambda inputs for negative or zero values)`);
   }
 
   const f_Q = W_Q / W_tot;

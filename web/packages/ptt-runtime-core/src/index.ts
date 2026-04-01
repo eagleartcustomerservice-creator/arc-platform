@@ -52,6 +52,9 @@ export function computeFullDiagnostics(
   lambdaEV: number,
   lambdaGeV: number
 ): FullDiagnosticsResult {
+  if (lambdaEV < 0) throw new Error(`lambdaEV must be non-negative, got ${lambdaEV}`);
+  if (lambdaGeV < 0) throw new Error(`lambdaGeV must be non-negative, got ${lambdaGeV}`);
+
   const weights = computeWeights(lambdaEV, lambdaGeV);
   const cp = computeControlPlane(weights);
   const delta = dominanceGap(weights);
