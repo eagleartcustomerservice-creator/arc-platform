@@ -121,11 +121,10 @@ export class BrushEngine {
     gl.viewport(0, 0, this.docWidth, this.docHeight);
     gl.enable(gl.BLEND);
 
-    if (isEraser) {
-      gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
-    } else {
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    }
+    // Both brush and eraser accumulate dab coverage into the scratch FBO using
+    // premultiplied-OVER blending. For the eraser the scratch alpha is later
+    // used as an erase-mask by LayerCompositor rather than as a paint colour.
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     gl.useProgram(this.program);
     gl.uniform1f(this.uRadius, uvR);

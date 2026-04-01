@@ -86,9 +86,9 @@ export class LayerManager {
       if (sA === 0) continue;          // transparent scratch pixel — nothing to do
 
       if (eraser) {
-        // Destination-out: reduce dst alpha by src alpha
+        // Erase: reduce dst alpha proportionally by scratch coverage
         const dA = dst[i + 3];
-        const newA = Math.max(0, dA - sA);
+        const newA = Math.round(dA * (1 - sA / 255));
         if (newA === 0) {
           dst[i] = dst[i + 1] = dst[i + 2] = dst[i + 3] = 0;
         } else {

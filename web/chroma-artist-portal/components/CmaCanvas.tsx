@@ -289,8 +289,9 @@ export function CmaCanvas({
       const layerStates = layerMgr.getLayers();
 
       // Pass scratch texture only while painting
+      const { activeTool: currentTool } = liveRef.current;
       const scratchTex = painting ? brush.getTexture() : null;
-      const composited = compositor.draw(layerStates, scratchTex, activeId);
+      const composited = compositor.draw(layerStates, scratchTex, activeId, currentTool === 'eraser');
       engine.drawWithViewport(composited, docWidth, docHeight);
     });
 

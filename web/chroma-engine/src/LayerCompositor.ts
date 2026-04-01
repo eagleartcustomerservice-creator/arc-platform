@@ -32,6 +32,7 @@ uniform float     u_opacity;      // 0.0-1.0
 uniform int       u_blendMode;
 uniform sampler2D u_scratch;
 uniform bool      u_hasScratch;
+uniform bool      u_isEraser;   // true when the live scratch is an erase stroke
 
 vec3 blendNormal(vec3 b,vec3 s){return s;}
 vec3 blendMultiply(vec3 b,vec3 s){return b*s;}
@@ -84,8 +85,11 @@ void main(){
   // Composite live scratch preview on top of layer texture
   if(u_hasScratch){
     vec4 scratch=texture(u_scratch,v_uv);
-    if(scratch.a>0.001){
-      // scratch is premultiplied — un-premultiply for over compositing
+    if(u_isEraser){
+      // Erase: reduce layer alpha by scratch coverage (scratch alpha = erase mask)
+      layer.a *= (1.0 - scratch.a);
+    } else if(scratch.a>0.001){
+      // Brush paint: composite scratch over layer (premultiplied OVER)
       vec3 scrRgb=scratch.rgb/scratch.a;
       layer=over(vec4(scrRgb,scratch.a),layer);
     }
@@ -117,6 +121,7 @@ export class LayerCompositor {
   private uBlendMode: WebGLUniformLocation | null;
   private uScratch: WebGLUniformLocation | null;
   private uHasScratch: WebGLUniformLocation | null;
+  private uIsEraser: WebGLUniformLocation | null;
 
   constructor(engine: EngineCore, docWidth: number, docHeight: number) {
     this.engine = engine;
@@ -146,6 +151,7 @@ export class LayerCompositor {
     this.uBlendMode = gl.getUniformLocation(this.program, 'u_blendMode');
     this.uScratch   = gl.getUniformLocation(this.program, 'u_scratch');
     this.uHasScratch = gl.getUniformLocation(this.program, 'u_hasScratch');
+    this.uIsEraser  = gl.getUniformLocation(this.program, 'u_isEraser');
   }
 
   /**
@@ -160,6 +166,7 @@ export class LayerCompositor {
     layers: LayerState[],
     scratchTex: WebGLTexture | null,
     scratchLayerId: string,
+    isEraserStroke = false,
   ): WebGLTexture {
     const { gl } = this.engine;
     gl.useProgram(this.program);
@@ -194,6 +201,7 @@ export class LayerCompositor {
 
       const hasScratch = scratchTex !== null && layer.id === scratchLayerId;
       gl.uniform1i(this.uHasScratch, hasScratch ? 1 : 0);
+      gl.uniform1i(this.uIsEraser, hasScratch && isEraserStroke ? 1 : 0);
       if (hasScratch && scratchTex) {
         gl.uniform1i(this.uScratch, 2);
         gl.activeTexture(gl.TEXTURE2);
