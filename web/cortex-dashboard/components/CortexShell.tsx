@@ -58,6 +58,12 @@ const NAV_SECTIONS: NavSection[] = [
       { href: '/console', label: 'Cortex Console' },
     ],
   },
+  {
+    heading: 'PTT Runtime',
+    items: [
+      { href: '/checkpoints', label: 'Checkpoints' },
+    ],
+  },
 ];
 
 /** Routes that render their own full-page layout (no sidebar/header). */
