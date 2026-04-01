@@ -5,8 +5,40 @@ import { api, configureApi } from '@arc/shared/lib/api-client';
 import { KpiCard } from '@arc/shared/components/KpiCard';
 import { usePolling } from '../hooks/usePolling';
 import { useEventStream } from '../hooks/useEventStream';
+import { useRuntimePayload } from '../hooks/useRuntimePayload';
 
 configureApi({ baseUrl: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000' });
+
+type ShellViewMode = 'workspace' | 'runtime' | 'diagnostic';
+
+/* ── View mode tab ────────────────────────────────────────── */
+
+function ViewModeTab({
+  mode,
+  current,
+  onClick,
+  label,
+}: {
+  mode: ShellViewMode;
+  current: ShellViewMode;
+  onClick: () => void;
+  label: string;
+}) {
+  const active = mode === current;
+  return (
+    <button
+      onClick={onClick}
+      className={[
+        'px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider transition-colors',
+        active
+          ? 'bg-arc-gold-dim text-arc-gold-1 border border-arc-gold-border'
+          : 'text-arc-text-3 hover:text-arc-text-1 hover:bg-arc-bg-3 border border-transparent',
+      ].join(' ')}
+    >
+      {label}
+    </button>
+  );
+}
 
 /* ── Status badge ─────────────────────────────────────── */
 
@@ -74,11 +106,16 @@ function ConnectionBanner({ errors }: { errors: Record<string, string | null> })
 /* ── Main page ────────────────────────────────────────── */
 
 export default function SystemStatusPage() {
+  const [viewMode, setViewMode] = useState<ShellViewMode>('workspace');
+
   const { data: status, error: statusError, loading: statusLoading, refresh: refreshStatus } = usePolling(() => api.cortex.status(), 10000);
   const { data: tasks, error: tasksError, refresh: refreshTasks } = usePolling(() => api.cortex.tasksActive(), 5000);
   const { data: goals, error: goalsError, refresh: refreshGoals } = usePolling(() => api.cortex.goalsSummary(), 10000);
   const { data: orchestration, error: orchError, refresh: refreshOrch } = usePolling(() => api.cortex.orchestrationStats(), 10000);
   const { data: learning, error: learningError, refresh: refreshLearning } = usePolling(() => api.cortex.learningStats(), 15000);
+
+  // PTT runtime payload (for runtime + diagnostic views)
+  const { payload: runtimePayload, refresh: refreshRuntime } = useRuntimePayload();
 
   // SSE overlay — trigger refresh on relevant events
   const { events: liveEvents, latest, connected } = useEventStream();
@@ -117,6 +154,12 @@ export default function SystemStatusPage() {
           <p className="mt-1 text-sm text-arc-text-3">Real-time overview of the Cortex Cognitive Core</p>
         </div>
         <div className="flex items-center gap-3">
+          {/* ── View mode switcher ─────────────── */}
+          <div className="flex items-center gap-1 rounded-[var(--arc-radius-button)] border border-arc-border-1 bg-arc-bg-1 p-1">
+            <ViewModeTab mode="workspace"  current={viewMode} onClick={() => setViewMode('workspace')}  label="Workspace" />
+            <ViewModeTab mode="runtime"    current={viewMode} onClick={() => setViewMode('runtime')}    label="Runtime" />
+            <ViewModeTab mode="diagnostic" current={viewMode} onClick={() => setViewMode('diagnostic')} label="Diagnostic" />
+          </div>
           {!statusLoading && status && <ModeBadge mode={systemMode} />}
           <span className={`inline-flex items-center gap-1.5 text-xs ${connected ? 'text-arc-success' : 'text-arc-text-3'}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${connected ? 'bg-arc-success animate-pulse' : 'bg-arc-text-3'}`} />
@@ -124,6 +167,9 @@ export default function SystemStatusPage() {
           </span>
         </div>
       </div>
+
+      {/* ── Workspace sections (hidden in runtime/diagnostic view) ── */}
+      {viewMode === 'workspace' && <>
 
       {/* ── Connection Errors ─────────────────────────── */}
       <ConnectionBanner errors={errors} />
@@ -277,11 +323,140 @@ export default function SystemStatusPage() {
         )}
       </div>
 
-      {/* ── Recent Activity ─────────────────────────── */}
-      <div className="bg-arc-bg-2 border border-arc-border-1 rounded-[var(--arc-radius-card)] p-5">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-arc-text-3 mb-4">Recent Executions</h2>
-        <RecentExecutions />
-      </div>
+      {/* ── End workspace sections ────────────────────── */}
+      </>}
+
+      {/* ── Recent Activity (workspace only) ────────── */}
+      {viewMode === 'workspace' && (
+        <div className="bg-arc-bg-2 border border-arc-border-1 rounded-[var(--arc-radius-card)] p-5">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-arc-text-3 mb-4">Recent Executions</h2>
+          <RecentExecutions />
+        </div>
+      )}
+
+      {/* ── Runtime view ─────────────────────────────── */}
+      {viewMode === 'runtime' && (
+        <div className="space-y-6">
+          <div className="bg-arc-bg-2 border border-arc-border-1 rounded-[var(--arc-radius-card)] p-5">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-arc-text-3 mb-3">PTT Runtime State</h2>
+            {runtimePayload ? (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
+                <div>
+                  <span className="text-arc-text-3 uppercase tracking-wider text-[10px]">Regime</span>
+                  <p className="text-lg font-bold text-arc-gold-1 mt-0.5">{runtimePayload.modeState.regime}</p>
+                </div>
+                <div>
+                  <span className="text-arc-text-3 uppercase tracking-wider text-[10px]">R_Θ Readiness</span>
+                  <p className="text-sm text-arc-text-1 mt-0.5">{runtimePayload.thresholdState.readinessScore.toExponential(3)}</p>
+                </div>
+                <div>
+                  <span className="text-arc-text-3 uppercase tracking-wider text-[10px]">Dominant Ch.</span>
+                  <p className="text-sm text-arc-text-1 mt-0.5">{runtimePayload.routingState.routeOrdering[0]}</p>
+                </div>
+                <div>
+                  <span className="text-arc-text-3 uppercase tracking-wider text-[10px]">Δ Gap</span>
+                  <p className="text-sm text-arc-text-1 mt-0.5">{runtimePayload.routingState.dominanceGap.toFixed(4)}</p>
+                </div>
+                <div>
+                  <span className="text-arc-text-3 uppercase tracking-wider text-[10px]">λ (eV)</span>
+                  <p className="text-sm text-arc-text-1 mt-0.5">{runtimePayload.session.currentScaleEV?.toFixed(2) ?? '—'}</p>
+                </div>
+                <div>
+                  <span className="text-arc-text-3 uppercase tracking-wider text-[10px]">Mode</span>
+                  <p className="text-sm text-arc-text-1 mt-0.5 truncate">{runtimePayload.modeState.modeName}</p>
+                </div>
+                <div>
+                  <span className="text-arc-text-3 uppercase tracking-wider text-[10px]">Handoff Ready</span>
+                  <p className={`text-sm font-semibold mt-0.5 ${runtimePayload.thresholdState.handoffReady ? 'text-arc-success' : 'text-arc-text-3'}`}>
+                    {runtimePayload.thresholdState.handoffReady ? 'YES' : 'NO'}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-arc-text-3 uppercase tracking-wider text-[10px]">Checkpoints</span>
+                  <p className="text-sm text-arc-text-1 mt-0.5">{runtimePayload.checkpoints.length}</p>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-arc-text-3">Loading runtime payload…</p>
+            )}
+          </div>
+          <div className="bg-arc-bg-2 border border-arc-border-1 rounded-[var(--arc-radius-card)] p-5">
+            <p className="text-xs text-arc-text-3">
+              Full routing weights and threshold diagnostics are in the right rail →
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* ── Diagnostic view ───────────────────────────── */}
+      {viewMode === 'diagnostic' && (
+        <div className="space-y-6">
+          {/* Event log */}
+          <div className="bg-arc-bg-2 border border-arc-border-1 rounded-[var(--arc-radius-card)] p-5">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-arc-text-3 mb-4">Live Event Feed</h2>
+            {liveEvents.length === 0 ? (
+              <p className="text-sm text-arc-text-3">Waiting for events…</p>
+            ) : (
+              <div className="space-y-1 max-h-64 overflow-y-auto">
+                {liveEvents.slice(0, 50).map((ev, i) => (
+                  <div key={i} className="flex items-center gap-2 text-xs py-1 border-b border-arc-border-1 last:border-b-0">
+                    <span className="text-arc-text-3 w-16 shrink-0">{new Date(ev.timestamp).toLocaleTimeString()}</span>
+                    <span className="font-mono text-arc-gold-1">{ev.type}</span>
+                    <span className="text-arc-text-2 truncate">{JSON.stringify(ev.data).slice(0, 100)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* PTT checkpoints */}
+          {runtimePayload && (
+            <div className="bg-arc-bg-2 border border-arc-border-1 rounded-[var(--arc-radius-card)] p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-arc-text-3">Checkpoints</h2>
+                <span className="text-xs text-arc-text-3">{runtimePayload.checkpoints.length} stored</span>
+              </div>
+              {runtimePayload.checkpoints.length === 0 ? (
+                <p className="text-sm text-arc-text-3">No checkpoints yet.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="text-left text-[10px] font-semibold uppercase tracking-wider text-arc-text-3 border-b border-arc-border-1">
+                        <th className="pb-2 pr-3">ID</th>
+                        <th className="pb-2 pr-3">Time</th>
+                        <th className="pb-2 pr-3">Mode</th>
+                        <th className="pb-2 pr-3">Grade</th>
+                        <th className="pb-2">Reason</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {runtimePayload.checkpoints.map((cp) => (
+                        <tr key={cp.id} className="border-b border-arc-border-1 last:border-b-0">
+                          <td className="py-1.5 pr-3 font-mono text-arc-text-3">{cp.id.slice(0, 8)}…</td>
+                          <td className="py-1.5 pr-3 text-arc-text-3">{new Date(cp.timestamp).toLocaleTimeString()}</td>
+                          <td className="py-1.5 pr-3 font-mono text-arc-text-2">{cp.modeId.replace('MODE_', 'M')}</td>
+                          <td className="py-1.5 pr-3 text-arc-text-2">{cp.immutability}</td>
+                          <td className="py-1.5 text-arc-text-2 truncate max-w-[200px]">{cp.reason}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Rollback hint */}
+          <div className="bg-arc-bg-2 border border-arc-border-1 rounded-[var(--arc-radius-card)] p-5">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-arc-text-3 mb-2">Rollback & Restore</h2>
+            <p className="text-xs text-arc-text-3">
+              Full checkpoint browser and rollback controls are available at{' '}
+              <a href="/checkpoints" className="text-arc-gold-1 hover:underline">/checkpoints</a>.
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

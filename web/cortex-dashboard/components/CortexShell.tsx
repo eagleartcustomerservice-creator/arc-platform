@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@arc/shared/hooks/useAuth';
+import { useRuntimePayload } from '../hooks/useRuntimePayload';
+import { RightDiagnosticsRail } from './runtime/RightDiagnosticsRail';
 
 /* ── Nav structure ─────────────────────────────────────────── */
 
@@ -72,6 +74,7 @@ export function CortexShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { logout, isAuthenticated, isLoading } = useAuth();
+  const { payload } = useRuntimePayload();
 
   const handleSignOut = async () => {
     await logout();
@@ -147,16 +150,28 @@ export function CortexShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </header>
-        <main
-          id="main-content"
-          className={
-            FULL_VIEWPORT_ROUTES.includes(pathname)
-              ? 'flex-1 overflow-hidden'
-              : 'flex-1 overflow-y-auto px-[var(--arc-page-x)] py-[var(--arc-section-gap)] lg:px-[var(--arc-page-x-lg)]'
-          }
-        >
-          {children}
-        </main>
+        {/* ── Content row (main + right PTT rail) ──── */}
+        <div className="flex flex-1 min-h-0 overflow-hidden">
+          <main
+            id="main-content"
+            className={
+              FULL_VIEWPORT_ROUTES.includes(pathname)
+                ? 'flex-1 overflow-hidden'
+                : 'flex-1 overflow-y-auto px-[var(--arc-page-x)] py-[var(--arc-section-gap)] lg:px-[var(--arc-page-x-lg)]'
+            }
+          >
+            {children}
+          </main>
+
+          {/* PTT Diagnostics Rail — hidden on public/full-viewport routes */}
+          {!FULL_VIEWPORT_ROUTES.includes(pathname) && payload && (
+            <RightDiagnosticsRail
+              routingState={payload.routingState}
+              thresholdState={payload.thresholdState}
+              modeState={payload.modeState}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
