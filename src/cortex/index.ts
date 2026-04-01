@@ -41,6 +41,7 @@ import cortexChatRoutes from './routes/cortex.chat.routes.js';
 import cortexTaskRoutes from './routes/cortex.tasks.routes.js';
 import cortexEventsRoutes from './routes/cortex.events.routes.js';
 import cortexGoalRoutes from './routes/cortex.goals.routes.js';
+import cortexRuntimeRoutes from './routes/cortex.runtime.routes.js';
 
 // Phase II — Operational Intelligence
 import { IdentityGraph } from './core/IdentityGraph.js';
@@ -781,6 +782,7 @@ const cortexPlugin: FastifyPluginAsync = async (fastify) => {
   await fastify.register(cortexTaskRoutes);
   await fastify.register(cortexEventsRoutes);
   await fastify.register(cortexGoalRoutes);
+  await fastify.register(cortexRuntimeRoutes);
 };
 
 export default cortexPlugin;
