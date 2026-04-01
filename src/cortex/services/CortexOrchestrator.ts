@@ -344,6 +344,7 @@ export class CortexOrchestrator {
         voiceConfirmed: input.voiceConfirmed === true,
         visualConfirmed: input.visualConfirmed === true,
         uiConfirmed: input.uiConfirmed === true,
+        regimeClass,
       });
       hasFailure = hasFailure || inboxLoop.hasFailure;
       hasPendingConfirmation = hasPendingConfirmation || inboxLoop.hasPendingConfirmation;
@@ -632,6 +633,7 @@ export class CortexOrchestrator {
       voiceConfirmed: boolean;
       visualConfirmed: boolean;
       uiConfirmed: boolean;
+      regimeClass?: string;
     },
   ): Promise<{
     hasFailure: boolean;
@@ -757,6 +759,7 @@ export class CortexOrchestrator {
             visualConfirmed: options.visualConfirmed,
             uiConfirmed: options.uiConfirmed,
             bulkCount: 1,
+            regimeClass: options.regimeClass,
           },
         );
         hasFailure = hasFailure || summaryExecution.hasFailure;
@@ -838,6 +841,7 @@ export class CortexOrchestrator {
           visualConfirmed: options.visualConfirmed,
           uiConfirmed: options.uiConfirmed,
           bulkCount: 1,
+          regimeClass: options.regimeClass,
         },
       );
       hasFailure = hasFailure || draftExecution.hasFailure;
