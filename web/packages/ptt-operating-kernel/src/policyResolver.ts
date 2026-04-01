@@ -3,7 +3,9 @@ import { classifyRegime } from './regimeClassifier.js';
 import type { ModePolicyConfig, ModePolicy, FullHookResult } from './policyTypes.js';
 
 export function getModePolicy(regime: RegimeClass, config: ModePolicyConfig): ModePolicy {
-  return config.policies[regime];
+  const policy = config.policies[regime];
+  if (!policy) throw new Error(`Missing policy for regime: ${regime}`);
+  return policy;
 }
 
 export function resolveRuntimeMode(
