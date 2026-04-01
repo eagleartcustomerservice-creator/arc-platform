@@ -1,0 +1,8 @@
+@import "../../shared/theme/arc-theme.css";
+
+/* CMA is a full-screen creation tool — no page scrolling at root level */
+html,
+body {
+  overflow: hidden;
+  height: 100%;
+}
