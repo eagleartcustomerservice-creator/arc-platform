@@ -16,6 +16,8 @@ import { WakeWordDaemon } from './adapters/wakeword/WakeWordDaemon.js';
 import { STTService } from './adapters/stt/STTService.js';
 import { DraftComposer } from './services/DraftComposer.js';
 import { EfosActionAdapter } from './services/efos/EfosActionAdapter.js';
+import { RegimeService } from './services/regimeService.js';
+import { CheckpointService } from './services/checkpointService.js';
 import { JccService } from './services/jcc/index.js';
 import { GovernanceService } from './governance/index.js';
 import { CortexToolService } from '../services/cortex/index.js';
@@ -283,6 +285,8 @@ function buildCortexSubsystem(db: Database, logger: FastifyBaseLogger): {
   }
 
   const efosAdapter = new EfosActionAdapter(db, logger);
+  const regimeService = new RegimeService(db);
+  const checkpointService = new CheckpointService(db);
 
   const orchestrator = new CortexOrchestrator(
     repo,
@@ -297,6 +301,8 @@ function buildCortexSubsystem(db: Database, logger: FastifyBaseLogger): {
     wakeWordDaemon,
     draftComposer,
     logger,
+    regimeService,
+    checkpointService,
     efosAdapter,
   );
   orchestratorRef = orchestrator;
