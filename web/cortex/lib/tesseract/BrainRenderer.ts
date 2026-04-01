@@ -17,6 +17,27 @@ export interface SubsystemPosition {
   y: number;
 }
 
+/** PTT regime classes — subset used for renderer hints. */
+export type RegimeClass = 'D' | 'Q' | 'X' | 'C' | 'A' | 'T' | 'T_core';
+
+/**
+ * Domain→regime affinity table.
+ * Defines which arc-core domains receive elevated glow for each PTT regime.
+ *
+ * D (substrate-led): infrastructure + governance — persistence, coherence, state holding.
+ * Q/X (compute-led): intelligence + production — active execution, reasoning, throughput.
+ * T_core (threshold): all domains converge equally — balanced glow across the constellation.
+ */
+const REGIME_DOMAIN_AFFINITY: Partial<Record<RegimeClass, string[]>> = {
+  D:      ['infrastructure', 'governance'],
+  Q:      ['intelligence', 'production'],
+  X:      ['intelligence', 'production'],
+  C:      ['intelligence', 'infrastructure'],
+  A:      ['infrastructure', 'governance', 'intelligence'],
+  T:      ['intelligence', 'production', 'infrastructure', 'commerce', 'governance', 'recognition'],
+  T_core: ['intelligence', 'production', 'infrastructure', 'commerce', 'governance', 'recognition'],
+};
+
 export interface BrainRenderState {
   projected: ProjectedVertex[];
   intensities: Float32Array;
@@ -33,6 +54,8 @@ export interface BrainRenderState {
   brainCenter?: { x: number; y: number };
   brainScale?: number;
   moduleStats?: Record<string, { requests: number; errors: number; avg_latency_ms: number; last_active: string | null }>;
+  /** PTT regime class — drives domain-selective glow emphasis and T_core lock ring. */
+  regimeClass?: RegimeClass;
 }
 
 export function drawBrain(
@@ -157,21 +180,47 @@ export function drawBrain(
   }
 
   // 5. Draw module vertices (domain-colored, intensity-based glow + labels)
+
+  // ── Regime-aware glow boost ──────────────────────────────────────────────
+  // Compute per-vertex glow multiplier based on the current PTT regime.
+  // Only vertices in the regime's affinity domains receive elevated emphasis.
+  const regimeClass: RegimeClass | undefined = state.regimeClass;
+  const affinityDomains = regimeClass ? (REGIME_DOMAIN_AFFINITY[regimeClass] ?? []) : [];
+  const isThresholdRegime = regimeClass === 'T_core';
+
+  function regimeGlowMultiplier(vertexIdx: number): number {
+    if (!regimeClass) return 1.0;
+    const mod = MODULE_NEURONS[vertexIdx];
+    if (!mod) return 1.0;
+    if (isThresholdRegime) {
+      // T_core: uniform high emphasis across all domains
+      return 1.6;
+    }
+    // Affinity domains get a 1.8× boost; non-affinity domains are dimmed slightly
+    return affinityDomains.includes(mod.domain) ? 1.8 : 0.75;
+  }
+  // ────────────────────────────────────────────────────────────────────────
+
   const sortedVerts = [...projected].sort((a, b) => a.depth - b.depth);
   for (const p of sortedVerts) {
     const intensity = intensities[p.index] ?? 0;
     const baseAlpha = Math.max(0.35, Math.min(1, p.depth * 0.65));
-    const alpha = baseAlpha * (0.4 + intensity * 0.6);
+    const glowMult = regimeGlowMultiplier(p.index);
+    const alpha = Math.min(1, baseAlpha * (0.4 + intensity * 0.6) * glowMult);
     const r = 3.5 + intensity * 5.5;
     const vertColor = domainColorFor(p.index);
 
-    // Intensity-based glow halo
-    if (intensity > 0.2) {
-      const glowR = r * 3 * (0.8 + 0.4 * glow);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${vertColor[0] | 0},${vertColor[1] | 0},${vertColor[2] | 0},${0.06 + intensity * 0.14})`;
-      ctx.fill();
+    // Intensity-based glow halo (boosted by regime affinity)
+    if (intensity > 0.2 || (regimeClass && glowMult > 1.0)) {
+      const glowThreshold = isThresholdRegime ? 0.0 : 0.2;
+      if (intensity > glowThreshold || glowMult > 1.0) {
+        const baseGlowIntens = Math.max(intensity, isThresholdRegime ? 0.3 : 0);
+        const glowR = r * 3 * (0.8 + 0.4 * glow) * Math.min(2, glowMult);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${vertColor[0] | 0},${vertColor[1] | 0},${vertColor[2] | 0},${Math.min(0.35, 0.06 + baseGlowIntens * 0.14 * glowMult)})`;
+        ctx.fill();
+      }
     }
 
     // Vertex dot
@@ -348,5 +397,33 @@ export function drawBrain(
     ctx.restore();
   }
 
-  // 7. Portal nodes rendered on separate overlay canvas (above sidebar/rail)
+  // 7. T_core lock ring — static concentric halo signalling threshold convergence
+  if (isThresholdRegime && bc) {
+    const rcx = bc.x;
+    const rcy = bc.y;
+    const lockR = (state.brainScale ?? 131) * 0.55;
+    const lockAlpha = 0.15 + 0.08 * glow; // subtle pulse on glow phase
+
+    // Inner locked ring: cyan, tightly scribed
+    ctx.save();
+    ctx.strokeStyle = `rgba(103,232,249,${lockAlpha * 1.8})`;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.arc(rcx, rcy, lockR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Label: "T_CORE LOCK" in tiny monospace
+    ctx.save();
+    ctx.font = '8px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = `rgba(103,232,249,${lockAlpha * 3})`;
+    ctx.fillText('T\u2082 LOCK', rcx, rcy - lockR - 5);
+    ctx.textAlign = 'start';
+    ctx.restore();
+  }
+
+  // 8. Portal nodes rendered on separate overlay canvas (above sidebar/rail)
 }
