@@ -23,6 +23,7 @@ export interface CortexRunRow {
   mode: CortexMode;
   status: CortexRunStatus;
   riskTier: CortexRiskTier;
+  regimeClass?: string;
   errorText: string | null;
   createdAt: string;
   updatedAt: string;
@@ -200,6 +201,7 @@ export class CortexRepo {
           mode: CortexMode;
           status?: CortexRunStatus;
           riskTier?: CortexRiskTier;
+          regimeClass?: string;
         }
       | {
           id: string;
@@ -255,8 +257,8 @@ export class CortexRepo {
       .prepare(
         `INSERT INTO cortex_runs (
           run_id, source, transcript, intent_json, plan_json, mode, status, risk_tier,
-          error_text, created_at, updated_at, finished_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          error_text, created_at, updated_at, finished_at, regime_class
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         runId,
@@ -271,6 +273,7 @@ export class CortexRepo {
         createdAt,
         createdAt,
         null,
+        input.regimeClass ?? null,
       );
     return runId;
   }
@@ -291,7 +294,7 @@ export class CortexRepo {
     const row = this.db
       .prepare(
         `SELECT run_id, source, transcript, intent_json, plan_json, mode, status, risk_tier,
-                error_text, created_at, updated_at, finished_at
+                error_text, created_at, updated_at, finished_at, regime_class
          FROM cortex_runs
          WHERE run_id = ?`,
       )
@@ -305,6 +308,7 @@ export class CortexRepo {
           mode: CortexMode;
           status: CortexRunStatus;
           risk_tier: CortexRiskTier;
+          regime_class: string | null;
           error_text: string | null;
           created_at: string;
           updated_at: string;
@@ -338,6 +342,7 @@ export class CortexRepo {
       mode: row.mode,
       status: row.status,
       riskTier: row.risk_tier,
+      regimeClass: row.regime_class ?? undefined,
       errorText: row.error_text,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
