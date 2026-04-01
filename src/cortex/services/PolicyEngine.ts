@@ -1,5 +1,29 @@
 import type { PolicyDecision, PolicyEvaluationInput } from '../domain/policy.js';
 
+function evaluateRegimeGates(
+  regimeClass: string | undefined,
+  riskTier: number,
+): PolicyDecision | null {
+  if (!regimeClass) return null;
+  switch (regimeClass) {
+    case 'T_core':
+      if (riskTier >= 2) return { outcome: 'deny', reason: 'REGIME_TCORE_NO_DESTRUCTIVE', requiresVoiceConfirmation: false, requiresVisualConfirmation: false };
+      if (riskTier >= 1) return { outcome: 'needs_confirmation', reason: 'REGIME_TCORE_TIER1_CONFIRM', requiresVoiceConfirmation: true, requiresVisualConfirmation: true };
+      return null;
+    case 'T':
+      if (riskTier >= 2) return { outcome: 'needs_confirmation', reason: 'REGIME_T_TIER2_CONFIRM', requiresVoiceConfirmation: false, requiresVisualConfirmation: true };
+      return null;
+    case 'A':
+      if (riskTier >= 2) return { outcome: 'needs_confirmation', reason: 'REGIME_A_TIER2_CONFIRM', requiresVoiceConfirmation: false, requiresVisualConfirmation: false };
+      return null;
+    case 'D':
+      if (riskTier >= 2) return { outcome: 'deny', reason: 'REGIME_D_TIER2_DENY', requiresVoiceConfirmation: false, requiresVisualConfirmation: false };
+      return null;
+    default:
+      return null;
+  }
+}
+
 function isDeleteAction(actionId: string): boolean {
   return actionId.includes('delete') || actionId.endsWith('.remove');
 }
@@ -10,6 +34,9 @@ function isSendAction(actionId: string): boolean {
 
 export class PolicyEngine {
   evaluate(input: PolicyEvaluationInput): PolicyDecision {
+    const regimeDecision = evaluateRegimeGates(input.regimeClass, input.riskTier);
+    if (regimeDecision) return regimeDecision;
+
     if (isDeleteAction(input.actionId)) {
       return {
         outcome: 'deny',
