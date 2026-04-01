@@ -327,6 +327,19 @@ const _routes: RouteEntry[] = [
   { method: 'GET', path: '/cortex/knowledge/investigate/:entityId', auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
   { method: 'GET', path: '/cortex/subsystem/:slug/status', auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
 
+  // ── cortex.runtime.routes (PTT runtime payload + checkpoints) ──
+  { method: 'GET',  path: '/api/runtime/payload',          auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+  { method: 'GET',  path: '/api/runtime/mode',             auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+  { method: 'GET',  path: '/api/runtime/routing',          auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+  { method: 'GET',  path: '/api/runtime/threshold',        auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+  { method: 'POST', path: '/api/runtime/rollback',         auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_WRITE } },
+  { method: 'GET',  path: '/api/checkpoints',              auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+  { method: 'POST', path: '/api/checkpoints',              auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_WRITE } },
+  { method: 'GET',  path: '/api/checkpoints/:id',          auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+  { method: 'POST', path: '/api/checkpoints/:id/restore',  auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_WRITE } },
+  { method: 'POST', path: '/api/commands',                 auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_WRITE } },
+  { method: 'GET',  path: '/api/events',                   auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+
   // ═══════════════════════════════════════════════════════════════
   // OPS CAPTURE SESSIONS
   // ═══════════════════════════════════════════════════════════════
