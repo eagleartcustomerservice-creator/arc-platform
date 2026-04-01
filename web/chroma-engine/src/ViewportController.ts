@@ -257,6 +257,13 @@ export class ViewportController {
     this.isPanning = false;
   }
 
+  /** Pan by a screen-space delta (CSS pixels). Used by canvas tools that drive panning manually. */
+  panBy(dx: number, dy: number): void {
+    this.state.panX += dx;
+    this.state.panY += dy;
+    this.notify();
+  }
+
   private notify(): void {
     this.onChange?.({ ...this.state });
   }

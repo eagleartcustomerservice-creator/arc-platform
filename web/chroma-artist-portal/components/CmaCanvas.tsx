@@ -124,6 +124,9 @@ export function CmaCanvas({
 
     engine.viewport.setImageSize(docWidth, docHeight);
     engine.viewport.attach(canvas, () => {});
+    // Disable left-click pan so brush/eraser tools get pointer events.
+    // Space+drag and middle-button pan are still handled by ViewportController internally.
+    engine.viewport.allowPrimaryPan = false;
 
     let fitted = false;
     const ro = new ResizeObserver(entries => {
@@ -191,10 +194,23 @@ export function CmaCanvas({
 
     // Pointer events
     let painting = false;
+    let movePanning = false;
+    let moveLastX = 0;
+    let moveLastY = 0;
 
     function pointerDown(e: PointerEvent) {
       const { activeTool, isPanningRef } = liveRef.current;
-      if (isPanningRef.current) return;
+      if (isPanningRef.current) return; // space held — ViewportController handles it
+
+      // Move tool: manually drive viewport pan for left-button drag
+      if (activeTool === 'move') {
+        movePanning = true;
+        moveLastX = e.clientX;
+        moveLastY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+
       if (activeTool !== 'brush' && activeTool !== 'eraser') return;
       painting = true;
       canvas.setPointerCapture(e.pointerId);
@@ -203,11 +219,18 @@ export function CmaCanvas({
     }
 
     function pointerMove(e: PointerEvent) {
+      if (movePanning) {
+        engine.viewport.panBy(e.clientX - moveLastX, e.clientY - moveLastY);
+        moveLastX = e.clientX;
+        moveLastY = e.clientY;
+        return;
+      }
       if (!painting) return;
       paintDab(e);
     }
 
     function pointerUp(e: PointerEvent) {
+      if (movePanning) { movePanning = false; return; }
       if (!painting) return;
       painting = false;
       paintDab(e);
@@ -215,6 +238,7 @@ export function CmaCanvas({
     }
 
     function pointerCancel() {
+      movePanning = false;
       if (!painting) return;
       painting = false;
       brush.endStroke(); // discard; beginStroke already cleared FBO
