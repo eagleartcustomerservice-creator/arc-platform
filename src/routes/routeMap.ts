@@ -1992,6 +1992,13 @@ const _routes: RouteEntry[] = [
   { method: 'GET', path: '/chroma-artist/documents/:docId/versions', auth: { type: 'cap', cap: CAPABILITIES.CMA_VERSIONS_READ } },
   { method: 'POST', path: '/chroma-artist/exports', auth: { type: 'cap', cap: CAPABILITIES.CMA_EXPORT_CREATE } },
   { method: 'GET', path: '/chroma-artist/exports/:exportId', auth: { type: 'cap', cap: CAPABILITIES.CMA_EXPORT_READ } },
+  // ── chroma-artist layer routes ────────────────────────────────────
+  { method: 'GET',    path: '/chroma-artist/documents/:docId/layers',                       auth: { type: 'cap', cap: CAPABILITIES.CMA_DOCUMENTS_READ } },
+  { method: 'POST',   path: '/chroma-artist/documents/:docId/layers',                       auth: { type: 'cap', cap: CAPABILITIES.CMA_DOCUMENTS_UPDATE } },
+  { method: 'PATCH',  path: '/chroma-artist/documents/:docId/layers/:layerId',              auth: { type: 'cap', cap: CAPABILITIES.CMA_DOCUMENTS_UPDATE } },
+  { method: 'DELETE', path: '/chroma-artist/documents/:docId/layers/:layerId',              auth: { type: 'cap', cap: CAPABILITIES.CMA_DOCUMENTS_UPDATE } },
+  { method: 'GET',    path: '/chroma-artist/documents/:docId/layers/:layerId/pixels',       auth: { type: 'cap', cap: CAPABILITIES.CMA_DOCUMENTS_READ } },
+  { method: 'PUT',    path: '/chroma-artist/documents/:docId/layers/:layerId/pixels',       auth: { type: 'cap', cap: CAPABILITIES.CMA_DOCUMENTS_UPDATE } },
 
   // ═══════════════════════════════════════════════════════════════
   // PRICING (src/routes/pricing.ts)
