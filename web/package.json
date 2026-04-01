@@ -6,6 +6,8 @@
     "node": ">=22.10.0 <23.0.0"
   },
   "workspaces": [
+    "packages/ptt-runtime-core",
+    "packages/ptt-operating-kernel",
     "shared",
     "admin",
     "marketplace",
