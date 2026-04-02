@@ -149,6 +149,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
 
   // Morph idle timer — counts seconds since last real SSE event
   const idleTimerRef = useRef(0);
+  const ringWavePhaseRef = useRef(0);
 
   // Demo pulse simulator — fires synthetic pulses when no real SSE data is flowing
   const demoTimerRef = useRef(0);
@@ -428,6 +429,8 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
 
       // Tick parallax smoothing
       parallax.tick();
+      // Advance ring wave phase (~1 full cycle every 3.5 seconds)
+      ringWavePhaseRef.current = (ringWavePhaseRef.current + dt * 1.8) % (Math.PI * 2);
 
       const scale = 131 + intensity * 28;
       // Apply parallax offset to brain center (holographic depth effect)
@@ -495,6 +498,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
         brainCenter: { x: cx, y: cy },
         brainScale: scale,
         moduleStats: moduleStatsRef?.current ?? {},
+        ringWavePhase: ringWavePhaseRef.current,
       };
       ctx.clearRect(0, 0, w, h);
       drawBrain(ctx, w, h, renderState);

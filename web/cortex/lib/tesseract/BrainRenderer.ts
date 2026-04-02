@@ -56,6 +56,8 @@ export interface BrainRenderState {
   moduleStats?: Record<string, { requests: number; errors: number; avg_latency_ms: number; last_active: string | null }>;
   /** PTT regime class — drives domain-selective glow emphasis and T_core lock ring. */
   regimeClass?: RegimeClass;
+  /** Advances each frame — drives sine wave that travels around the ring. */
+  ringWavePhase?: number;
 }
 
 export function drawBrain(
@@ -337,63 +339,90 @@ export function drawBrain(
     }
   }
 
-  // 6c. Saturn ring — translucent orbital band wrapping the brain
+  // 6c. Saturn ring — color-wheel segments with wave-modulated band width
   const bc = state.brainCenter;
   const bs = state.brainScale ?? 131;
   if (bc) {
     const rcx = bc.x;
     const rcy = bc.y;
-    const ringR = bs * 1.81; // ring wraps just outside the dodecahedron (+25%)
-    const tilt = 0.32;
-    const bandWidth = ringR * 0.14;
-    const innerR = ringR - bandWidth / 2;
-    const outerR = ringR + bandWidth / 2;
+    const ringR    = bs * 2.172;
+    const yScale   = 0.35;
+    const shear    = 0.20;
+    const outerR   = ringR * 1.15;
+    const innerR   = ringR * 0.85;
+    const midR     = (outerR + innerR) / 2;
+    const halfBand = (outerR - innerR) / 2;
+    // Tilt amplitude for depth normalization: max |yScale·sin − shear·cos|
+    const TILT_AMP = Math.sqrt(yScale * yScale + shear * shear); // ≈ 0.403
+    const CSEG     = 180;   // color segments
+    const waveAmp  = halfBand * 0.40;  // ±40% band-width wave
+    const waveFreq = 6;                 // 6 undulations per revolution
+    const wavePhase = state.ringWavePhase ?? 0;
 
-    // Pass 1: Full ring at base (behind-brain) opacity
     ctx.save();
     ctx.translate(rcx, rcy);
-    const baseGrad = ctx.createRadialGradient(0, 0, innerR * 0.95, 0, 0, outerR * 1.05);
-    baseGrad.addColorStop(0.0,  'rgba(103,232,249,0.0)');
-    baseGrad.addColorStop(0.15, 'rgba(103,232,249,0.05)');
-    baseGrad.addColorStop(0.4,  'rgba(103,232,249,0.14)');
-    baseGrad.addColorStop(0.6,  'rgba(103,232,249,0.14)');
-    baseGrad.addColorStop(0.85, 'rgba(103,232,249,0.05)');
-    baseGrad.addColorStop(1.0,  'rgba(103,232,249,0.0)');
-    ctx.save();
-    ctx.scale(1, tilt);
-    ctx.beginPath();
-    ctx.arc(0, 0, outerR, 0, Math.PI * 2);
-    ctx.arc(0, 0, innerR, 0, Math.PI * 2, true);
-    ctx.closePath();
-    ctx.fillStyle = baseGrad;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(0, 0, innerR + 1, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(103,232,249,0.10)';
-    ctx.lineWidth = 0.5;
-    ctx.stroke();
-    ctx.restore();
-    ctx.restore();
 
-    // Pass 2: Bottom boost — near-opaque at overlap so ring feels in front of shape
-    ctx.save();
-    ctx.translate(rcx, rcy);
-    const boostGrad = ctx.createLinearGradient(0, -outerR, 0, outerR);
-    boostGrad.addColorStop(0.0,  'rgba(103,232,249,0.0)');
-    boostGrad.addColorStop(0.3,  'rgba(103,232,249,0.0)');
-    boostGrad.addColorStop(0.5,  'rgba(103,232,249,0.20)');
-    boostGrad.addColorStop(0.7,  'rgba(103,232,249,0.45)');
-    boostGrad.addColorStop(0.85, 'rgba(103,232,249,0.65)');
-    boostGrad.addColorStop(1.0,  'rgba(103,232,249,0.75)');
-    ctx.save();
-    ctx.scale(1, tilt);
-    ctx.beginPath();
-    ctx.arc(0, 0, outerR, 0, Math.PI * 2);
-    ctx.arc(0, 0, innerR, 0, Math.PI * 2, true);
-    ctx.closePath();
-    ctx.fillStyle = boostGrad;
-    ctx.fill();
-    ctx.restore();
+    // ── Color-wheel trapezoid segments ────────────────────────────────────
+    for (let i = 0; i < CSEG; i++) {
+      const t1 = (i / CSEG) * Math.PI * 2;
+      const t2 = ((i + 1) / CSEG) * Math.PI * 2;
+      const hue = (i / CSEG) * 360; // 0° red → 360° red (full wheel)
+
+      // Wave modulates band half-width independently at each angle
+      const hw1 = halfBand + waveAmp * Math.sin(waveFreq * t1 + wavePhase);
+      const hw2 = halfBand + waveAmp * Math.sin(waveFreq * t2 + wavePhase);
+
+      // Ellipse transform: x(t,r) = r·cos(t),  y(t,r) = yScale·r·sin(t) − shear·r·cos(t)
+      const ox1 = (midR + hw1) * Math.cos(t1);
+      const oy1 = yScale * (midR + hw1) * Math.sin(t1) - shear * (midR + hw1) * Math.cos(t1);
+      const ox2 = (midR + hw2) * Math.cos(t2);
+      const oy2 = yScale * (midR + hw2) * Math.sin(t2) - shear * (midR + hw2) * Math.cos(t2);
+      const ix1 = (midR - hw1) * Math.cos(t1);
+      const iy1 = yScale * (midR - hw1) * Math.sin(t1) - shear * (midR - hw1) * Math.cos(t1);
+      const ix2 = (midR - hw2) * Math.cos(t2);
+      const iy2 = yScale * (midR - hw2) * Math.sin(t2) - shear * (midR - hw2) * Math.cos(t2);
+
+      // Depth: yScale·sin(t) − shear·cos(t) ranges −TILT_AMP to +TILT_AMP
+      // Positive y in canvas = bottom = ring front → brightest
+      const ySinTilt = yScale * Math.sin(t1) - shear * Math.cos(t1);
+      const depthFactor = (ySinTilt + TILT_AMP) / (2 * TILT_AMP); // 0=top → 1=bottom
+      const alpha = 0.08 + 0.65 * depthFactor;
+
+      ctx.beginPath();
+      ctx.moveTo(ox1, oy1);
+      ctx.lineTo(ox2, oy2);
+      ctx.lineTo(ix2, iy2);
+      ctx.lineTo(ix1, iy1);
+      ctx.closePath();
+      ctx.fillStyle = `hsla(${hue},85%,65%,${alpha})`;
+      ctx.fill();
+    }
+
+    // ── Cassini-style band lines over the color wheel ─────────────────────
+    const bandLines = [
+      { r: ringR * 0.885, width: 0.8 },
+      { r: ringR * 0.935, width: 1.2 },
+      { r: ringR * 0.978, width: 0.6 },
+      { r: ringR * 1.025, width: 1.0 },
+      { r: ringR * 1.085, width: 0.7 },
+    ];
+    const STEPS = 128;
+    for (const band of bandLines) {
+      ctx.beginPath();
+      for (let i = 0; i <= STEPS; i++) {
+        const t = (i / STEPS) * Math.PI * 2;
+        // Subtle wave on the bands (40% of fill wave amplitude)
+        const rw = band.r + waveAmp * 0.4 * Math.sin(waveFreq * t + wavePhase);
+        const x = rw * Math.cos(t);
+        const y = yScale * rw * Math.sin(t) - shear * rw * Math.cos(t);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = `rgba(255,255,255,0.20)`;
+      ctx.lineWidth = band.width;
+      ctx.stroke();
+    }
+
     ctx.restore();
   }
 
