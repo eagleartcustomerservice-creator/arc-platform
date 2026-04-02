@@ -123,6 +123,14 @@ function relativeTime(isoStr: string | null): string {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
+// Module-level: inject fadeZoomIn keyframes once
+if (typeof document !== 'undefined' && !document.getElementById('cma-fade-zoom-in')) {
+  const s = document.createElement('style');
+  s.id = 'cma-fade-zoom-in';
+  s.textContent = `@keyframes fadeZoomIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }`;
+  document.head.appendChild(s);
+}
+
 export function EntityPanel({
   entityType,
   entityId,
@@ -184,6 +192,7 @@ export function EntityPanel({
   };
 
   const onTitlePointerUp = () => { isDragging.current = false; };
+  const onTitlePointerCancel = () => { isDragging.current = false; };
 
   const isActive = stats ? stats.requests > 0 : false;
   const colorStr = `rgb(${color[0]},${color[1]},${color[2]})`;
@@ -211,12 +220,6 @@ export function EntityPanel({
         style={{ left: pos.x, top: pos.y, width: panelW, zIndex: zIndex ?? 50, animation: 'fadeZoomIn 200ms ease-out' }}
         onPointerDown={() => onFocus?.()}
       >
-        <style>{`
-          @keyframes fadeZoomIn {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
-          }
-        `}</style>
         <div className="rounded-[10px] border border-cyan-400/25 bg-[rgba(12,12,12,0.97)] shadow-2xl overflow-hidden" style={{ maxHeight: maxPanelH, overflowY: 'auto' }}>
           {/* Header */}
           <div
@@ -225,6 +228,7 @@ export function EntityPanel({
             onPointerDown={onTitlePointerDown}
             onPointerMove={onTitlePointerMove}
             onPointerUp={onTitlePointerUp}
+            onPointerCancel={onTitlePointerCancel}
           >
             <div className="flex items-center gap-2">
               <div
@@ -329,12 +333,6 @@ export function EntityPanel({
       style={{ left: pos.x, top: pos.y, width: panelW, zIndex: zIndex ?? 50, animation: 'fadeZoomIn 200ms ease-out' }}
       onPointerDown={() => onFocus?.()}
     >
-      <style>{`
-        @keyframes fadeZoomIn {
-          from { opacity: 0; transform: scale(0.95); }
-          to { opacity: 1; transform: scale(1); }
-        }
-      `}</style>
       <div className="rounded-[10px] border border-arc-gold-border/25 bg-[rgba(12,12,12,0.97)] shadow-2xl overflow-hidden" style={{ maxHeight: maxPanelH, overflowY: 'auto' }}>
         {/* Header */}
         <div
@@ -343,6 +341,7 @@ export function EntityPanel({
           onPointerDown={onTitlePointerDown}
           onPointerMove={onTitlePointerMove}
           onPointerUp={onTitlePointerUp}
+          onPointerCancel={onTitlePointerCancel}
         >
           <div className="flex items-center gap-2">
             <div

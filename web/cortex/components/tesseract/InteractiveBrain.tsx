@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useEffect, useState, useCallback, memo } from 'react';
+import React, { useRef, useEffect, useState, useCallback, memo, useMemo } from 'react';
 import { VERTICES, EDGES, VERTEX_COUNT, rotate3D, project3Dto2D, hitTestVertex, findEdgePath } from '../../lib/tesseract/DodecahedronGeometry';
 import { BrainTrackball } from '../../lib/tesseract/BrainTrackball';
 import { BrainEventBridge } from '../../lib/tesseract/BrainEventBridge';
@@ -91,6 +91,9 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
   const morph = useMorphState();
   const parallax = useParallax(600, 600);
   const canvasSize = useRef({ w: 600, h: 600 });
+
+  // Stable viewport rect — allocated once so EntityPanel prop diffing works correctly
+  const viewportRect = useMemo(() => new DOMRect(0, 0, window.innerWidth, window.innerHeight), []);
 
   // Gesture actions — self-contained (open chat, show tasks, etc.)
   const [gestureOverlay, setGestureOverlay] = useState<'command' | 'tasks' | 'ask' | null>(null);
@@ -700,7 +703,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
           entityId={win.id}
           anchorX={win.x}
           anchorY={win.y}
-          containerRect={new DOMRect(0, 0, window.innerWidth, window.innerHeight)}
+          containerRect={viewportRect}
           moduleStats={moduleStatsRef?.current ?? {}}
           portalHealth={portalHealthRef?.current ?? {}}
           onClose={() => closeWindow(win.id)}
