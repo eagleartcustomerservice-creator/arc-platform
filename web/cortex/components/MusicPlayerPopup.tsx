@@ -20,8 +20,8 @@ interface QueueTrack {
   isCurrent?: boolean;
 }
 
-async function musicGet() {
-  const res = await fetch('/api/music?action=now-playing');
+async function musicGet(action = 'now-playing') {
+  const res = await fetch(`/api/music?action=${action}`);
   return res.json();
 }
 
@@ -87,14 +87,19 @@ export function MusicPlayerPopup({ onClose, anchorX, anchorY }: MusicPlayerPopup
     setShuffle(next); // optimistic
     try {
       const res = await musicPost('shuffle');
-      if (res.ok && res.data?.shuffle !== undefined) setShuffle(Boolean(res.data.shuffle));
-    } catch { /* ignore */ }
+      if (res.ok && res.data?.shuffle !== undefined) {
+        setShuffle(Boolean(res.data.shuffle));
+      } else if (!res.ok) {
+        setShuffle(!next); // rollback on server error
+      }
+    } catch {
+      setShuffle(!next); // rollback on network error
+    }
   };
 
   const fetchQueue = useCallback(async () => {
     try {
-      const res = await fetch('/api/music?action=queue');
-      const data = await res.json();
+      const data = await musicGet('queue');
       if (data.ok && Array.isArray(data.data?.tracks)) setQueue(data.data.tracks as QueueTrack[]);
     } catch { /* queue unavailable */ }
   }, []);
@@ -158,7 +163,7 @@ export function MusicPlayerPopup({ onClose, anchorX, anchorY }: MusicPlayerPopup
             >
               <svg
                 width="14" height="14" viewBox="0 0 24 24" fill="currentColor"
-                className={shuffle ? 'text-cyan-400' : 'text-arc-text-3 hover:text-arc-text-1 transition-colors'}
+                className={shuffle ? 'text-cyan-400' : 'text-arc-text-3'}
               >
                 <path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/>
               </svg>
@@ -187,13 +192,18 @@ export function MusicPlayerPopup({ onClose, anchorX, anchorY }: MusicPlayerPopup
 
             {/* Queue toggle */}
             <button
-              onClick={() => { setShowQueue(s => !s); if (!showQueue) fetchQueue(); }}
-              title="Show queue"
+              onClick={() => {
+                setShowQueue(s => {
+                  if (!s) fetchQueue();
+                  return !s;
+                });
+              }}
+              title={showQueue ? 'Hide queue' : 'Show queue'}
               className="transition-colors"
             >
               <svg
                 width="14" height="14" viewBox="0 0 24 24" fill="currentColor"
-                className={showQueue ? 'text-cyan-400' : 'text-arc-text-3 hover:text-arc-text-1 transition-colors'}
+                className={showQueue ? 'text-cyan-400' : 'text-arc-text-3'}
               >
                 <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/>
               </svg>
