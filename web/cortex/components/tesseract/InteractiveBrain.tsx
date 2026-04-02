@@ -7,7 +7,7 @@ import { BrainEventBridge } from '../../lib/tesseract/BrainEventBridge';
 import { drawBrain, type BrainRenderState, type SubsystemPosition } from '../../lib/tesseract/BrainRenderer';
 import type { AmbientParticle, BurstParticle, BreathingHandle } from '../../lib/tesseract/types';
 import type { ProjectedVertex } from '../../lib/tesseract/DodecahedronGeometry';
-import { SUBSYSTEM_NEURONS, MODULE_NEURONS, PORTAL_NODES } from '../../lib/tesseract/topologyConfig';
+import { SUBSYSTEM_NEURONS, MODULE_NEURONS, PORTAL_NODES, PORTAL_CLUSTER_COLORS, PORTAL_CLUSTER_LABELS, type PortalCluster } from '../../lib/tesseract/topologyConfig';
 import { SubsystemPanel } from './SubsystemPanel';
 import { EntityPanel } from './EntityPanel';
 import type { ModuleStatsData } from '../../hooks/useModuleStatsCortex';
@@ -483,35 +483,72 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
       if (pCvs) {
         const pCtx = pCvs.getContext('2d');
         if (pCtx) {
-          const dpr = window.devicePixelRatio || 1;
+          const dpr2 = window.devicePixelRatio || 1;
           const pRect = pCvs.getBoundingClientRect();
-          if (pCvs.width !== Math.round(pRect.width * dpr) || pCvs.height !== Math.round(pRect.height * dpr)) {
-            pCvs.width = pRect.width * dpr;
-            pCvs.height = pRect.height * dpr;
-            pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (pCvs.width !== Math.round(pRect.width * dpr2) || pCvs.height !== Math.round(pRect.height * dpr2)) {
+            pCvs.width = pRect.width * dpr2;
+            pCvs.height = pRect.height * dpr2;
+            pCtx.setTransform(dpr2, 0, 0, dpr2, 0, 0);
           }
           pCtx.clearRect(0, 0, pRect.width, pRect.height);
-          const CN = [103, 232, 249];
+
+          // ── Constellation cluster lines ────────────────────────────────
+          const clusterGroups: Record<PortalCluster, Array<{ x: number; y: number }>> = { market: [], studio: [], core: [] };
+          for (const pp of portalPositionsRef.current) {
+            const node = PORTAL_NODES.find(p => p.id === pp.id);
+            if (node) clusterGroups[node.cluster].push({ x: pp.x, y: pp.y });
+          }
+          for (const [ck, pts] of Object.entries(clusterGroups) as [PortalCluster, Array<{x:number;y:number}>][]) {
+            if (pts.length < 2) continue;
+            const [cr, cg, cb] = PORTAL_CLUSTER_COLORS[ck];
+            pCtx.beginPath();
+            pCtx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length; i++) pCtx.lineTo(pts[i].x, pts[i].y);
+            pCtx.strokeStyle = `rgba(${cr},${cg},${cb},0.18)`;
+            pCtx.lineWidth = 0.8;
+            pCtx.setLineDash([3, 6]);
+            pCtx.stroke();
+            pCtx.setLineDash([]);
+            // Cluster label at centroid, pushed outward from brain center
+            const centX = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+            const centY = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+            const bcX = pRect.width / 2;
+            const bcY = pRect.height * 0.46;
+            const dist = Math.hypot(centX - bcX, centY - bcY) || 1;
+            const labelScale = (dist + 24) / dist;
+            pCtx.font = '7px "JetBrains Mono", monospace';
+            pCtx.textAlign = 'center';
+            pCtx.fillStyle = `rgba(${cr},${cg},${cb},0.38)`;
+            pCtx.fillText(PORTAL_CLUSTER_LABELS[ck], bcX + (centX - bcX) * labelScale, bcY + (centY - bcY) * labelScale);
+            pCtx.textAlign = 'left';
+          }
+
+          // ── Portal node dots (cluster-colored) ────────────────────────
           for (const pp of portalPositionsRef.current) {
             const isH = hoveredPortalRef.current === pp.id;
             const dr = isH ? 7 : 5;
+            const node = PORTAL_NODES.find(p => p.id === pp.id);
+            const [nr, ng, nb] = node ? PORTAL_CLUSTER_COLORS[node.cluster] : [103, 232, 249] as [number, number, number];
+            // Outer glow halo
             pCtx.beginPath(); pCtx.arc(pp.x, pp.y, dr * 2, 0, Math.PI * 2);
-            pCtx.fillStyle = `rgba(${CN[0]},${CN[1]},${CN[2]},0.08)`; pCtx.fill();
+            pCtx.fillStyle = `rgba(${nr},${ng},${nb},0.08)`; pCtx.fill();
+            // Core dot
             pCtx.beginPath(); pCtx.arc(pp.x, pp.y, dr, 0, Math.PI * 2);
-            pCtx.fillStyle = `rgba(${CN[0]},${CN[1]},${CN[2]},0.8)`; pCtx.fill();
+            pCtx.fillStyle = `rgba(${nr},${ng},${nb},0.8)`; pCtx.fill();
+            // Health status dot
             const hc = pp.status === 'online' ? '#4ade80' : pp.status === 'offline' ? '#ef4444' : '#888';
             pCtx.beginPath(); pCtx.arc(pp.x, pp.y, isH ? 3 : 2, 0, Math.PI * 2);
             pCtx.fillStyle = hc; pCtx.fill();
-            const portal = PORTAL_NODES.find(p => p.id === pp.id);
-            if (portal) {
+            // Short name label
+            if (node) {
               pCtx.font = `${isH ? 'bold ' : ''}10px 'JetBrains Mono', monospace`;
-              pCtx.fillStyle = `rgba(${CN[0]},${CN[1]},${CN[2]},${isH ? 0.9 : 0.6})`;
+              pCtx.fillStyle = `rgba(${nr},${ng},${nb},${isH ? 0.9 : 0.6})`;
               if (pp.x < pRect.width / 2) {
                 pCtx.textAlign = 'right';
-                pCtx.fillText(portal.shortName, pp.x - dr - 8, pp.y + 3);
+                pCtx.fillText(node.shortName, pp.x - dr - 8, pp.y + 3);
               } else {
                 pCtx.textAlign = 'left';
-                pCtx.fillText(portal.shortName, pp.x + dr + 8, pp.y + 3);
+                pCtx.fillText(node.shortName, pp.x + dr + 8, pp.y + 3);
               }
               pCtx.textAlign = 'left';
             }
