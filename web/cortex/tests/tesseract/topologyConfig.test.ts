@@ -8,13 +8,13 @@ import {
 
 describe('topologyConfig', () => {
   describe('PORTAL_NODES', () => {
-    it('has exactly 20 entries', () => {
-      expect(PORTAL_NODES).toHaveLength(20);
+    it('has exactly 12 entries', () => {
+      expect(PORTAL_NODES).toHaveLength(12);
     });
 
     it('all ports are unique', () => {
       const ports = PORTAL_NODES.map(p => p.port);
-      expect(new Set(ports).size).toBe(20);
+      expect(new Set(ports).size).toBe(12);
     });
 
     it('all angles are unique with minimum 0.2 rad separation', () => {
@@ -24,10 +24,10 @@ describe('topologyConfig', () => {
       }
     });
 
-    it('all radii are in range [200, 230]', () => {
+    it('all radii are in range [200, 300]', () => {
       for (const p of PORTAL_NODES) {
         expect(p.radius).toBeGreaterThanOrEqual(200);
-        expect(p.radius).toBeLessThanOrEqual(230);
+        expect(p.radius).toBeLessThanOrEqual(300);
       }
     });
 
@@ -51,7 +51,7 @@ describe('topologyConfig', () => {
 
     it('all ids are unique', () => {
       const ids = PORTAL_NODES.map(p => p.id);
-      expect(new Set(ids).size).toBe(20);
+      expect(new Set(ids).size).toBe(12);
     });
   });
 

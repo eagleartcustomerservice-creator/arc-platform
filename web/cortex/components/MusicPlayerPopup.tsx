@@ -125,9 +125,6 @@ export function MusicPlayerPopup({ onClose, anchorX, anchorY }: MusicPlayerPopup
         className="pointer-events-auto absolute"
         style={{ left, top, width: panelW, animation: 'fadeZoomIn 200ms ease-out' }}
       >
-        <style>{`
-          @keyframes fadeZoomIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-        `}</style>
         <div className="rounded-xl border border-arc-gold-border/25 bg-[rgba(8,8,12,0.95)] shadow-2xl overflow-hidden backdrop-blur-xl">
           {/* Now playing info */}
           <div className="px-4 pt-4 pb-2">
