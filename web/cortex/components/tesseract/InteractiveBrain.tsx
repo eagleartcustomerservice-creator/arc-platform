@@ -61,8 +61,30 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
   const draggingPortalRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
 
   const [openPanel, setOpenPanel] = useState<{ vertexIndex: number; x: number; y: number } | null>(null);
-  const [openEntity, setOpenEntity] = useState<{ type: 'module' | 'portal'; id: string; x: number; y: number } | null>(null);
-  const closeEntity = useCallback(() => setOpenEntity(null), []);
+  const [openWindows, setOpenWindows] = useState<Array<{ type: 'module' | 'portal'; id: string; x: number; y: number; z: number }>>([]);
+
+  const closeWindow = useCallback((id: string) => {
+    setOpenWindows(ws => ws.filter(w => w.id !== id));
+  }, []);
+
+  const focusWindow = useCallback((id: string) => {
+    setOpenWindows(ws => {
+      const maxZ = ws.reduce((m, w) => Math.max(m, w.z), 0);
+      return ws.map(w => w.id === id ? { ...w, z: maxZ + 1 } : w);
+    });
+  }, []);
+
+  const openWindow = useCallback((type: 'module' | 'portal', id: string, x: number, y: number) => {
+    setOpenWindows(ws => {
+      if (ws.some(w => w.id === id)) {
+        const maxZ = ws.reduce((m, w) => Math.max(m, w.z), 0);
+        return ws.map(w => w.id === id ? { ...w, z: maxZ + 1 } : w);
+      }
+      if (ws.length >= 4) return ws;
+      const maxZ = ws.reduce((m, w) => Math.max(m, w.z), 0);
+      return [...ws, { type, id, x, y, z: maxZ + 1 }];
+    });
+  }, []);
 
   // ── Immersive features ──
   const soundscape = useSoundscape();
@@ -217,11 +239,11 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
       for (const pp of portalPositionsRef.current) {
         const d = Math.sqrt((x - pp.x) ** 2 + (y - pp.y) ** 2);
         if (d < 12) {
-          if (openEntity?.id === pp.id) {
-            closeEntity();
+          if (openWindows.some(w => w.id === pp.id)) {
+            closeWindow(pp.id);
           } else {
             closePanel();
-            setOpenEntity({ type: 'portal', id: pp.id, x, y });
+            openWindow('portal', pp.id, x, y);
           }
           return;
         }
@@ -241,7 +263,6 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
         if (openPanel?.vertexIndex === subsystemHit) {
           closePanel();
         } else {
-          closeEntity();
           setOpenPanel({ vertexIndex: subsystemHit, x, y });
         }
         return;
@@ -254,18 +275,17 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
         // Find module id by vertex index
         const mod = MODULE_NEURONS.find(m => m.vertexIndex === hit);
         if (mod) {
-          if (openEntity?.id === mod.id) {
-            closeEntity();
+          if (openWindows.some(w => w.id === mod.id)) {
+            closeWindow(mod.id);
           } else {
-            setOpenEntity({ type: 'module', id: mod.id, x, y });
+            openWindow('module', mod.id, x, y);
           }
         }
       } else {
         closePanel();
-        closeEntity();
       }
     }
-  }, [openPanel, openEntity, closePanel, closeEntity]);
+  }, [openPanel, openWindows, closePanel, closeWindow, openWindow]);
 
   // Portal node drag + click handling
   const dragMovedRef = useRef(false);
@@ -318,11 +338,11 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
           // Was a click — open entity panel
           const pp = portalPositionsRef.current.find(p => p.id === drag.id);
           if (pp) {
-            if (openEntity?.id === drag.id) {
-              closeEntity();
+            if (openWindows.some(w => w.id === drag.id)) {
+              closeWindow(drag.id);
             } else {
               setOpenPanel(null);
-              setOpenEntity({ type: 'portal', id: drag.id, x: pp.x, y: pp.y });
+              openWindow('portal', drag.id, pp.x, pp.y);
             }
           }
         }
@@ -337,7 +357,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
       document.removeEventListener('pointermove', onMove, true);
       document.removeEventListener('pointerup', onUp, true);
     };
-  }, [openEntity, closeEntity]);
+  }, [openWindows, closeWindow, openWindow]);
 
   // Animation loop
   useEffect(() => {
@@ -673,22 +693,21 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
           onClose={closePanel}
         />
       )}
-      {openEntity && showCube && (
-        <div className="fixed inset-0 z-[60] pointer-events-none">
-          <div className="pointer-events-auto">
-            <EntityPanel
-              entityType={openEntity.type}
-              entityId={openEntity.id}
-              anchorX={openEntity.x}
-              anchorY={openEntity.y}
-              containerRect={new DOMRect(0, 0, window.innerWidth, window.innerHeight)}
-              moduleStats={moduleStatsRef?.current ?? {}}
-              portalHealth={portalHealthRef?.current ?? {}}
-              onClose={closeEntity}
-            />
-          </div>
-        </div>
-      )}
+      {showCube && openWindows.map(win => (
+        <EntityPanel
+          key={win.id}
+          entityType={win.type}
+          entityId={win.id}
+          anchorX={win.x}
+          anchorY={win.y}
+          containerRect={new DOMRect(0, 0, window.innerWidth, window.innerHeight)}
+          moduleStats={moduleStatsRef?.current ?? {}}
+          portalHealth={portalHealthRef?.current ?? {}}
+          onClose={() => closeWindow(win.id)}
+          onFocus={() => focusWindow(win.id)}
+          zIndex={50 + win.z}
+        />
+      ))}
       {musicPopupOpen && musicBtnRef.current && (() => {
         const r = musicBtnRef.current!.getBoundingClientRect();
         return (
