@@ -51,7 +51,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
   const processedEventsRef = useRef(new Set<string>());
   const subsystemPositionsRef = useRef<SubsystemPosition[]>([]);
   const hoveredSubsystemRef = useRef<number | null>(null);
-  const portalPositionsRef = useRef<Array<{ id: string; x: number; y: number; status: 'online' | 'offline' | 'unknown' }>>([]);
+  const portalPositionsRef = useRef<Array<{ id: string; x: number; y: number; status: 'online' | 'offline' | 'unknown'; cluster: PortalCluster; shortName: string }>>([]);
   const hoveredPortalRef = useRef<string | null>(null);
   // Custom portal positions (drag-and-drop) — stored as % of viewport
   const customPortalPositions = useRef<Record<string, { xPct: number; yPct: number }>>({});
@@ -449,7 +449,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
           py = cy + Math.sin(p.angle) * p.radius * pScale + Math.cos(angles.x) * 8;
         }
         const health = portalHealthRef?.current?.[p.id] ?? 'unknown';
-        return { id: p.id, x: px, y: py, status: health as 'online' | 'offline' | 'unknown' };
+        return { id: p.id, x: px, y: py, status: health as 'online' | 'offline' | 'unknown', cluster: p.cluster, shortName: p.shortName };
       });
       portalPositionsRef.current = portalPositions;
 
@@ -495,8 +495,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
           // ── Constellation cluster lines ────────────────────────────────
           const clusterGroups: Record<PortalCluster, Array<{ x: number; y: number }>> = { market: [], studio: [], core: [] };
           for (const pp of portalPositionsRef.current) {
-            const node = PORTAL_NODES.find(p => p.id === pp.id);
-            if (node) clusterGroups[node.cluster].push({ x: pp.x, y: pp.y });
+            clusterGroups[pp.cluster].push({ x: pp.x, y: pp.y });
           }
           for (const [ck, pts] of Object.entries(clusterGroups) as [PortalCluster, Array<{x:number;y:number}>][]) {
             if (pts.length < 2) continue;
@@ -523,12 +522,13 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
             pCtx.textAlign = 'left';
           }
 
+          pCtx.lineWidth = 1; // reset after constellation lines
+
           // ── Portal node dots (cluster-colored) ────────────────────────
           for (const pp of portalPositionsRef.current) {
             const isH = hoveredPortalRef.current === pp.id;
             const dr = isH ? 7 : 5;
-            const node = PORTAL_NODES.find(p => p.id === pp.id);
-            const [nr, ng, nb] = node ? PORTAL_CLUSTER_COLORS[node.cluster] : [103, 232, 249] as [number, number, number];
+            const [nr, ng, nb] = PORTAL_CLUSTER_COLORS[pp.cluster];
             // Outer glow halo
             pCtx.beginPath(); pCtx.arc(pp.x, pp.y, dr * 2, 0, Math.PI * 2);
             pCtx.fillStyle = `rgba(${nr},${ng},${nb},0.08)`; pCtx.fill();
@@ -540,18 +540,16 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
             pCtx.beginPath(); pCtx.arc(pp.x, pp.y, isH ? 3 : 2, 0, Math.PI * 2);
             pCtx.fillStyle = hc; pCtx.fill();
             // Short name label
-            if (node) {
-              pCtx.font = `${isH ? 'bold ' : ''}10px 'JetBrains Mono', monospace`;
-              pCtx.fillStyle = `rgba(${nr},${ng},${nb},${isH ? 0.9 : 0.6})`;
-              if (pp.x < pRect.width / 2) {
-                pCtx.textAlign = 'right';
-                pCtx.fillText(node.shortName, pp.x - dr - 8, pp.y + 3);
-              } else {
-                pCtx.textAlign = 'left';
-                pCtx.fillText(node.shortName, pp.x + dr + 8, pp.y + 3);
-              }
+            pCtx.font = `${isH ? 'bold ' : ''}10px 'JetBrains Mono', monospace`;
+            pCtx.fillStyle = `rgba(${nr},${ng},${nb},${isH ? 0.9 : 0.6})`;
+            if (pp.x < pRect.width / 2) {
+              pCtx.textAlign = 'right';
+              pCtx.fillText(pp.shortName, pp.x - dr - 8, pp.y + 3);
+            } else {
               pCtx.textAlign = 'left';
+              pCtx.fillText(pp.shortName, pp.x + dr + 8, pp.y + 3);
             }
+            pCtx.textAlign = 'left';
           }
         }
       }
