@@ -76,7 +76,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` complete
 |--------|---|---------|------|
 | `[x]` | 21 | Cortex AI Shell | `part-5-cortex/ch-21-cortex-ai-shell.md` |
 | `[x]` | 22 | Constellation | `part-5-cortex/ch-22-constellation.md` |
-| `[ ]` | 23 | PTT System | `part-5-cortex/ch-23-ptt-system.md` |
+| `[x]` | 23 | PTT System | `part-5-cortex/ch-23-ptt-system.md` |
 
 ### Part 6 — Administration
 
