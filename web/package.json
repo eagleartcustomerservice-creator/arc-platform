@@ -30,7 +30,8 @@
     "arc-community",
     "arc-hub",
     "eagle-merch",
-    "chroma-artist-portal"
+    "chroma-artist-portal",
+    "docs"
   ],
   "scripts": {
     "dev": "concurrently -n market,artist,arc,admin,developer,chroma,chroma-pub,eagle,public,eagle-cust,eagle-pub,licensing,eagle-merch,community,hub -c blue,green,yellow,red,#06d6a0,magenta,cyan,white,gray,#f59e0b,#f77f00,#b17ce3,#e63946,#8338ec,#06b6d4 \"npm run dev:market\" \"npm run dev:artist\" \"npm run dev:arc\" \"npm run dev:admin\" \"npm run dev:developer\" \"npm run dev:chroma\" \"npm run dev:chroma-pub\" \"npm run dev:eagle\" \"npm run dev:public\" \"npm run dev:eagle-customer\" \"npm run dev:eagle-public\" \"npm run dev:licensing\" \"npm run dev:eagle-merch\" \"npm run dev:community\" \"npm run dev:hub\"",
@@ -76,6 +77,8 @@
     "start:arc-exchange": "npm -w arc-exchange run start",
     "dev:community": "npm -w arc-community run dev",
     "start:community": "npm -w arc-community run start",
+    "dev:docs": "npm -w docs run dev",
+    "start:docs": "npm -w docs run start",
     "clean:generated": "node scripts/clean-generated-duplicates.mjs",
     "prebuild": "npm run clean:generated",
     "pretype-check": "npm run clean:generated",
