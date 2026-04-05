@@ -38,7 +38,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` complete
 | Status | # | Chapter | File |
 |--------|---|---------|------|
 | `[x]` | 04 | Marketplace | `part-1-community/ch-04-marketplace.md` |
-| `[ ]` | 05 | Creator Portal | `part-1-community/ch-05-creator-portal.md` |
+| `[x]` | 05 | Creator Portal | `part-1-community/ch-05-creator-portal.md` |
 | `[ ]` | 06 | ARC Community | `part-1-community/ch-06-arc-community.md` |
 
 ### Part 2 — Production
