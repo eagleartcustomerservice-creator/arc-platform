@@ -233,7 +233,7 @@ function main() {
   }
 
   // Complete manual
-  if (builtChapters.length === allChapters.length) {
+  if (builtChapters.length === 32) {
     console.log('\nComplete manual:');
     createZip('arc-manual-complete.zip', builtChapters, makeReadme('Complete Manual', builtChapters));
   }
