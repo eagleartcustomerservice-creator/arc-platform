@@ -29,7 +29,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` complete
 
 | Status | # | Chapter | File |
 |--------|---|---------|------|
-| `[ ]` | 01 | Platform Overview | `part-0-overview/ch-01-platform-overview.md` |
+| `[x]` | 01 | Platform Overview | `part-0-overview/ch-01-platform-overview.md` |
 | `[ ]` | 02 | Architecture | `part-0-overview/ch-02-architecture.md` |
 | `[ ]` | 03 | Auth & Permissions | `part-0-overview/ch-03-auth-and-permissions.md` |
 
