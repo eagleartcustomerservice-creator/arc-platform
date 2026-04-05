@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{TITLE}} — ARC Platform Manual</title>
+  <link rel="stylesheet" href="{{CSS_PATH}}">
+  <style>
+    /* Screen styles — overridden by print.css at print time */
+    @media screen {
+      body {
+        max-width: 800px;
+        margin: 2rem auto;
+        padding: 1rem 2rem;
+        font-family: Georgia, serif;
+        font-size: 16px;
+        line-height: 1.7;
+        color: #111;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="chapter">
+    {{CONTENT}}
+  </div>
+
+  <div class="no-print" style="margin-top:3rem; padding-top:1rem; border-top:1px solid #ddd; font-size:0.85rem; color:#888;">
+    <p>To save as PDF: File → Print → Save as PDF in your browser.</p>
+    <p>For best results use Letter paper size, default margins.</p>
+  </div>
+</body>
+</html>
