@@ -1,0 +1,196 @@
+/* ARC Manual — Print Stylesheet */
+/* Designed for 8.5×11 paper, printable from any browser */
+
+@page {
+  size: 8.5in 11in;
+  margin: 1in 1in 1in 1.25in;
+  @top-center {
+    content: string(chapter-title);
+    font-family: 'Georgia', serif;
+    font-size: 9pt;
+    color: #666;
+  }
+  @bottom-center {
+    content: "ARC Platform Manual  ·  Page " counter(page);
+    font-family: 'Georgia', serif;
+    font-size: 9pt;
+    color: #666;
+  }
+}
+
+@page :first {
+  @top-center { content: none; }
+  @bottom-center { content: none; }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Georgia', 'Times New Roman', serif;
+  font-size: 11pt;
+  line-height: 1.6;
+  color: #111;
+  background: white;
+}
+
+/* Chapter title captured for running header */
+h1 {
+  string-set: chapter-title content();
+  font-size: 22pt;
+  font-weight: bold;
+  margin-top: 0;
+  margin-bottom: 0.25in;
+  padding-bottom: 6pt;
+  border-bottom: 2pt solid #111;
+  page-break-after: avoid;
+}
+
+h2 {
+  font-size: 14pt;
+  font-weight: bold;
+  margin-top: 0.3in;
+  margin-bottom: 6pt;
+  page-break-after: avoid;
+}
+
+h3 {
+  font-size: 12pt;
+  font-weight: bold;
+  margin-top: 0.2in;
+  margin-bottom: 4pt;
+  page-break-after: avoid;
+}
+
+p {
+  margin: 0 0 8pt 0;
+  orphans: 3;
+  widows: 3;
+}
+
+/* Chapter break — each chapter starts on a new page */
+.chapter {
+  page-break-before: always;
+}
+
+.chapter:first-child {
+  page-break-before: auto;
+}
+
+/* Chapter metadata block */
+.chapter-meta {
+  font-family: 'Courier New', monospace;
+  font-size: 9pt;
+  color: #555;
+  margin-bottom: 0.3in;
+  padding: 6pt 8pt;
+  border-left: 3pt solid #ccc;
+  background: #f8f8f8;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8pt 0 12pt 0;
+  font-size: 10pt;
+  page-break-inside: avoid;
+}
+
+th {
+  background: #f0f0f0;
+  border: 1pt solid #999;
+  padding: 4pt 6pt;
+  text-align: left;
+  font-weight: bold;
+}
+
+td {
+  border: 1pt solid #ccc;
+  padding: 4pt 6pt;
+  vertical-align: top;
+}
+
+tr:nth-child(even) td {
+  background: #fafafa;
+}
+
+/* Code blocks */
+code {
+  font-family: 'Courier New', monospace;
+  font-size: 9pt;
+  background: #f4f4f4;
+  padding: 1pt 3pt;
+  border-radius: 2pt;
+}
+
+pre {
+  font-family: 'Courier New', monospace;
+  font-size: 9pt;
+  background: #f4f4f4;
+  padding: 8pt;
+  border: 1pt solid #ddd;
+  border-radius: 3pt;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  page-break-inside: avoid;
+  margin: 8pt 0;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+}
+
+/* Ordered and unordered lists */
+ol, ul {
+  margin: 4pt 0 8pt 0;
+  padding-left: 0.3in;
+}
+
+li {
+  margin-bottom: 3pt;
+}
+
+/* Blockquotes (used for status banners in stubs) */
+blockquote {
+  margin: 8pt 0;
+  padding: 6pt 12pt;
+  border-left: 3pt solid #aaa;
+  color: #555;
+  font-style: italic;
+}
+
+/* Horizontal rules between sections */
+hr {
+  border: none;
+  border-top: 1pt solid #ddd;
+  margin: 0.2in 0;
+}
+
+/* Cover page (Part divider) */
+.part-cover {
+  page-break-before: always;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 6in;
+  text-align: center;
+}
+
+.part-cover h1 {
+  font-size: 36pt;
+  border: none;
+  margin-bottom: 12pt;
+}
+
+.part-cover p {
+  font-size: 14pt;
+  color: #555;
+}
+
+/* Print: hide web-only nav chrome */
+nav, .sidebar, .no-print {
+  display: none !important;
+}
