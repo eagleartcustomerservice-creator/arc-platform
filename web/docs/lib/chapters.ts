@@ -28,7 +28,7 @@ export function getAllChapters(): Chapter[] {
       file: file.trim(),
       status: statusChar === 'x' ? 'complete' : statusChar === '~' ? 'in-progress' : 'not-started',
       part: file.trim().split('/')[0],
-      slug: file.trim().replace('/', '-').replace('.md', ''),
+      slug: file.trim().replaceAll('/', '-').replace('.md', ''),
     });
   }
 
