@@ -48,7 +48,9 @@ function CollapseButton({ collapsed, onToggle }: { collapsed: boolean; onToggle:
     <button
       onClick={onToggle}
       aria-label={collapsed ? 'Expand diagnostics rail' : 'Collapse diagnostics rail'}
-      className="absolute -left-3 top-1/2 -translate-y-1/2 z-10 flex h-6 w-6 items-center justify-center rounded-full border border-gray-700 bg-gray-900 text-gray-500 hover:text-gray-200 hover:border-gray-500 transition-colors shadow-sm"
+      className={`absolute top-1/2 -translate-y-1/2 z-10 flex h-6 w-6 items-center justify-center rounded-full border border-gray-700 bg-gray-900 text-gray-500 hover:text-gray-200 hover:border-gray-500 transition-colors shadow-sm ${
+        collapsed ? 'left-1' : '-left-3'
+      }`}
     >
       <svg
         className={`h-3 w-3 transition-transform duration-200 ${collapsed ? 'rotate-180' : ''}`}
@@ -82,7 +84,7 @@ export function RightDiagnosticsRail({
       className={[
         'relative shrink-0 flex flex-col border-l border-gray-700/60',
         'bg-gray-900/80 overflow-y-auto transition-[width] duration-200',
-        collapsed ? 'w-0 overflow-hidden border-l-0' : 'w-[280px]',
+        collapsed ? 'w-8 overflow-hidden border-l-0' : 'w-[280px]',
       ].join(' ')}
       aria-label="PTT Diagnostics Rail"
     >

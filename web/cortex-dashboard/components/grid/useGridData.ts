@@ -81,7 +81,15 @@ export function useGridData() {
   const auditEvents = useMemo<AuditEvent[]>(() => {
     if (!auditRaw) return [];
     const list = (auditRaw as Record<string, unknown>)?.events ?? (auditRaw as Record<string, unknown>)?.audit;
-    return Array.isArray(list) ? list as AuditEvent[] : [];
+    if (!Array.isArray(list)) return [];
+    return list.map((e: any) => ({
+      id: e.event_id ?? e.id ?? '',
+      type: e.kind ?? e.type ?? '',
+      principal_id: e.subject_id ?? e.principal_id,
+      action: e.action ?? '',
+      result: e.outcome ?? e.result ?? '',
+      timestamp: e.timestamp ?? '',
+    }));
   }, [auditRaw]);
 
   const workflows = useMemo<WorkflowDefinition[]>(() => {

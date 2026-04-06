@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '@arc/shared/hooks/useAuth';
 import { useRuntimePayload } from '../hooks/useRuntimePayload';
 import { RightDiagnosticsRail } from './runtime/RightDiagnosticsRail';
+import { useDaylightMode } from '@arc/shared/hooks/useDaylightMode';
 
 /* ── Nav structure ─────────────────────────────────────────── */
 
@@ -81,17 +82,36 @@ export function CortexShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { logout, isAuthenticated, isLoading } = useAuth();
   const { payload } = useRuntimePayload();
+  const { daylight, toggle: toggleDaylight } = useDaylightMode();
 
   const handleSignOut = async () => {
     await logout();
     router.push('/login');
   };
 
+  // Redirect unauthenticated users to login for all protected routes
+  useEffect(() => {
+    if (!isPublicRoute(pathname) && !isLoading && !isAuthenticated) {
+      router.push('/login');
+    }
+  }, [isLoading, isAuthenticated, pathname, router]);
 
   if (isPublicRoute(pathname)) {
     return <>{children}</>;
   }
 
+  // Show spinner while auth is being verified, and block children from mounting
+  // (prevents polling hooks from firing unauthenticated requests)
+  if (isLoading || !isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-arc-black flex items-center justify-center">
+        <svg className="animate-spin h-8 w-8" viewBox="0 0 24 24" fill="none">
+          <circle className="opacity-20" cx="12" cy="12" r="10" stroke="var(--arc-border-2)" strokeWidth="3" />
+          <path fill="var(--arc-gold-1)" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+        </svg>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -143,11 +163,45 @@ export function CortexShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3 shrink-0">
             <p className="text-sm font-medium text-arc-text-3" aria-label="Current section">Control Dashboard</p>
             <span className="h-4 w-px bg-arc-border-2" aria-hidden="true" />
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-arc-gold-border bg-arc-gold-dim text-xs font-semibold text-arc-gold-1" aria-label="Cortex avatar">J</span>
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-label="Cortex avatar" className="shrink-0">
+              <circle cx="14" cy="14" r="13" stroke="var(--arc-gold-1)" strokeWidth="1.5" fill="none" />
+              <circle cx="14" cy="14" r="11" fill="var(--arc-bg-2)" />
+              <path d="M14 7L18.1 8.3L20.7 11.8L20.7 16.2L18.1 19.7L14 21L9.9 19.7L7.3 16.2L7.3 11.8L9.9 8.3Z" stroke="var(--arc-gold-1)" strokeWidth="1" strokeLinejoin="round" fill="none" />
+              <line x1="14" y1="14" x2="14"   y2="7"    stroke="var(--arc-gold-1)" strokeWidth="0.75" opacity="0.7" />
+              <line x1="14" y1="14" x2="20.7" y2="11.8" stroke="var(--arc-gold-1)" strokeWidth="0.75" opacity="0.7" />
+              <line x1="14" y1="14" x2="18.1" y2="19.7" stroke="var(--arc-gold-1)" strokeWidth="0.75" opacity="0.7" />
+              <line x1="14" y1="14" x2="9.9"  y2="19.7" stroke="var(--arc-gold-1)" strokeWidth="0.75" opacity="0.7" />
+              <line x1="14" y1="14" x2="7.3"  y2="11.8" stroke="var(--arc-gold-1)" strokeWidth="0.75" opacity="0.7" />
+              <circle cx="14" cy="14" r="1.2" fill="var(--arc-gold-1)" />
+            </svg>
             <span className="text-xs text-arc-text-3">Ops Admin</span>
           </div>
           <div className="flex-1" />
           <div className="flex items-center gap-3 shrink-0">
+            {/* Daylight toggle */}
+            <button
+              onClick={toggleDaylight}
+              title={daylight ? 'Switch to night mode' : 'Switch to daylight mode'}
+              className="text-arc-text-3 hover:text-arc-gold-1 transition-colors"
+            >
+              {daylight ? (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+              ) : (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/>
+                  <line x1="12" y1="1" x2="12" y2="3"/>
+                  <line x1="12" y1="21" x2="12" y2="23"/>
+                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                  <line x1="1" y1="12" x2="3" y2="12"/>
+                  <line x1="21" y1="12" x2="23" y2="12"/>
+                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                </svg>
+              )}
+            </button>
             <button
               onClick={handleSignOut}
               className="text-xs text-arc-text-3 hover:text-arc-text-1 transition-colors"
