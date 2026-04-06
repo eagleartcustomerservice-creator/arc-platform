@@ -65,7 +65,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` complete
 | Status | # | Chapter | File |
 |--------|---|---------|------|
 | `[x]` | 16 | Trust Center | `part-4-governance/ch-16-trust-center.md` |
-| `[ ]` | 17 | Licensing Portal | `part-4-governance/ch-17-licensing-portal.md` |
+| `[x]` | 17 | Licensing Portal | `part-4-governance/ch-17-licensing-portal.md` |
 | `[ ]` | 18 | Developer Portal | `part-4-governance/ch-18-developer-portal.md` |
 | `[ ]` | 19 | ARC Exchange | `part-4-governance/ch-19-arc-exchange.md` |
 | `[ ]` | 20 | Gallery Exchange | `part-4-governance/ch-20-gallery-exchange.md` |
