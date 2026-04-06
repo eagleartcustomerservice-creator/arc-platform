@@ -92,7 +92,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` complete
 
 | Status | # | Chapter | File |
 |--------|---|---------|------|
-| `[ ]` | 29 | API Reference | `part-7-developer/ch-29-api-reference.md` |
+| `[x]` | 29 | API Reference | `part-7-developer/ch-29-api-reference.md` |
 | `[ ]` | 30 | Webhooks | `part-7-developer/ch-30-webhooks.md` |
 | `[ ]` | 31 | Capabilities & RBAC | `part-7-developer/ch-31-capabilities-and-rbac.md` |
 | `[ ]` | 32 | Rate Limits & Quotas | `part-7-developer/ch-32-rate-limits-and-quotas.md` |
