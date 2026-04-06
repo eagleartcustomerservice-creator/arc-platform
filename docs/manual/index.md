@@ -58,7 +58,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` complete
 | `[x]` | 12 | Chroma Public | `part-3-creative/ch-12-chroma-public.md` |
 | `[x]` | 13 | CMS Studio | `part-3-creative/ch-13-cms-studio.md` |
 | `[x]` | 14 | CMA Artist | `part-3-creative/ch-14-cma-artist.md` |
-| `[ ]` | 15 | Color Engine | `part-3-creative/ch-15-color-engine.md` |
+| `[x]` | 15 | Color Engine | `part-3-creative/ch-15-color-engine.md` |
 
 ### Part 4 — Governance
 
