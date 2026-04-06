@@ -48,7 +48,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` complete
 | `[x]` | 07 | Eagle Production | `part-2-production/ch-07-eagle-production.md` |
 | `[x]` | 08 | Eagle Merch | `part-2-production/ch-08-eagle-merch.md` |
 | `[x]` | 09 | Eagle Customer | `part-2-production/ch-09-eagle-customer.md` |
-| `[ ]` | 10 | Eagle Print | `part-2-production/ch-10-eagle-print.md` |
+| `[x]` | 10 | Eagle Print | `part-2-production/ch-10-eagle-print.md` |
 | `[ ]` | 11 | EFOS Sublimation Pipeline | `part-2-production/ch-11-efos-sublimation-pipeline.md` |
 
 ### Part 3 — Creative
