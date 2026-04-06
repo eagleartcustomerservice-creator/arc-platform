@@ -20,8 +20,8 @@ describe('ToolOptionsBar', () => {
     expect(screen.getByText(/size/i)).toBeInTheDocument();
   });
 
-  it('shows no-options message for text tool', () => {
+  it('shows size control for text tool', () => {
     render(<ToolOptionsBar activeTool="text" brushSettings={brushSettings} onBrushChange={vi.fn()} />);
-    expect(screen.getByText(/no options/i)).toBeInTheDocument();
+    expect(screen.getByText(/size/i)).toBeInTheDocument();
   });
 });

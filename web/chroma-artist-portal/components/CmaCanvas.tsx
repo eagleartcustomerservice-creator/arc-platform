@@ -1,6 +1,6 @@
 // web/chroma-artist-portal/components/CmaCanvas.tsx
 'use client';
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import { EngineCore, BrushEngine, LayerManager, LayerCompositor, AutoSave } from '@arc/chroma-engine';
 import type { SaveStatus } from '@arc/chroma-engine';
 import type { Tool, BrushSettings, HsbColor, Layer, UndoEntry } from '@/hooks/useEditorState';
@@ -40,6 +40,67 @@ const DEFAULT_BRUSH: BrushSettings = { size: 30, opacity: 100, hardness: 80, flo
 const DEFAULT_COLOR: HsbColor = { h: 0, s: 0, b: 0, a: 100 };
 const DEFAULT_PANNING_REF: React.MutableRefObject<boolean> = { current: false };
 
+// ─── TextOverlay ──────────────────────────────────────────────────────────────
+
+interface TextAnchorState {
+  docX: number; docY: number;
+  cssX: number; cssY: number;
+  zoom: number;
+}
+
+function TextOverlay({
+  anchor, fontSize, onCommit, onCancel,
+}: {
+  anchor: TextAnchorState;
+  fontSize: number;
+  onCommit: (text: string) => void;
+  onCancel: () => void;
+}) {
+  const [value, setValue] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { inputRef.current?.focus(); }, []);
+
+  const visualSize = Math.max(8, fontSize) * anchor.zoom;
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') { e.preventDefault(); onCommit(value); }
+    else if (e.key === 'Escape') { e.preventDefault(); onCancel(); }
+  }
+  function handleBlur() {
+    if (value.trim()) onCommit(value); else onCancel();
+  }
+
+  return (
+    <input
+      ref={inputRef}
+      type="text"
+      value={value}
+      onChange={e => setValue(e.target.value)}
+      onKeyDown={handleKeyDown}
+      onBlur={handleBlur}
+      placeholder="Type…"
+      style={{
+        position: 'absolute',
+        left: anchor.cssX,
+        top: anchor.cssY,
+        fontSize: `${visualSize}px`,
+        fontFamily: 'sans-serif',
+        lineHeight: 1,
+        background: 'transparent',
+        border: 'none',
+        outline: '1px dashed rgba(255,255,255,0.4)',
+        padding: '0 2px',
+        minWidth: 80,
+        color: 'white',
+        caretColor: 'white',
+        zIndex: 10,
+      }}
+    />
+  );
+}
+
+// ─── CmaCanvas ────────────────────────────────────────────────────────────────
+
 export function CmaCanvas({
   docId,
   docWidth, docHeight,
@@ -61,8 +122,11 @@ export function CmaCanvas({
     activeTool, brushSettings, foregroundColor,
     isPanningRef, activeLayerId, layers, onStrokeEnd, onColorPicked, onSaveStatusChange,
   });
-  const onReadyRef      = useRef(onReady);
+  const onReadyRef        = useRef(onReady);
   const onLayersLoadedRef = useRef(onLayersLoaded);
+
+  // Text tool state
+  const [textAnchor, setTextAnchor] = useState<TextAnchorState | null>(null);
 
   // Keep live refs fresh every render
   useEffect(() => { onReadyRef.current = onReady; });
@@ -73,6 +137,38 @@ export function CmaCanvas({
       isPanningRef, activeLayerId, layers, onStrokeEnd, onColorPicked, onSaveStatusChange,
     };
   });
+
+  // Commit typed text onto the active layer
+  const commitText = useCallback((text: string) => {
+    if (!text.trim()) { setTextAnchor(null); return; }
+    const anchor = textAnchor;
+    if (!anchor) return;
+    const layerMgr = layerMgrRef.current;
+    const engine   = engineRef.current;
+    const autoSave = autoSaveRef.current;
+    if (!layerMgr || !engine || !autoSave) { setTextAnchor(null); return; }
+    const { activeLayerId, brushSettings, foregroundColor, onStrokeEnd, onSaveStatusChange } = liveRef.current;
+    if (!activeLayerId) { setTextAnchor(null); return; }
+
+    const before = layerMgr.serialize(activeLayerId);
+    const offscreen = new OffscreenCanvas(docWidth, docHeight);
+    const ctx = offscreen.getContext('2d')!;
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(before), docWidth, docHeight), 0, 0);
+
+    const fontSize = Math.max(8, brushSettings.size);
+    const [r, g, b] = hsbToRgb(foregroundColor.h, foregroundColor.s, foregroundColor.b);
+    ctx.font = `${fontSize}px sans-serif`;
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${foregroundColor.a / 100})`;
+    ctx.fillText(text, anchor.docX, anchor.docY);
+
+    const newPixels = new Uint8Array(ctx.getImageData(0, 0, docWidth, docHeight).data.buffer);
+    layerMgr.loadLayer(activeLayerId, newPixels, engine.gl);
+    onStrokeEnd?.({ layerId: activeLayerId, pixels: before });
+    autoSave.markDirty(activeLayerId);
+    onSaveStatusChange?.(autoSave.getStatus());
+    setTextAnchor(null);
+  }, [textAnchor, docWidth, docHeight]);
 
   // Sync layer metadata changes into LayerManager every render
   useEffect(() => {
@@ -211,6 +307,16 @@ export function CmaCanvas({
         return;
       }
 
+      if (activeTool === 'text') {
+        const rect = canvas.getBoundingClientRect();
+        const doc  = engine.screenToDoc(e.clientX, e.clientY);
+        if (doc) {
+          const zoom = engine.viewport.getState().zoom;
+          setTextAnchor({ docX: doc.x, docY: doc.y, cssX: e.clientX - rect.left, cssY: e.clientY - rect.top, zoom });
+        }
+        return;
+      }
+
       if (activeTool !== 'brush' && activeTool !== 'eraser') return;
       painting = true;
       canvas.setPointerCapture(e.pointerId);
@@ -314,13 +420,25 @@ export function CmaCanvas({
   }, [docId, docWidth, docHeight]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 w-full h-full"
-      style={{
-        display: 'block',
-        cursor: activeTool === 'brush' || activeTool === 'eraser' ? 'crosshair' : 'default',
-      }}
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 w-full h-full"
+        style={{
+          display: 'block',
+          cursor: activeTool === 'text' ? 'text'
+            : activeTool === 'brush' || activeTool === 'eraser' ? 'crosshair'
+            : 'default',
+        }}
+      />
+      {textAnchor && (
+        <TextOverlay
+          anchor={textAnchor}
+          fontSize={brushSettings.size}
+          onCommit={commitText}
+          onCancel={() => setTextAnchor(null)}
+        />
+      )}
+    </>
   );
 }
