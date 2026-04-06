@@ -45,6 +45,7 @@ export function MusicPlayerPopup({ onClose, anchorX, anchorY }: MusicPlayerPopup
   const [vol, setVol] = useState(50);
   const [shuffle, setShuffle] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
+  const [queueExpanded, setQueueExpanded] = useState(false);
   const [queue, setQueue] = useState<QueueTrack[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
   const pollRef = useRef<ReturnType<typeof setInterval>>(undefined);
@@ -105,15 +106,17 @@ export function MusicPlayerPopup({ onClose, anchorX, anchorY }: MusicPlayerPopup
   }, []);
   const setVolume = async (v: number) => { setVol(v); await musicPost('volume', v); };
 
-  // Position popup above the anchor
+  // Position popup above the anchor — pin bottom edge just above button so it grows upward
   const panelW = 280;
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1400;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
   let left = anchorX - panelW / 2;
-  let top = anchorY - 200;
   if (left < 8) left = 8;
   if (left + panelW > vw - 8) left = vw - panelW - 8;
-  if (top < 8) top = anchorY + 30;
+  // bottom is distance from viewport bottom → popup bottom edge sits 8px above anchor
+  const bottom = vh - anchorY + 8;
+  // cap height so it can't overflow the top of the screen
+  const maxPopupH = anchorY - 16;
 
   // Progress percentage
   const progress = np?.duration && np?.position ? (np.position / np.duration) * 100 : 0;
@@ -123,9 +126,9 @@ export function MusicPlayerPopup({ onClose, anchorX, anchorY }: MusicPlayerPopup
       <div
         ref={panelRef}
         className="pointer-events-auto absolute"
-        style={{ left, top, width: panelW, animation: 'fadeZoomIn 200ms ease-out' }}
+        style={{ left, bottom, width: panelW, animation: 'fadeZoomIn 200ms ease-out', maxHeight: maxPopupH, display: 'flex', flexDirection: 'column' }}
       >
-        <div className="rounded-xl border border-arc-gold-border/25 bg-[rgba(8,8,12,0.95)] shadow-2xl overflow-hidden backdrop-blur-xl">
+        <div className="rounded-xl border border-arc-gold-border/25 bg-[rgba(8,8,12,0.95)] shadow-2xl backdrop-blur-xl overflow-hidden flex flex-col" style={{ minHeight: 0 }}>
           {/* Now playing info */}
           <div className="px-4 pt-4 pb-2">
             {hasTrack ? (
@@ -223,24 +226,39 @@ export function MusicPlayerPopup({ onClose, anchorX, anchorY }: MusicPlayerPopup
 
           {/* Queue/playlist drawer */}
           {showQueue && (
-            <div className="border-t border-white/10 max-h-48 overflow-y-auto">
+            <div className={`border-t border-white/10 flex flex-col min-h-0 ${queueExpanded ? 'flex-1' : ''}`}>
               {queue.length === 0 ? (
                 <p className="text-[11px] text-arc-text-3 text-center py-3">No queue data</p>
               ) : (
-                <ul>
-                  {queue.map((track, i) => (
-                    <li
-                      key={i}
-                      className={`flex items-center gap-2 px-4 py-2 text-[11px] border-b border-white/5 last:border-0 ${track.isCurrent ? 'bg-cyan-400/10' : 'hover:bg-white/5'}`}
+                <>
+                  <div className={`overflow-y-auto transition-all duration-200 ${queueExpanded ? 'flex-1 min-h-0' : 'max-h-[130px]'}`}>
+                    <ul>
+                      {queue.map((track, i) => (
+                        <li
+                          key={i}
+                          className={`flex items-center gap-2 px-4 py-2 text-[11px] border-b border-white/5 last:border-0 ${track.isCurrent ? 'bg-cyan-400/10' : 'hover:bg-white/5'}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${track.isCurrent ? 'bg-cyan-400' : 'bg-white/10'}`} />
+                          <span className="truncate text-arc-text-1">{track.name}</span>
+                          {track.artist && (
+                            <span className="text-arc-text-3 shrink-0 ml-auto text-[10px]">{track.artist}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  {queue.length > 4 && (
+                    <button
+                      onClick={() => setQueueExpanded(e => !e)}
+                      className="w-full flex items-center justify-center gap-1 py-1.5 text-[10px] text-arc-text-3 hover:text-arc-text-1 border-t border-white/5 transition-colors"
                     >
-                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${track.isCurrent ? 'bg-cyan-400' : ''}`} />
-                      <span className="truncate text-arc-text-1">{track.name}</span>
-                      {track.artist && (
-                        <span className="text-arc-text-3 shrink-0 ml-auto text-[10px]">{track.artist}</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" className={`transition-transform duration-200 ${queueExpanded ? 'rotate-180' : ''}`}>
+                        <path d="M7 10l5 5 5-5z"/>
+                      </svg>
+                      {queueExpanded ? 'Show less' : `Show all ${queue.length}`}
+                    </button>
+                  )}
+                </>
               )}
             </div>
           )}
