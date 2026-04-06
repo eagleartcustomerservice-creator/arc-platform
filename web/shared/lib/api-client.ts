@@ -1978,6 +1978,12 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   const reqHeaders: Record<string, string> = {
     'Accept': 'application/json',
     'X-Request-Id': requestId,
+    // Node.js 22.10.x (undici) has a TransformStream teardown bug that fires
+    // after a compressed response body is fully consumed.  Disabling
+    // content-encoding negotiation for Node-side fetches avoids the faulty
+    // decompression path entirely.  Browsers override this header themselves
+    // so client-side calls are unaffected.
+    'Accept-Encoding': 'identity',
     ...headers,
   };
 
@@ -3795,6 +3801,16 @@ export const api = {
         if (isAuthOrNetworkError(error)) {
           return demoTopology;
         }
+        throw error;
+      }
+    },
+
+    getPrinterStatus: async (): Promise<{ printers: Record<string, unknown>[] }> => {
+      if (!_accessToken) return { printers: [] };
+      try {
+        return await request<{ printers: Record<string, unknown>[] }>('/eagle/config/printers/status');
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return { printers: [] };
         throw error;
       }
     },
@@ -7666,6 +7682,178 @@ export const api = {
     /** Get fractional stats */
     getFractionalStats: async (): Promise<any> => {
       return request('/ops/fractional-stats', { unwrapData: false });
+    },
+  },
+
+  // --- Eagle: Sublimation Jobs & Materials ---
+  eagleSublimation: {
+    listMaterials: async (): Promise<any> => {
+      if (!_accessToken) return { materials: [] };
+      try {
+        return await request('/eagle/sublimation/materials', { unwrapData: false });
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return { materials: [] };
+        throw error;
+      }
+    },
+
+    createJob: async (payload: Record<string, any>): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request('/eagle/sublimation/jobs', { method: 'POST', body: payload, unwrapData: false });
+    },
+
+    listTemplates: async (): Promise<any> => {
+      if (!_accessToken) return { templates: [] };
+      try {
+        return await request('/eagle/sublimation/templates', { unwrapData: false });
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return { templates: [] };
+        throw error;
+      }
+    },
+
+    getTemplate: async (templateId: string): Promise<any> => {
+      if (!_accessToken) return null;
+      try {
+        return await request(`/eagle/sublimation/templates/${encodeURIComponent(templateId)}`, { unwrapData: false });
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return null;
+        throw error;
+      }
+    },
+  },
+
+  // --- Eagle: Sublimation Calibration ---
+  eagleCalibration: {
+    listSessions: async (): Promise<any> => {
+      if (!_accessToken) return { sessions: [] };
+      try {
+        return await request('/eagle/sublimation/calibration/sessions', { unwrapData: false });
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return { sessions: [] };
+        throw error;
+      }
+    },
+
+    createSession: async (materialId: string, gridSize: number): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request('/eagle/sublimation/calibration/sessions', {
+        method: 'POST',
+        body: { material_id: materialId, grid_size: gridSize },
+        unwrapData: false,
+      });
+    },
+
+    generateChart: async (sessionId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/sublimation/calibration/sessions/${encodeURIComponent(sessionId)}/chart`, {
+        method: 'POST',
+        unwrapData: false,
+      });
+    },
+
+    markPrinted: async (sessionId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/sublimation/calibration/sessions/${encodeURIComponent(sessionId)}/printed`, {
+        method: 'POST',
+        unwrapData: false,
+      });
+    },
+
+    importMeasurements: async (sessionId: string, file: File): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(
+        `${_baseUrl}${_apiPrefix}/eagle/sublimation/calibration/sessions/${encodeURIComponent(sessionId)}/import`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${_accessToken}`,
+            'X-Request-ID': crypto.randomUUID(),
+          },
+          body: formData,
+        },
+      );
+      return res.json();
+    },
+
+    analyze: async (sessionId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/sublimation/calibration/sessions/${encodeURIComponent(sessionId)}/analyze`, {
+        method: 'POST',
+        unwrapData: false,
+      });
+    },
+
+    applyCorrection: async (sessionId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/sublimation/calibration/sessions/${encodeURIComponent(sessionId)}/apply`, {
+        method: 'POST',
+        unwrapData: false,
+      });
+    },
+  },
+
+  // --- Eagle: Production Queue ---
+  eagleProduction: {
+    listJobs: async (params?: { technology?: string[]; search?: string }): Promise<any> => {
+      if (!_accessToken) return { jobs: [] };
+      try {
+        const qs = new URLSearchParams();
+        if (params?.technology?.length) {
+          params.technology.forEach((t) => qs.append('technology', t));
+        }
+        if (params?.search) qs.set('search', params.search);
+        const q = qs.toString();
+        return await request(`/eagle/production/jobs${q ? `?${q}` : ''}`, { unwrapData: false });
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return { jobs: [] };
+        throw error;
+      }
+    },
+
+    getJob: async (jobId: string): Promise<any> => {
+      if (!_accessToken) return null;
+      try {
+        return await request(`/eagle/production/jobs/${encodeURIComponent(jobId)}`, { unwrapData: false });
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return null;
+        throw error;
+      }
+    },
+
+    advanceJob: async (jobId: string, toState: string, reason?: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/production/jobs/${encodeURIComponent(jobId)}/advance`, {
+        method: 'POST',
+        body: { to_state: toState, ...(reason ? { reason } : {}) },
+        unwrapData: false,
+      });
+    },
+
+    retryJob: async (jobId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/production/jobs/${encodeURIComponent(jobId)}/retry`, {
+        method: 'POST',
+        unwrapData: false,
+      });
+    },
+
+    cancelJob: async (jobId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/production/jobs/${encodeURIComponent(jobId)}/cancel`, {
+        method: 'POST',
+        unwrapData: false,
+      });
+    },
+
+    reprintJob: async (jobId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/production/jobs/${encodeURIComponent(jobId)}/reprint`, {
+        method: 'POST',
+        unwrapData: false,
+      });
     },
   },
 };
