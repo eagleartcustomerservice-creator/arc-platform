@@ -1,10 +1,13 @@
 # ─────────────────────────────────────────────────────────────────
 # ARC Docs Portal
 #
-# Must be built from the repo root so both web/docs and docs/manual
-# are in the build context:
+# Build context: web/  (same as Dockerfile.portal)
+# Manual content injected via a named BuildKit context:
 #
-#   docker build -f web/docs/Dockerfile -t arc-docs .
+#   docker build \
+#     -f web/docs/Dockerfile \
+#     --build-context manual=docs/manual \
+#     web/
 # ─────────────────────────────────────────────────────────────────
 
 # ── Stage 1: Build ───────────────────────────────────────────────
@@ -12,17 +15,14 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-# Web workspace root (deps + shared)
-COPY web/package.json web/package-lock.json* ./
-COPY web/tsconfig.base.json ./
-COPY web/shared/ ./shared/
+# Web workspace root (same layout as Dockerfile.portal)
+COPY package.json package-lock.json* ./
+COPY tsconfig.base.json ./
+COPY shared/ ./shared/
+COPY docs/ ./docs/
 
-# Docs portal source
-COPY web/docs/ ./docs/
-
-# Manual content — placed alongside the portal so DOCS_MANUAL_DIR
-# can resolve it as a sibling directory inside the image
-COPY docs/manual/ ./manual/
+# Manual content from named build context (docs/manual/)
+COPY --from=manual . ./manual/
 
 RUN npm ci
 
