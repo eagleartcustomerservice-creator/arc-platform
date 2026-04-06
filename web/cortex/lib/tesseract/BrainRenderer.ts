@@ -107,8 +107,8 @@ export function drawBrain(
   for (const ed of edgeData) {
     if (!ed) continue;
     const { a, b, avgD, domainColor, activityIntens } = ed;
-    const baseAlpha = 0.35 + activityIntens * 0.5; // 0.35 base → 0.85 max
-    const alpha = Math.min(0.85, baseAlpha * (0.85 + 0.3 * glow)) * (active ? 1.0 : 0.7);
+    const baseAlpha = 0.55 + activityIntens * 0.40; // 0.55 base → 0.95 max
+    const alpha = Math.min(1.0, baseAlpha * (0.85 + 0.3 * glow)) * (active ? 1.0 : 0.75);
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
@@ -177,7 +177,7 @@ export function drawBrain(
   for (const sp of subsystemPositions) {
     ctx.beginPath();
     ctx.arc(sp.x, sp.y, 3, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(${GOLD[0]},${GOLD[1]},${GOLD[2]},0.5)`;
+    ctx.fillStyle = `rgba(${GOLD[0]},${GOLD[1]},${GOLD[2]},0.82)`;
     ctx.fill();
   }
 
@@ -206,9 +206,9 @@ export function drawBrain(
   const sortedVerts = [...projected].sort((a, b) => a.depth - b.depth);
   for (const p of sortedVerts) {
     const intensity = intensities[p.index] ?? 0;
-    const baseAlpha = Math.max(0.35, Math.min(1, p.depth * 0.65));
+    const baseAlpha = Math.max(0.55, Math.min(1, p.depth * 0.75));
     const glowMult = regimeGlowMultiplier(p.index);
-    const alpha = Math.min(1, baseAlpha * (0.4 + intensity * 0.6) * glowMult);
+    const alpha = Math.min(1, baseAlpha * (0.6 + intensity * 0.4) * glowMult);
     const r = 3.5 + intensity * 5.5;
     const vertColor = domainColorFor(p.index);
 
@@ -349,15 +349,12 @@ export function drawBrain(
     const yScale   = 0.35;
     const shear    = 0.20;
     const outerR   = ringR * 1.15;
-    const innerR   = ringR * 0.85;
+    const innerR   = ringR * 0.82;
     const midR     = (outerR + innerR) / 2;
     const halfBand = (outerR - innerR) / 2;
     // Tilt amplitude for depth normalization: max |yScale·sin − shear·cos|
     const TILT_AMP = Math.sqrt(yScale * yScale + shear * shear); // ≈ 0.403
     const CSEG     = 180;   // color segments
-    const waveAmp  = halfBand * 0.40;  // ±40% band-width wave
-    const waveFreq = 6;                 // 6 undulations per revolution
-    const wavePhase = state.ringWavePhase ?? 0;
 
     ctx.save();
     ctx.translate(rcx, rcy);
@@ -366,11 +363,10 @@ export function drawBrain(
     for (let i = 0; i < CSEG; i++) {
       const t1 = (i / CSEG) * Math.PI * 2;
       const t2 = ((i + 1) / CSEG) * Math.PI * 2;
-      const hue = (i / CSEG) * 360; // 0° red → 360° red (full wheel)
+      const hue = 250 + 60 * Math.sin((i / CSEG) * Math.PI * 2); // oscillates 190°–310°, seamless wrap
 
-      // Wave modulates band half-width independently at each angle
-      const hw1 = halfBand + waveAmp * Math.sin(waveFreq * t1 + wavePhase);
-      const hw2 = halfBand + waveAmp * Math.sin(waveFreq * t2 + wavePhase);
+      const hw1 = halfBand;
+      const hw2 = halfBand;
 
       // Ellipse transform: x(t,r) = r·cos(t),  y(t,r) = yScale·r·sin(t) − shear·r·cos(t)
       const ox1 = (midR + hw1) * Math.cos(t1);
@@ -398,10 +394,42 @@ export function drawBrain(
       ctx.fill();
     }
 
+    // ── Magenta traveling highlight (Gaussian pulse orbiting the static base) ─
+    const wavePhase = state.ringWavePhase ?? 0;
+    const sigma = 0.55; // spread in radians (~63° FWHM)
+    for (let i = 0; i < CSEG; i++) {
+      const t1 = (i / CSEG) * Math.PI * 2;
+      const t2 = ((i + 1) / CSEG) * Math.PI * 2;
+      const tm = (t1 + t2) / 2;
+      // Wrap-aware angular distance from the travelling peak
+      let d = ((tm - wavePhase) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      if (d > Math.PI) d = Math.PI * 2 - d;
+      const gaussian = Math.exp(-(d * d) / (2 * sigma * sigma));
+      const ySinTilt = yScale * Math.sin(t1) - shear * Math.cos(t1);
+      const depthFactor = (ySinTilt + TILT_AMP) / (2 * TILT_AMP);
+      const alpha = gaussian * 0.72 * depthFactor;
+      if (alpha < 0.01) continue;
+      const ox1 = (midR + halfBand) * Math.cos(t1);
+      const oy1 = yScale * (midR + halfBand) * Math.sin(t1) - shear * (midR + halfBand) * Math.cos(t1);
+      const ox2 = (midR + halfBand) * Math.cos(t2);
+      const oy2 = yScale * (midR + halfBand) * Math.sin(t2) - shear * (midR + halfBand) * Math.cos(t2);
+      const ix1 = (midR - halfBand) * Math.cos(t1);
+      const iy1 = yScale * (midR - halfBand) * Math.sin(t1) - shear * (midR - halfBand) * Math.cos(t1);
+      const ix2 = (midR - halfBand) * Math.cos(t2);
+      const iy2 = yScale * (midR - halfBand) * Math.sin(t2) - shear * (midR - halfBand) * Math.cos(t2);
+      ctx.beginPath();
+      ctx.moveTo(ox1, oy1);
+      ctx.lineTo(ox2, oy2);
+      ctx.lineTo(ix2, iy2);
+      ctx.lineTo(ix1, iy1);
+      ctx.closePath();
+      ctx.fillStyle = `hsla(308, 100%, 68%, ${alpha})`;
+      ctx.fill();
+    }
+
     // ── Cassini-style band lines over the color wheel ─────────────────────
     const bandLines = [
-      { r: ringR * 0.885, width: 0.8 },
-      { r: ringR * 0.935, width: 1.2 },
+      { r: ringR * 0.950, width: 1.2 },
       { r: ringR * 0.978, width: 0.6 },
       { r: ringR * 1.025, width: 1.0 },
       { r: ringR * 1.085, width: 0.7 },
@@ -411,8 +439,7 @@ export function drawBrain(
       ctx.beginPath();
       for (let i = 0; i <= STEPS; i++) {
         const t = (i / STEPS) * Math.PI * 2;
-        // Subtle wave on the bands (40% of fill wave amplitude)
-        const rw = band.r + waveAmp * 0.4 * Math.sin(waveFreq * t + wavePhase);
+        const rw = band.r;
         const x = rw * Math.cos(t);
         const y = yScale * rw * Math.sin(t) - shear * rw * Math.cos(t);
         i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);

@@ -21,6 +21,8 @@ interface CortexBrainVizProps {
   chatBarVisible?: boolean;
   /** External portal overlay canvas ref (rendered above sidebar/rail) */
   portalCanvasRef?: React.RefObject<HTMLCanvasElement | null>;
+  /** Daylight mode — boosts star/matrix contrast for outdoor visibility */
+  daylight?: boolean;
 }
 
 /* ── Palette ───────────────────────────────────────────── */
@@ -39,6 +41,7 @@ function useMatrixRain(
   _ready?: boolean,
   thoughtPoolRef?: React.RefObject<{ getFragment(): ThoughtFragment | null; ratio: number } | null>,
   colsRef?: React.MutableRefObject<RainColumn[]>,
+  daylightRef?: React.RefObject<boolean>,
 ) {
   // Column state: { y: vertical position, z: depth (0-1, 1=closest to viewer) }
   const cols = useRef<RainColumn[]>([]);
@@ -49,7 +52,8 @@ function useMatrixRain(
     if (!cvs) return;
     const ctx = cvs.getContext('2d');
     if (!ctx) return;
-    const fs = 13;
+    const fs = 13;          // character size / fall-speed unit (unchanged)
+    const colSpacing = 17;  // wider column spacing → ~25% fewer streams
     let w = 0, h = 0;
 
     const resize = () => {
@@ -58,7 +62,7 @@ function useMatrixRain(
       w = r.width; h = r.height;
       cvs.width = w * dpr; cvs.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.ceil(w / fs);
+      const n = Math.ceil(w / colSpacing);
       if (cols.current.length !== n) {
         cols.current = Array.from({ length: n }, () => ({
           y: Math.random() * h / fs,
@@ -118,7 +122,7 @@ function useMatrixRain(
 
         // Horizontal perspective convergence
         const centerX = w / 2;
-        const normalX = i * fs + (fs - scaledFs) / 2;
+        const normalX = i * colSpacing + (colSpacing - scaledFs) / 2;
         const perspective = z < 0.6 ? (0.6 - z) * 0.3 : 0;
         const xOffset = (normalX - centerX) * (1 - perspective);
         const x = centerX + xOffset;
@@ -139,18 +143,20 @@ function useMatrixRain(
 
           if (br < 0.01) continue; // skip invisible chars
 
+          const dl = daylightRef?.current ?? false;
+          const dlMult = dl ? 1.5 : 1.0;
           const isHead = si === 0; // newest character is the "head"
           if (isHead) {
-            const headBr = Math.min(1, br + 0.3 + z * 0.2);
+            const headBr = Math.min(1, (br + 0.3 + z * 0.2) * dlMult);
             if (s.isThought) {
               ctx.fillStyle = `rgba(128,240,255,${headBr})`;
             } else {
               ctx.fillStyle = `rgba(${C_BR[0]},${C_BR[1]},${C_BR[2]},${headBr})`;
             }
           } else if (s.isThought) {
-            ctx.fillStyle = `rgba(128,240,255,${Math.min(1, br + 0.05)})`;
+            ctx.fillStyle = `rgba(128,240,255,${Math.min(1, (br + 0.05) * dlMult)})`;
           } else {
-            ctx.fillStyle = `rgba(${C[0]},${C[1]},${C[2]},${Math.min(1, br)})`;
+            ctx.fillStyle = `rgba(${C[0]},${C[1]},${C[2]},${Math.min(1, br * dlMult)})`;
           }
           ctx.fillText(s.ch, x, sy);
         }
@@ -211,6 +217,7 @@ function useParticles(
   active: boolean,
   _ready?: boolean,
   intensitiesRef?: React.RefObject<Float32Array | null>,
+  daylightRef?: React.RefObject<boolean>,
 ) {
   const pts = useRef<Array<{x:number;y:number;vx:number;vy:number;life:number;max:number;s:number;group:number}>>([]);
   const raf = useRef(0);
@@ -284,9 +291,10 @@ function useParticles(
         const a = prog < 0.15 ? prog / 0.15 : 1 - (prog - 0.15) / 0.85;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI*2);
         const c = GROUP_COLORS[p.group];
-        ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${a*0.8})`; ctx.fill();
+        const pdl = daylightRef?.current ?? false;
+        ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${pdl ? Math.min(1, a*1.2) : a*0.8})`; ctx.fill();
         ctx.beginPath(); ctx.arc(p.x, p.y, p.s*4, 0, Math.PI*2);
-        ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${a*0.08})`; ctx.fill();
+        ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${pdl ? a*0.18 : a*0.08})`; ctx.fill();
         alive.push(p);
       }
       for (let i = 0; i < alive.length; i++) {
@@ -300,7 +308,7 @@ function useParticles(
             const mg = (ca[1] + cb[1]) >> 1;
             const mb = (ca[2] + cb[2]) >> 1;
             ctx.beginPath(); ctx.moveTo(alive[i].x, alive[i].y); ctx.lineTo(alive[j].x, alive[j].y);
-            ctx.strokeStyle = `rgba(${mr},${mg},${mb},${(1-d/90)*0.2})`; ctx.lineWidth = 0.5; ctx.stroke();
+            ctx.strokeStyle = `rgba(${mr},${mg},${mb},${(1-d/90)*(daylightRef?.current ? 0.4 : 0.2)})`; ctx.lineWidth = 0.5; ctx.stroke();
           }
         }
       }
@@ -315,13 +323,17 @@ function useParticles(
 /* ────────────────────────────────────────────────────────
    Main Component — fills its parent container entirely
    ──────────────────────────────────────────────────────── */
-function CortexBrainVizInner({ active, streamText = '', showCube = true, eventStream, chatBarVisible = false, portalCanvasRef }: CortexBrainVizProps) {
+function CortexBrainVizInner({ active, streamText = '', showCube = true, eventStream, chatBarVisible = false, portalCanvasRef, daylight = false }: CortexBrainVizProps) {
   const starfieldRef = useRef<HTMLCanvasElement>(null);
   const matrixRef = useRef<HTMLCanvasElement>(null);
   const particleRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
+  const daylightRef = useRef(daylight);
+  useEffect(() => { daylightRef.current = daylight; }, [daylight]);
 
   const hoveredThoughtRef = useRef<{ fragment: ThoughtFragment; x: number; y: number } | null>(null);
+  const autoShownRef = useRef<ThoughtFragment | null>(null);
+  const autoHideTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cardRef = useRef<HTMLDivElement>(null);
   const containerDivRef = useRef<HTMLDivElement>(null);
   const colsExternalRef = useRef<RainColumn[]>([]);
@@ -398,14 +410,17 @@ function CortexBrainVizInner({ active, streamText = '', showCube = true, eventSt
 
     const drawStar = (star: Star, alpha: number, isSparkle: boolean) => {
       const { x, y, color } = star;
+      const dl = daylightRef.current;
+      const dlMult = dl ? 1.8 : 1.0;
+      const boostedAlpha = Math.min(1, alpha * dlMult);
       const r = isSparkle ? star.radius * 1.5 : star.radius;
       const gr = isSparkle ? star.glowRadius * 1.4 : star.glowRadius;
       const [cr, cg, cb] = color;
 
-      // Outer glow — soft radial gradient
+      // Outer glow — soft radial gradient, wider and stronger in daylight
       const glow = ctx.createRadialGradient(x, y, 0, x, y, gr);
-      glow.addColorStop(0, `rgba(${cr},${cg},${cb},${(alpha * 0.3).toFixed(3)})`);
-      glow.addColorStop(0.3, `rgba(${cr},${cg},${cb},${(alpha * 0.08).toFixed(3)})`);
+      glow.addColorStop(0, `rgba(${cr},${cg},${cb},${(boostedAlpha * (dl ? 0.55 : 0.3)).toFixed(3)})`);
+      glow.addColorStop(0.3, `rgba(${cr},${cg},${cb},${(boostedAlpha * (dl ? 0.18 : 0.08)).toFixed(3)})`);
       glow.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
       ctx.beginPath();
       ctx.arc(x, y, gr, 0, Math.PI * 2);
@@ -414,18 +429,18 @@ function CortexBrainVizInner({ active, streamText = '', showCube = true, eventSt
 
       // Core — bright white-hot center with color fringe
       const core = ctx.createRadialGradient(x, y, 0, x, y, r * 1.5);
-      core.addColorStop(0, `rgba(255,255,255,${Math.min(1, alpha * 1.2).toFixed(3)})`);
-      core.addColorStop(0.4, `rgba(${cr},${cg},${cb},${(alpha * 0.9).toFixed(3)})`);
+      core.addColorStop(0, `rgba(255,255,255,${Math.min(1, boostedAlpha * 1.2).toFixed(3)})`);
+      core.addColorStop(0.4, `rgba(${cr},${cg},${cb},${Math.min(1, boostedAlpha * 0.9).toFixed(3)})`);
       core.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
       ctx.beginPath();
       ctx.arc(x, y, r * 1.5, 0, Math.PI * 2);
       ctx.fillStyle = core;
       ctx.fill();
 
-      // Diffraction spikes — thin cross on bright stars
-      if ((star.hasDiffraction || isSparkle) && r > 0.8) {
+      // Diffraction spikes — always on in daylight; 60% chance otherwise
+      if ((star.hasDiffraction || isSparkle || dl) && r > 0.8) {
         const spikeLen = isSparkle ? gr * 1.2 : gr * 0.8;
-        const spikeAlpha = alpha * (isSparkle ? 0.5 : 0.25);
+        const spikeAlpha = boostedAlpha * (isSparkle ? 0.6 : dl ? 0.45 : 0.25);
         ctx.strokeStyle = `rgba(${cr},${cg},${cb},${spikeAlpha.toFixed(3)})`;
         ctx.lineWidth = isSparkle ? 0.8 : 0.5;
 
@@ -468,8 +483,8 @@ function CortexBrainVizInner({ active, streamText = '', showCube = true, eventSt
         const twinkle = 0.5 + 0.5 * Math.sin(time * star.twinkleSpeed + star.twinklePhase);
         const alpha = star.baseAlpha * (0.5 + twinkle * 0.5);
 
-        // Rare sparkle flash
-        const isSparkle = Math.random() < 0.001;
+        // Rare sparkle flash — more frequent in daylight so they're noticeable
+        const isSparkle = Math.random() < (daylightRef.current ? 0.002 : 0.001);
         const finalAlpha = isSparkle ? Math.min(1, alpha + 0.4) : alpha;
 
         drawStar(star, finalAlpha, isSparkle);
@@ -499,8 +514,92 @@ function CortexBrainVizInner({ active, streamText = '', showCube = true, eventSt
   const portalHealthRef = usePortalHealth();
 
   // Pass `ready` so effects re-fire once the canvas refs are attached to the DOM
-  useMatrixRain(matrixRef, active, intensity, ready, thoughtPoolRef, colsExternalRef);
-  useParticles(particleRef, active, ready, intensitiesRef);
+  useMatrixRain(matrixRef, active, intensity, ready, thoughtPoolRef, colsExternalRef, daylightRef);
+  useParticles(particleRef, active, ready, intensitiesRef, daylightRef);
+
+  /* ── Card positioning helper ── */
+  const positionCard = useCallback((colIdx: number) => {
+    const card = cardRef.current;
+    const container = containerDivRef.current;
+    if (!card || !container) return;
+    const rect = container.getBoundingClientRect();
+    const fs = 13;
+    const colX = colIdx * fs + fs / 2;
+    const cardW = 280, cardH = 110;
+    const brainCx = rect.width / 2;
+    const brainCy = rect.height * 0.46;
+    const dx = colX - brainCx;
+    const normalized = Math.max(-1, Math.min(1, dx / (brainCx * 0.65)));
+    const angle = -Math.PI / 2 + normalized * (Math.PI / 4);
+    const radius = 190;
+    const bubbleX = brainCx + Math.cos(angle) * radius;
+    const bubbleY = brainCy + Math.sin(angle) * radius;
+    const left = Math.max(8, Math.min(bubbleX - cardW / 2, rect.width - cardW - 8));
+    const top  = Math.max(8, Math.min(bubbleY - cardH / 2, rect.height - cardH - 8));
+    card.style.left = `${left}px`;
+    card.style.top  = `${top}px`;
+  }, []);
+
+  const populateCard = useCallback((fragment: ThoughtFragment) => {
+    const card = cardRef.current;
+    if (!card) return;
+    const typeEl = card.querySelector('.thought-type') as HTMLElement;
+    const textEl = card.querySelector('.thought-text') as HTMLElement;
+    const metaEl = card.querySelector('.thought-meta') as HTMLElement;
+    if (typeEl) {
+      const colors: Record<string, string> = {
+        task: '#d4a03c', goal: '#67e8f9', agent: '#4ade80',
+        event: '#ccc', learning: '#a78bfa', entity: '#67e8f9',
+      };
+      typeEl.textContent = fragment.type.toUpperCase();
+      typeEl.style.color = colors[fragment.type] ?? '#ccc';
+    }
+    if (textEl) textEl.textContent = fragment.text;
+    if (metaEl) {
+      const ago = Math.round((Date.now() - fragment.timestamp) / 1000);
+      const timeStr = ago < 60 ? `${ago}s ago` : `${Math.round(ago / 60)}m ago`;
+      metaEl.textContent = fragment.status ? `${fragment.status} · ${timeStr}` : timeStr;
+    }
+  }, []);
+
+  const showCard = useCallback((opacity: '0' | '1', clickable: boolean) => {
+    const card = cardRef.current;
+    if (!card) return;
+    card.style.opacity = opacity;
+    card.style.pointerEvents = clickable ? 'auto' : 'none';
+  }, []);
+
+  /* ── Auto-show interval — surfaces random thought bubbles every ~8s ── */
+  useEffect(() => {
+    if (!ready) return;
+    const interval = setInterval(() => {
+      // Don't interrupt user hover
+      if (hoveredThoughtRef.current) return;
+      const cols = colsExternalRef.current;
+      const thoughtCols = cols
+        .map((col, i) => ({ col, i }))
+        .filter(({ col }) => col.isThought && col.fragment);
+      if (thoughtCols.length === 0) return;
+      const { col, i } = thoughtCols[Math.floor(Math.random() * thoughtCols.length)];
+      const fragment = col.fragment!;
+      autoShownRef.current = fragment;
+      col.frozen = true;
+      positionCard(i);
+      populateCard(fragment);
+      showCard('1', true);
+      if (autoHideTimerRef.current) clearTimeout(autoHideTimerRef.current);
+      autoHideTimerRef.current = setTimeout(() => {
+        if (hoveredThoughtRef.current) return; // user took over
+        autoShownRef.current = null;
+        col.frozen = false;
+        showCard('0', false);
+      }, 5000);
+    }, 8000);
+    return () => {
+      clearInterval(interval);
+      if (autoHideTimerRef.current) clearTimeout(autoHideTimerRef.current);
+    };
+  }, [ready, positionCard, populateCard, showCard]);
 
   /* ── Event handlers for thought column interaction ── */
 
@@ -518,7 +617,8 @@ function CortexBrainVizInner({ active, streamText = '', showCube = true, eventSt
     if (mx >= stageLeft && mx <= stageLeft + stageW && my >= stageTop && my <= stageTop + stageH) {
       if (hoveredThoughtRef.current) {
         hoveredThoughtRef.current = null;
-        if (cardRef.current) cardRef.current.style.display = 'none';
+        // Only hide if there's no auto-shown card still running
+        if (!autoShownRef.current) showCard('0', false);
         for (const col of colsExternalRef.current) col.frozen = false;
       }
       return;
@@ -531,59 +631,36 @@ function CortexBrainVizInner({ active, streamText = '', showCube = true, eventSt
       if (!col.isThought || !col.fragment) continue;
       const colX = colIdx * fs + fs / 2;
       if (Math.abs(mx - colX) < 16 && my > 0 && my < rect.height) {
+        // Cancel any pending auto-hide — user is hovering now
+        if (autoHideTimerRef.current) { clearTimeout(autoHideTimerRef.current); autoHideTimerRef.current = undefined; }
+        autoShownRef.current = null;
         col.frozen = true;
         hoveredThoughtRef.current = { fragment: col.fragment, x: mx, y: my };
         found = true;
-
-        if (cardRef.current) {
-          const cardW = 280, cardH = 120;
-          const maxX = rect.width - cardW - 8;
-          const maxY = rect.height - cardH - 8;
-          cardRef.current.style.display = 'block';
-          cardRef.current.style.left = `${Math.max(8, Math.min(mx + 20, maxX))}px`;
-          cardRef.current.style.top = `${Math.max(8, Math.min(my, maxY))}px`;
-
-          const typeEl = cardRef.current.querySelector('.thought-type') as HTMLElement;
-          const textEl = cardRef.current.querySelector('.thought-text') as HTMLElement;
-          const metaEl = cardRef.current.querySelector('.thought-meta') as HTMLElement;
-          if (typeEl) {
-            const colors: Record<string, string> = {
-              task: '#d4a03c', goal: '#67e8f9', agent: '#4ade80',
-              event: '#ccc', learning: '#a78bfa', entity: '#67e8f9',
-            };
-            typeEl.textContent = col.fragment.type.toUpperCase();
-            typeEl.style.color = colors[col.fragment.type] ?? '#ccc';
-          }
-          if (textEl) textEl.textContent = col.fragment.text;
-          if (metaEl) {
-            const ago = Math.round((Date.now() - col.fragment.timestamp) / 1000);
-            const timeStr = ago < 60 ? `${ago}s ago` : `${Math.round(ago / 60)}m ago`;
-            metaEl.textContent = col.fragment.status
-              ? `${col.fragment.status} · ${timeStr}`
-              : timeStr;
-          }
-        }
+        positionCard(colIdx);
+        populateCard(col.fragment);
+        showCard('1', true);
         break;
       }
     }
 
     if (!found && hoveredThoughtRef.current) {
       hoveredThoughtRef.current = null;
-      if (cardRef.current) cardRef.current.style.display = 'none';
+      if (!autoShownRef.current) showCard('0', false);
       for (const col of colsExternalRef.current) col.frozen = false;
     }
-  }, []);
+  }, [positionCard, populateCard, showCard]);
 
   const handleMouseLeave = useCallback(() => {
     hoveredThoughtRef.current = null;
-    if (cardRef.current) cardRef.current.style.display = 'none';
+    // Don't hide if an auto-shown card is still on its timer
+    if (!autoShownRef.current) showCard('0', false);
     for (const col of colsExternalRef.current) col.frozen = false;
-  }, []);
+  }, [showCard]);
 
   const handleClick = useCallback(() => {
-    const hovered = hoveredThoughtRef.current;
-    if (!hovered) return;
-    const { fragment } = hovered;
+    const fragment = hoveredThoughtRef.current?.fragment ?? autoShownRef.current;
+    if (!fragment) return;
     if (fragment.type === 'task' && fragment.entityId) {
       import('@arc/shared/lib/api-client').then(({ api }) => {
         api.cortex.taskDetail(fragment.entityId!).then(r => console.log('[Cortex Thought]', r));
@@ -593,14 +670,19 @@ function CortexBrainVizInner({ active, streamText = '', showCube = true, eventSt
         api.cortex.goalsList(fragment.entityId).then(r => console.log('[Cortex Thought]', r));
       });
     }
-  }, []);
+    // Dismiss after click
+    autoShownRef.current = null;
+    if (autoHideTimerRef.current) { clearTimeout(autoHideTimerRef.current); autoHideTimerRef.current = undefined; }
+    showCard('0', false);
+  }, [showCard]);
 
   if (!ready) return null;
 
   return (
     <div
       ref={containerDivRef}
-      className="relative w-full h-full select-none overflow-hidden bg-[#020204]"
+      className="relative w-full h-full select-none overflow-hidden"
+      style={{ background: daylight ? '#080910' : '#020204', transition: 'background 0.6s ease' }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       onClick={handleClick}
@@ -616,7 +698,7 @@ function CortexBrainVizInner({ active, streamText = '', showCube = true, eventSt
       <canvas
         ref={starfieldRef}
         className="absolute inset-0 w-full h-full pointer-events-none"
-        style={{ opacity: 0.8 }}
+        style={{ opacity: daylight ? 1.0 : 0.8, transition: 'opacity 0.6s ease' }}
       />
 
       {/* Full-bleed center stage — brain + portal orbit fill entire viewport */}
@@ -650,7 +732,7 @@ function CortexBrainVizInner({ active, streamText = '', showCube = true, eventSt
         ref={cardRef}
         style={{
           position: 'absolute',
-          display: 'none',
+          opacity: 0,
           maxWidth: 280,
           background: 'rgba(10,10,20,0.92)',
           border: '1px solid rgba(214,177,94,0.4)',
@@ -660,6 +742,8 @@ function CortexBrainVizInner({ active, streamText = '', showCube = true, eventSt
           zIndex: 50,
           fontFamily: "'JetBrains Mono', monospace",
           fontSize: 12,
+          cursor: 'pointer',
+          transition: 'opacity 0.4s ease',
         }}
       >
         <div className="thought-type" style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.05em', marginBottom: 4 }} />

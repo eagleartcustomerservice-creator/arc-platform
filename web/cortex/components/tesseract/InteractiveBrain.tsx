@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useEffect, useState, useCallback, memo, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { VERTICES, EDGES, VERTEX_COUNT, rotate3D, project3Dto2D, hitTestVertex, findEdgePath } from '../../lib/tesseract/DodecahedronGeometry';
 import { BrainTrackball } from '../../lib/tesseract/BrainTrackball';
 import { BrainEventBridge } from '../../lib/tesseract/BrainEventBridge';
@@ -520,7 +521,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
           pCtx.clearRect(0, 0, pRect.width, pRect.height);
 
           // ── Constellation cluster lines ────────────────────────────────
-          const clusterGroups: Record<PortalCluster, Array<{ x: number; y: number }>> = { market: [], studio: [], core: [] };
+          const clusterGroups: Record<PortalCluster, Array<{ x: number; y: number }>> = { community: [], production: [], creative: [], governance: [], cortex: [] };
           for (const pp of portalPositionsRef.current) {
             clusterGroups[pp.cluster].push({ x: pp.x, y: pp.y });
           }
@@ -530,8 +531,8 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
             pCtx.beginPath();
             pCtx.moveTo(pts[0].x, pts[0].y);
             for (let i = 1; i < pts.length; i++) pCtx.lineTo(pts[i].x, pts[i].y);
-            pCtx.strokeStyle = `rgba(${cr},${cg},${cb},0.18)`;
-            pCtx.lineWidth = 0.8;
+            pCtx.strokeStyle = `rgba(${cr},${cg},${cb},0.55)`;
+            pCtx.lineWidth = 1.5;
             pCtx.setLineDash([3, 6]);
             pCtx.stroke();
             pCtx.setLineDash([]);
@@ -542,9 +543,9 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
             const bcY = pRect.height * 0.46;
             const dist = Math.hypot(centX - bcX, centY - bcY) || 1;
             const labelScale = (dist + 24) / dist;
-            pCtx.font = '7px "JetBrains Mono", monospace';
+            pCtx.font = '8px "JetBrains Mono", monospace';
             pCtx.textAlign = 'center';
-            pCtx.fillStyle = `rgba(${cr},${cg},${cb},0.38)`;
+            pCtx.fillStyle = `rgba(${cr},${cg},${cb},0.72)`;
             pCtx.fillText(PORTAL_CLUSTER_LABELS[ck], bcX + (centX - bcX) * labelScale, bcY + (centY - bcY) * labelScale);
             pCtx.textAlign = 'left';
           }
@@ -558,17 +559,17 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
             const [nr, ng, nb] = PORTAL_CLUSTER_COLORS[pp.cluster];
             // Outer glow halo
             pCtx.beginPath(); pCtx.arc(pp.x, pp.y, dr * 2, 0, Math.PI * 2);
-            pCtx.fillStyle = `rgba(${nr},${ng},${nb},0.08)`; pCtx.fill();
+            pCtx.fillStyle = `rgba(${nr},${ng},${nb},0.18)`; pCtx.fill();
             // Core dot
             pCtx.beginPath(); pCtx.arc(pp.x, pp.y, dr, 0, Math.PI * 2);
-            pCtx.fillStyle = `rgba(${nr},${ng},${nb},0.8)`; pCtx.fill();
+            pCtx.fillStyle = `rgba(${nr},${ng},${nb},1.0)`; pCtx.fill();
             // Health status dot
             const hc = pp.status === 'online' ? '#4ade80' : pp.status === 'offline' ? '#ef4444' : '#888';
             pCtx.beginPath(); pCtx.arc(pp.x, pp.y, isH ? 3 : 2, 0, Math.PI * 2);
             pCtx.fillStyle = hc; pCtx.fill();
             // Short name label
             pCtx.font = `${isH ? 'bold ' : ''}10px 'JetBrains Mono', monospace`;
-            pCtx.fillStyle = `rgba(${nr},${ng},${nb},${isH ? 0.9 : 0.6})`;
+            pCtx.fillStyle = `rgba(${nr},${ng},${nb},${isH ? 1.0 : 0.9})`;
             if (pp.x < pRect.width / 2) {
               pCtx.textAlign = 'right';
               pCtx.fillText(pp.shortName, pp.x - dr - 8, pp.y + 3);
@@ -593,6 +594,20 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
 
   const containerRect = containerRef.current?.getBoundingClientRect() ?? new DOMRect(0, 0, 800, 600);
 
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+
+  const onContextMenu = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY });
+  }, []);
+
+  const resetCanvas = useCallback(() => {
+    setOpenWindows([]);
+    customPortalPositions.current = {};
+    try { localStorage.removeItem('cortex-portal-positions'); } catch {}
+    setContextMenu(null);
+  }, []);
+
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [musicPopupOpen, setMusicPopupOpen] = useState(false);
   const musicBtnRef = useRef<HTMLButtonElement>(null);
@@ -614,12 +629,13 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onContextMenu={onContextMenu}
       />
       {/* Controls overlay — shifts up when chat bar appears */}
       {showCube && (
         <div
-          className="absolute left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 transition-all duration-500 ease-in-out"
-          style={{ bottom: '5%' }}
+          className="absolute z-30 flex items-center gap-2 transition-all duration-500 ease-in-out"
+          style={{ bottom: '16px', left: '50%', transform: 'translateX(calc(-50% + 20px))' }}
         >
           {/* Music control */}
           <button
@@ -700,7 +716,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
           onClose={closePanel}
         />
       )}
-      {showCube && openWindows.map(win => (
+      {showCube && openWindows.map(win => createPortal(
         <EntityPanel
           key={win.id}
           entityType={win.type}
@@ -713,8 +729,36 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
           onClose={() => closeWindow(win.id)}
           onFocus={() => focusWindow(win.id)}
           zIndex={50 + win.z}
-        />
+        />,
+        document.body,
+        win.id,
       ))}
+      {/* Right-click context menu */}
+      {contextMenu && (
+        <div
+          className="fixed inset-0 z-[90]"
+          onPointerDown={() => setContextMenu(null)}
+        >
+          <div
+            className="absolute rounded-lg border border-white/10 bg-[rgba(8,8,12,0.97)] shadow-2xl py-1 min-w-[180px] backdrop-blur-xl"
+            style={{
+              left: Math.min(contextMenu.x, window.innerWidth - 196),
+              top: Math.min(contextMenu.y, window.innerHeight - 60),
+            }}
+            onPointerDown={e => e.stopPropagation()}
+          >
+            <button
+              onClick={resetCanvas}
+              className="w-full text-left px-4 py-2 text-[12px] text-arc-text-2 hover:bg-white/[0.06] hover:text-arc-text-1 transition-colors flex items-center gap-2"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" className="text-arc-text-3 shrink-0">
+                <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+              </svg>
+              Reset panel positions
+            </button>
+          </div>
+        </div>
+      )}
       {musicPopupOpen && musicBtnRef.current && (() => {
         const r = musicBtnRef.current!.getBoundingClientRect();
         return (

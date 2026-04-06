@@ -175,6 +175,8 @@ export function EntityPanel({
 
   const onTitlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    // Don't capture if the click landed on an interactive element (e.g. close button)
+    if ((e.target as HTMLElement).closest('button, a')) return;
     isDragging.current = true;
     dragOrigin.current = { mx: e.clientX, my: e.clientY, px: pos.x, py: pos.y };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -185,9 +187,12 @@ export function EntityPanel({
     if (!isDragging.current) return;
     const nx = dragOrigin.current.px + e.clientX - dragOrigin.current.mx;
     const ny = dragOrigin.current.py + e.clientY - dragOrigin.current.my;
+    // Use live viewport size so clamp stays correct after window resize
+    const liveW = window.innerWidth;
+    const liveH = window.innerHeight;
     setPos({
-      x: Math.max(0, Math.min(vw - panelW, nx)),
-      y: Math.max(0, Math.min(vh - 40, ny)),
+      x: Math.max(8, Math.min(liveW - panelW - 8, nx)),
+      y: Math.max(8, Math.min(liveH - 48, ny)), // keep titlebar reachable
     });
   };
 
