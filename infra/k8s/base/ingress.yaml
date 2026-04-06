@@ -8,6 +8,7 @@
 #   artist.arc.art       → arc-artist:3300
 #   eagle.arc.art        → arc-eagle:3400
 #   chroma.arc.art       → arc-chroma:3500
+#   docs.arc.art         → arc-docs:4500
 #
 # TLS via cert-manager (Let's Encrypt)
 # ─────────────────────────────────────────────────────────────────
@@ -45,6 +46,7 @@ spec:
         - artist.arc.art
         - eagle.arc.art
         - chroma.arc.art
+        - docs.arc.art
       secretName: arc-tls
   rules:
     # ── API ──────────────────────────────────────────────────────
@@ -118,3 +120,15 @@ spec:
                 name: arc-chroma
                 port:
                   number: 3500
+
+    # ── Docs Portal ────────────────────────────────────────────
+    - host: docs.arc.art
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: arc-docs
+                port:
+                  number: 4500

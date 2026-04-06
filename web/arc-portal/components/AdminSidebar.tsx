@@ -134,6 +134,19 @@ export function AdminSidebar() {
         ))}
       </nav>
 
+      {/* Help */}
+      <div className="px-4 pb-2">
+        <a
+          href="https://docs.arc.art/manual"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-arc-text-3 rounded hover:bg-arc-bg-3 hover:text-white transition-colors"
+        >
+          <span className="text-lg">📖</span>
+          Platform Manual
+        </a>
+      </div>
+
       {/* Footer */}
       <div className="p-6 border-t border-arc-border-2">
         <div className="flex items-center gap-3">

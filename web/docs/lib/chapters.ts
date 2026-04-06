@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const MANUAL_DIR = path.join(process.cwd(), '../../docs/manual');
+const MANUAL_DIR = process.env.DOCS_MANUAL_DIR ?? path.join(process.cwd(), '../../docs/manual');
 
 export interface Chapter {
   num: string;

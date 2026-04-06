@@ -455,3 +455,94 @@ spec:
       targetPort: http
   selector:
     app.kubernetes.io/name: arc-chroma
+
+---
+# ═══════════════════════════════════════════════════════════════
+# Docs Portal (port 4500)
+# ═══════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arc-docs
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-docs
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arc-docs
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: arc-docs
+        app.kubernetes.io/component: frontend
+        app.kubernetes.io/part-of: arc-platform
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+      containers:
+        - name: docs
+          image: arc-docs:bootstrap
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 4500
+              protocol: TCP
+          env:
+            - name: PORT
+              value: "4500"
+            - name: DOCS_MANUAL_DIR
+              value: "/app/manual"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            failureThreshold: 12
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: arc-docs
+  namespace: arc-platform
+  labels:
+    app.kubernetes.io/name: arc-docs
+    app.kubernetes.io/part-of: arc-platform
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 4500
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: arc-docs
