@@ -83,7 +83,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` complete
 | Status | # | Chapter | File |
 |--------|---|---------|------|
 | `[x]` | 24 | Infrastructure | `part-6-administration/ch-24-infrastructure.md` |
-| `[ ]` | 25 | Database Operations | `part-6-administration/ch-25-database-operations.md` |
+| `[x]` | 25 | Database Operations | `part-6-administration/ch-25-database-operations.md` |
 | `[ ]` | 26 | Monitoring & Alerts | `part-6-administration/ch-26-monitoring-and-alerts.md` |
 | `[ ]` | 27 | Security | `part-6-administration/ch-27-security.md` |
 | `[ ]` | 28 | Backup & Recovery | `part-6-administration/ch-28-backup-and-recovery.md` |
