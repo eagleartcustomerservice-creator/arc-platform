@@ -105,7 +105,8 @@ export class LLMClient {
   }
 
   get isEnabled(): boolean {
-    return this.enabled && !!this.apiKey;
+    const isLocal = this.baseUrl.startsWith('http://localhost') || this.baseUrl.startsWith('http://127.');
+    return this.enabled && (!!this.apiKey || isLocal);
   }
 
   /**
@@ -146,7 +147,7 @@ export class LLMClient {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${this.apiKey}`,
+            ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
           },
           body: JSON.stringify({
             model: this.model,
@@ -274,7 +275,7 @@ export class LLMClient {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.apiKey}`,
+          ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
         },
         body: JSON.stringify({
           model: this.model,
