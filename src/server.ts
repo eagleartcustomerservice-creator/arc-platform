@@ -758,6 +758,9 @@ export async function buildServer() {
       // Marketplace community overview (public, lightweight)
       await v1.register(marketplaceCommunityRoutes);
 
+      // Enterprise Fleet dispatch
+      await v1.register((await import('./routes/enterpriseFleet.js')).default);
+
       // OpenAPI/Swagger documentation (GET /v1/docs, GET /v1/docs/json)
       await v1.register(swaggerRoute);
     },

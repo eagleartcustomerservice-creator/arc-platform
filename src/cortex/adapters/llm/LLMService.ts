@@ -424,7 +424,7 @@ export class LLMService {
       return makeResult('explain_incident', 'explain_incident', 0.85);
     }
     if (normalizedText.includes('fleet') && (normalizedText.includes('status') || normalizedText.includes('overview'))) {
-      return makeResult('fleet_status', 'fleet_status', 0.88);
+      return makeResult('printer_fleet', 'printer_fleet', 0.88);
     }
     if (normalizedText.includes('predict') && normalizedText.includes('eta')) {
       return makeResult('predict_eta', 'predict_eta', 0.85);

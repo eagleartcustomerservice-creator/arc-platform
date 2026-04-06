@@ -27,7 +27,7 @@ export type CortexIntentKind =
   | 'analyze_color'
   | 'recommend_maintenance'
   | 'explain_incident'
-  | 'fleet_status'
+  | 'printer_fleet'
   | 'predict_eta'
   | 'risk_assessment'
   | 'raise_incident'

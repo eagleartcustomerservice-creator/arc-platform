@@ -220,7 +220,7 @@ const _routes: RouteEntry[] = [
 
   // ── Cortex EFOS Provenance-Native Routes ──
   { method: 'POST', path: '/cortex/diagnose', auth: { type: 'cap', cap: CAPABILITIES.CORTEX_EFOS_WRITE } },
-  { method: 'GET', path: '/cortex/fleet-status', auth: { type: 'cap', cap: CAPABILITIES.CORTEX_EFOS_READ } },
+  { method: 'GET', path: '/cortex/printer-fleet', auth: { type: 'cap', cap: CAPABILITIES.CORTEX_EFOS_READ } },
   { method: 'POST', path: '/cortex/risk-assessment', auth: { type: 'cap', cap: CAPABILITIES.CORTEX_EFOS_READ } },
   { method: 'POST', path: '/cortex/case-file', auth: { type: 'cap', cap: CAPABILITIES.CORTEX_EFOS_WRITE } },
   { method: 'POST', path: '/cortex/poq/generate', auth: { type: 'cap', cap: CAPABILITIES.CORTEX_EFOS_WRITE } },
@@ -2688,6 +2688,11 @@ const _routes: RouteEntry[] = [
   { method: 'GET', path: '/hub/feed', auth: { type: 'cap', cap: CAPABILITIES.HUB_FEED_READ } },
   { method: 'GET', path: '/hub/feed/stream', auth: { type: 'cap', cap: CAPABILITIES.HUB_FEED_READ } },
   { method: 'GET', path: '/hub/atlas', auth: { type: 'cap', cap: CAPABILITIES.HUB_ATLAS_READ } },
+
+  // ── Enterprise Fleet Dispatch ──
+  { method: 'POST', path: '/ef/dispatch',         auth: { type: 'cap', cap: CAPABILITIES.EF_DISPATCH_WRITE } },
+  { method: 'GET',  path: '/ef/dispatch/:job_id', auth: { type: 'cap', cap: CAPABILITIES.EF_DISPATCH_READ } },
+  { method: 'GET',  path: '/ef/sidecar/health',   auth: { type: 'cap', cap: CAPABILITIES.EF_SIDECAR_HEALTH } },
   { method: 'POST', path: '/hub/workspaces',                           auth: { type: 'cap', cap: CAPABILITIES.ADMIN_DASHBOARD_READ } },
   { method: 'GET',  path: '/hub/workspaces',                           auth: { type: 'cap', cap: CAPABILITIES.ADMIN_DASHBOARD_READ } },
   { method: 'GET',  path: '/hub/workspaces/:id',                      auth: { type: 'cap', cap: CAPABILITIES.ADMIN_DASHBOARD_READ } },

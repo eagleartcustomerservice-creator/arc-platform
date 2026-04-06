@@ -56,9 +56,9 @@ const cortexEfosRoutes: FastifyPluginAsync = async (fastify) => {
     },
   );
 
-  // GET /cortex/fleet-status — Risk scores for all active printers
+  // GET /cortex/printer-fleet — Risk scores for all active printers
   fastify.get(
-    '/cortex/fleet-status',
+    '/cortex/printer-fleet',
     { preHandler: requireCapability(CAPABILITIES.CORTEX_EFOS_READ) },
     async (_request, reply) => {
       const evidenceGatherer = new EvidenceGatherer(db, fastify.log);

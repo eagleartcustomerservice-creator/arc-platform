@@ -7473,8 +7473,8 @@ export const api = {
       return request('/cortex/diagnose', { method: 'POST', body: { printer_id, nozzle_health, profile_mismatch }, unwrapData: false });
     },
     /** Fleet-wide risk status */
-    fleetStatus: async (): Promise<any> => {
-      return request('/cortex/fleet-status', { unwrapData: false });
+    printerFleet: async (): Promise<any> => {
+      return request('/cortex/printer-fleet', { unwrapData: false });
     },
     /** Risk assessment for a printer */
     riskAssessment: async (printer_id: string, nozzle_health?: number, profile_mismatch?: number): Promise<any> => {
