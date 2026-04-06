@@ -68,7 +68,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` complete
 | `[x]` | 17 | Licensing Portal | `part-4-governance/ch-17-licensing-portal.md` |
 | `[x]` | 18 | Developer Portal | `part-4-governance/ch-18-developer-portal.md` |
 | `[x]` | 19 | ARC Exchange | `part-4-governance/ch-19-arc-exchange.md` |
-| `[ ]` | 20 | Gallery Exchange | `part-4-governance/ch-20-gallery-exchange.md` |
+| `[x]` | 20 | Gallery Exchange | `part-4-governance/ch-20-gallery-exchange.md` |
 
 ### Part 5 — Cortex
 
