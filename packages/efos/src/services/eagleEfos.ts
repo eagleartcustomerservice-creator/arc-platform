@@ -64,6 +64,7 @@ export interface EagleSitePrinterInput {
   site_id?: string;
   lane: EagleLane;
   printer_class: EaglePrinterClass;
+  manufacturer?: 'epson' | 'canon';
   adapter?: string;
   host?: string | null;
   calibration_max_age_hours?: number;
@@ -1008,9 +1009,6 @@ export class EagleEfosService {
     if (printers.length === 0) {
       throw new Error('printers must contain at least one row');
     }
-    if (dispatchQueues.length === 0) {
-      throw new Error('dispatch_queues must contain at least one row');
-    }
 
     const printerIds = new Set<string>();
     for (const printer of printers) {
@@ -1077,6 +1075,7 @@ export class EagleEfosService {
         site_id,
         lane,
         printer_class,
+        manufacturer,
         adapter,
         host,
         calibration_max_age_hours,
@@ -1084,11 +1083,12 @@ export class EagleEfosService {
         enabled,
         created_at,
         updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(printer_id) DO UPDATE SET
         site_id = excluded.site_id,
         lane = excluded.lane,
         printer_class = excluded.printer_class,
+        manufacturer = excluded.manufacturer,
         adapter = excluded.adapter,
         host = excluded.host,
         calibration_max_age_hours = excluded.calibration_max_age_hours,
@@ -1168,11 +1168,13 @@ export class EagleEfosService {
           );
         }
 
+        const manufacturer = row.manufacturer === 'canon' ? 'canon' : 'epson';
         upsertPrinterStmt.run(
           printerId,
           rowSiteId,
           row.lane,
           row.printer_class,
+          manufacturer,
           String(row.adapter ?? 'snmp').trim() || 'snmp',
           row.host ? String(row.host).trim() : null,
           requirePositiveInt(row.calibration_max_age_hours ?? 24, `printer '${printerId}' calibration_max_age_hours`),

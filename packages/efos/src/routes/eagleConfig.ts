@@ -868,19 +868,66 @@ const eagleConfigRoutes: FastifyPluginAsync = async (fastify) => {
   }
 
   /**
-   * Check if printer is reachable via CUPS (lpstat).
+   * Check if printer is reachable via CUPS.
+   * First tries an exact match on printerId; if that fails, scans all CUPS queues
+   * for a ready printer whose name contains the manufacturer hint.
+   * Returns the resolved CUPS queue name, or null if nothing found.
    */
-  async function cupsProbe(printerId: string): Promise<boolean> {
+  async function cupsProbe(
+    printerId: string,
+    manufacturerHint?: string,
+  ): Promise<string | null> {
     const { execFile } = await import('node:child_process');
-    return new Promise((resolve) => {
+
+    // Attempt exact queue lookup
+    const exactOk = await new Promise<boolean>((resolve) => {
       execFile('lpstat', ['-p', printerId], { timeout: 3000 }, (err, stdout, stderr) => {
         if (err) return resolve(false);
-        const output = ((stdout ?? '') + ' ' + (stderr ?? '')).toLowerCase();
-        // Printer must be in CUPS AND not disabled AND not offline
-        const hasPrinter = output.includes(printerId.toLowerCase());
-        const isDisabled = output.includes('disabled');
-        const isOffline = output.includes('offline');
-        resolve(hasPrinter && !isDisabled && !isOffline);
+        const out = ((stdout ?? '') + ' ' + (stderr ?? '')).toLowerCase();
+        resolve(out.includes(printerId.toLowerCase()) && !out.includes('disabled') && !out.includes('offline'));
+      });
+    });
+    if (exactOk) return printerId;
+
+    // Fallback: scan all queues for a ready printer matching manufacturerHint
+    return new Promise<string | null>((resolve) => {
+      execFile('lpstat', ['-p'], { timeout: 3000 }, (err, stdout) => {
+        if (err || !stdout) return resolve(null);
+        for (const line of stdout.split('\n')) {
+          const lower = line.toLowerCase();
+          if (lower.includes('disabled') || lower.includes('offline')) continue;
+          // Format: "printer QUEUE_NAME is idle.  enabled since ..."
+          const m = line.match(/^printer\s+(\S+)\s+is\s+/i);
+          if (!m) continue;
+          const queueName = m[1];
+          if (manufacturerHint && !queueName.toLowerCase().includes(manufacturerHint.toLowerCase())) continue;
+          return resolve(queueName);
+        }
+        resolve(null);
+      });
+    });
+  }
+
+  /**
+   * Discover all available CUPS queues (name + ready state).
+   * Used by the Fleet tab registration UI.
+   */
+  async function discoverCupsQueues(): Promise<Array<{ queue: string; ready: boolean; description: string }>> {
+    const { execFile } = await import('node:child_process');
+    return new Promise((resolve) => {
+      execFile('lpstat', ['-p'], { timeout: 5000 }, (err, stdout) => {
+        if (err || !stdout) return resolve([]);
+        const queues: Array<{ queue: string; ready: boolean; description: string }> = [];
+        for (const line of stdout.split('\n')) {
+          const m = line.match(/^printer\s+(\S+)\s+is\s+(\S+)/i);
+          if (!m) continue;
+          queues.push({
+            queue: m[1],
+            ready: !line.toLowerCase().includes('disabled') && !line.toLowerCase().includes('offline'),
+            description: line.trim(),
+          });
+        }
+        resolve(queues);
       });
     });
   }
@@ -965,6 +1012,20 @@ const eagleConfigRoutes: FastifyPluginAsync = async (fastify) => {
   }
 
   /**
+   * GET /config/printers/cups-queues
+   * Returns all CUPS queues available on this host.
+   * Used by the Fleet tab to help populate printer_id during registration.
+   */
+  fastify.get('/printers/cups-queues', async (_request, reply) => {
+    try {
+      const queues = await discoverCupsQueues();
+      return sendOk(reply, { queues });
+    } catch (err) {
+      throw toHttpError(err);
+    }
+  });
+
+  /**
    * GET /config/printers/status
    * Returns real-time status for all registered printers by reading
    * telemetry events, probing network hosts, and checking CUPS.
@@ -975,12 +1036,13 @@ const eagleConfigRoutes: FastifyPluginAsync = async (fastify) => {
       if (!db) return sendError(reply, 500, 'NO_DB', 'Database not available');
 
       const printers = db.prepare(
-        `SELECT printer_id, model, adapter, host, enabled, updated_at
+        `SELECT printer_id, printer_class, manufacturer, adapter, host, enabled, updated_at
          FROM eagle_site_printers
          ORDER BY printer_id ASC`,
       ).all() as Array<{
         printer_id: string;
-        model: string;
+        printer_class: string;
+        manufacturer: string;
         adapter: string;
         host: string | null;
         enabled: number;
@@ -1036,6 +1098,7 @@ const eagleConfigRoutes: FastifyPluginAsync = async (fastify) => {
         }
 
         // If no recent telemetry, try active probing to detect the printer
+        let resolvedCupsQueue: string | null = null;
         if (!connected && p.enabled === 1) {
           try {
             if (p.host) {
@@ -1047,9 +1110,9 @@ const eagleConfigRoutes: FastifyPluginAsync = async (fastify) => {
               }
             }
             if (!connected && (p.adapter === 'cups' || !p.host)) {
-              // CUPS / USB printer — check via lpstat
-              const cupsOk = await cupsProbe(p.printer_id);
-              if (cupsOk) {
+              // CUPS / USB printer — fuzzy-match against all available queues using manufacturer
+              resolvedCupsQueue = await cupsProbe(p.printer_id, p.manufacturer);
+              if (resolvedCupsQueue) {
                 connected = true;
                 status = 'idle';
               }
@@ -1089,10 +1152,12 @@ const eagleConfigRoutes: FastifyPluginAsync = async (fastify) => {
           }
         }
 
-        // Fallback: if no telemetry ink data and printer is connected via CUPS, query CUPS markers
+        // Fallback: if no telemetry ink data and printer is connected via CUPS, query CUPS markers.
+        // Use resolvedCupsQueue (the actual OS queue name) when available — it may differ from printer_id.
+        const cupsQueueForInk = resolvedCupsQueue ?? p.printer_id;
         if (inkLevels.length === 0 && connected && (p.adapter === 'cups' || !p.host)) {
           try {
-            const cupsInk = await cupsInkLevels(p.printer_id, true);
+            const cupsInk = await cupsInkLevels(cupsQueueForInk, true);
             if (cupsInk && cupsInk.inkLevels.length > 0) {
               inkLevels = cupsInk.inkLevels;
               maintenanceTank = cupsInk.maintenanceTank;
@@ -1128,7 +1193,9 @@ const eagleConfigRoutes: FastifyPluginAsync = async (fastify) => {
 
         return {
           printer_id: p.printer_id,
-          model: p.model,
+          model: `${p.manufacturer ? p.manufacturer.charAt(0).toUpperCase() + p.manufacturer.slice(1) + ' ' : ''}${p.printer_class}`,
+          manufacturer: p.manufacturer ?? '',
+          printer_class: p.printer_class,
           host: p.host,
           adapter: p.adapter,
           enabled: p.enabled === 1,
@@ -1140,6 +1207,51 @@ const eagleConfigRoutes: FastifyPluginAsync = async (fastify) => {
           messages,
         };
       }));
+
+      // If no printers are registered, auto-discover via CUPS so the UI can still
+      // show connection state and ink levels without requiring Fleet registration first.
+      if (result.length === 0) {
+        try {
+          const discovered = await discoverCupsQueues();
+          const discoveredResult = await Promise.all(
+            discovered.filter((d) => d.ready).map(async (d) => {
+              // Infer manufacturer from queue name (heuristic)
+              const qLower = d.queue.toLowerCase();
+              const manufacturer = qLower.includes('epson') ? 'epson'
+                : qLower.includes('canon') ? 'canon'
+                : 'unknown';
+
+              let inkLevels: Array<{ channel: string; abbr: string; level: number; color: string }> = [];
+              let maintenanceTank = { level: 0, capacity: 100 };
+              try {
+                const cupsInk = await cupsInkLevels(d.queue, false);
+                if (cupsInk && cupsInk.inkLevels.length > 0) {
+                  inkLevels = cupsInk.inkLevels;
+                  maintenanceTank = cupsInk.maintenanceTank;
+                }
+              } catch { /* non-fatal */ }
+
+              return {
+                printer_id: d.queue,
+                model: d.queue.replace(/_/g, ' '),
+                manufacturer,
+                printer_class: '',
+                host: null,
+                adapter: 'cups',
+                enabled: true,
+                connected: true,
+                status: 'idle' as const,
+                last_seen: null,
+                inkLevels,
+                maintenanceTank,
+                messages: [],
+                source: 'cups_discovered',
+              };
+            }),
+          );
+          return sendOk(reply, { printers: discoveredResult });
+        } catch { /* fall through — return empty */ }
+      }
 
       return sendOk(reply, { printers: result });
     } catch (err) {

@@ -19,6 +19,14 @@ const nextConfig = (phase: string): NextConfig => ({
   ...baseConfig,
   // Keep dev and build artifacts separated to avoid stale mixed chunk/runtime state.
   distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
+  // Use non-eval source maps so the backend CSP (no unsafe-eval) doesn't block
+  // webpack's HMR runtime in development.
+  webpack(config, { dev }) {
+    if (dev) {
+      config.devtool = 'cheap-module-source-map';
+    }
+    return config;
+  },
 });
 
 export default nextConfig;
