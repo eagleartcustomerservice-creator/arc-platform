@@ -85,6 +85,7 @@ import cortexRoutes from './routes/cortex.js';
 import musicControlRoutes from './routes/musicControl.js';
 import cortexPlugin from './cortex/index.js';
 import hubCommunityRoutes from './routes/hubCommunity.js';
+import hubRoutes from './routes/hub.js';
 
 // Compliance export routes
 import complianceRoutes from './routes/compliance.js';
@@ -687,6 +688,9 @@ export async function buildServer() {
       await v1.register(aiChatRoutes);
       await v1.register(cortexRoutes);
       await v1.register(cortexPlugin);
+
+      // Hub routes (atlas, feed, market intelligence, discover)
+      await v1.register(hubRoutes);
 
       // Hub Community (forum, workspaces, reputation)
       await v1.register(hubCommunityRoutes);

@@ -2251,8 +2251,9 @@ const _routes: RouteEntry[] = [
 
   // ── EAGLE / EFOS Config + Immutable Job Packages (eagleConfig.ts under /eagle/config) ──
   { method: 'GET', path: '/eagle/config/printers/status', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_JOBS_READ } },
+  { method: 'GET', path: '/eagle/config/printers/cups-queues', auth: { type: 'public' } },
   { method: 'GET', path: '/eagle/config/sites', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_JOBS_READ } },
-  { method: 'POST', path: '/eagle/config/sites/topology', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_PRESETS_ADMIN } },
+  { method: 'POST', path: '/eagle/config/sites/topology', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_JOBS_MANAGE } },
   { method: 'GET', path: '/eagle/config/sites/:site_id/topology', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_JOBS_READ } },
   { method: 'POST', path: '/eagle/config/pipeline/stages/start', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_AGENT } },
   { method: 'POST', path: '/eagle/config/pipeline/stages/complete', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_AGENT } },
