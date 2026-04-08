@@ -69,32 +69,44 @@ export function PersonalAIProvider({ children }: { children: ReactNode }) {
   }, [fetchHealthFn]);
 
   const ingestFn = useCallback(async (text: string) => {
-    const data = await client.ingest(text, sessionIdRef.current);
-    if (data.session_id && !sessionIdRef.current) {
-      sessionIdRef.current = data.session_id;
-      setSessionId(data.session_id);
-    }
-    const item = data.item;
-    setCards((prev) => [
-      ...prev,
-      {
-        id: `${Date.now()}-${Math.random()}`,
-        text: item.text,
-        domain: item.domain,
-        card_state: item.card_state,
-        confidence: item.confidence,
-      },
-    ]);
-    if (data.announcement) {
-      setAnnouncement(data.announcement);
+    try {
+      const data = await client.ingest(text, sessionIdRef.current);
+      if (data.session_id && !sessionIdRef.current) {
+        sessionIdRef.current = data.session_id;
+        setSessionId(data.session_id);
+      }
+      const item = data.item;
+      setCards((prev) => [
+        ...prev,
+        {
+          id: `${Date.now()}-${Math.random()}`,
+          text: item.text,
+          domain: item.domain,
+          card_state: item.card_state,
+          confidence: item.confidence,
+        },
+      ]);
+      if (data.announcement) {
+        setAnnouncement(data.announcement);
+      }
+    } catch (err) {
+      console.error('[PersonalAI] ingest failed:', err);
     }
   }, []);
 
   const reasonFn = useCallback(async () => {
     if (!sessionIdRef.current) return;
-    await client.reason(sessionIdRef.current);
-    setAnnouncement(null);
+    try {
+      await client.reason(sessionIdRef.current);
+      setAnnouncement(null);
+    } catch (err) {
+      console.error('[PersonalAI] reason failed:', err);
+    }
   }, []);
+
+  const dismissAnnouncementFn = useCallback(() => setAnnouncement(null), []);
+  const openCanvasFn          = useCallback(() => setCanvasOpen(true), []);
+  const closeCanvasFn         = useCallback(() => setCanvasOpen(false), []);
 
   const value: PersonalAIState = {
     sessionId,
@@ -102,12 +114,12 @@ export function PersonalAIProvider({ children }: { children: ReactNode }) {
     announcement,
     health,
     canvasOpen,
-    ingest: ingestFn,
-    reason: reasonFn,
-    fetchHealth: fetchHealthFn,
-    dismissAnnouncement: () => setAnnouncement(null),
-    openCanvas:          () => setCanvasOpen(true),
-    closeCanvas:         () => setCanvasOpen(false),
+    ingest:               ingestFn,
+    reason:               reasonFn,
+    fetchHealth:          fetchHealthFn,
+    dismissAnnouncement:  dismissAnnouncementFn,
+    openCanvas:           openCanvasFn,
+    closeCanvas:          closeCanvasFn,
   };
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

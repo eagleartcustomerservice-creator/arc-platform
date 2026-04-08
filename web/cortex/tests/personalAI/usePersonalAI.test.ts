@@ -6,8 +6,6 @@ vi.mock('../../lib/personalAI/client', () => ({
   ingest: vi.fn(),
   reason: vi.fn(),
   fetchHealth: vi.fn(),
-  fetchInbox: vi.fn(),
-  fetchSession: vi.fn(),
 }));
 
 import * as mockClient from '../../lib/personalAI/client';
@@ -99,7 +97,7 @@ describe('usePersonalAI', () => {
     const { result } = await setup();
     await act(async () => { await result.current.ingest('x'); });
     expect(result.current.announcement).toBe('Notice!');
-    act(() => { result.current.dismissAnnouncement(); });
+    await act(() => { result.current.dismissAnnouncement(); });
     expect(result.current.announcement).toBeNull();
   });
 
