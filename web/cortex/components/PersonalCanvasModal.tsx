@@ -25,6 +25,8 @@ function StubTab({ name }: { name: string }) {
 export function PersonalCanvasModal() {
   const { canvasOpen, closeCanvas, sessionId, health } = usePersonalAI();
   const [activeTab, setActiveTab] = useState<Tab>('canvas');
+  const canvasUrl =
+    process.env.NEXT_PUBLIC_CANVAS_URL ?? 'http://localhost:5173';
 
   useEffect(() => {
     if (!canvasOpen) return;
@@ -34,9 +36,6 @@ export function PersonalCanvasModal() {
   }, [canvasOpen, closeCanvas]);
 
   if (!canvasOpen) return null;
-
-  const canvasUrl =
-    process.env.NEXT_PUBLIC_CANVAS_URL ?? 'http://localhost:5173';
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#0E0F14]">
@@ -63,7 +62,7 @@ export function PersonalCanvasModal() {
 
         <div className="flex items-center gap-3">
           <button
-            onClick={() => window.open(canvasUrl, '_blank')}
+            onClick={() => window.open(canvasUrl, '_blank', 'noopener,noreferrer')}
             className="text-[11px] text-arc-text-2 hover:text-arc-text-1 transition-colors"
           >
             ⛶ Pop out
