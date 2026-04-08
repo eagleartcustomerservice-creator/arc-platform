@@ -30,7 +30,7 @@ const CardItem = React.memo(function CardItem({ card }: { card: PyramidCard }) {
 });
 
 export function PersonalCanvasContent() {
-  const { cards, ingest, reason } = usePersonalAI();
+  const { cards, ingest, reason, sessionId } = usePersonalAI();
   const [draft, setDraft]         = useState('');
   const debounceRef               = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -81,7 +81,8 @@ export function PersonalCanvasContent() {
         />
         <button
           onClick={reason}
-          className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[12px] text-arc-text-2 hover:text-arc-text-1 hover:bg-white/10 transition-colors shrink-0"
+          disabled={!sessionId}
+          className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[12px] text-arc-text-2 hover:text-arc-text-1 hover:bg-white/10 transition-colors shrink-0 disabled:opacity-40"
         >
           Reason
           {cards.length > 0 && (
