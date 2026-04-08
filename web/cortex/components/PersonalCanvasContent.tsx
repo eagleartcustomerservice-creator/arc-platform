@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { usePersonalAI, type PyramidCard } from '@/lib/personalAI/usePersonalAI';
 
 const STATE_BORDER: Record<string, string> = {
@@ -13,7 +13,7 @@ const STATE_BORDER: Record<string, string> = {
   INTERACTIVE:  'border-purple-500',
 };
 
-function CardItem({ card }: { card: PyramidCard }) {
+const CardItem = React.memo(function CardItem({ card }: { card: PyramidCard }) {
   const border = STATE_BORDER[card.card_state] ?? 'border-white/20';
   return (
     <div className={`rounded-lg border ${border} bg-white/5 p-3`}>
@@ -27,7 +27,7 @@ function CardItem({ card }: { card: PyramidCard }) {
       </div>
     </div>
   );
-}
+});
 
 export function PersonalCanvasContent() {
   const { cards, ingest, reason } = usePersonalAI();
@@ -44,6 +44,7 @@ export function PersonalCanvasContent() {
   const handleCapture = (value: string) => {
     setDraft(value);
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = null;
     if (!value.trim()) return;
     const captured = value;
     debounceRef.current = setTimeout(async () => {
@@ -51,8 +52,6 @@ export function PersonalCanvasContent() {
       setDraft('');
     }, 1500);
   };
-
-  const handleReason = async () => { await reason(); };
 
   return (
     <div className="flex flex-col h-full">
@@ -81,7 +80,7 @@ export function PersonalCanvasContent() {
           className="flex-1 resize-none rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[13px] text-arc-text-1 placeholder:text-arc-text-3 focus:outline-none focus:border-cyan-500/40 transition-colors"
         />
         <button
-          onClick={handleReason}
+          onClick={reason}
           className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[12px] text-arc-text-2 hover:text-arc-text-1 hover:bg-white/10 transition-colors shrink-0"
         >
           Reason
