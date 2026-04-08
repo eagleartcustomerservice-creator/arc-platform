@@ -1,5 +1,4 @@
-const BASE = (): string =>
-  process.env.NEXT_PUBLIC_PERSONAL_AI_URL ?? 'http://localhost:8000';
+const BASE = process.env.NEXT_PUBLIC_PERSONAL_AI_URL ?? 'http://localhost:8000';
 
 export interface IngestResponse {
   session_id: string;
@@ -27,24 +26,39 @@ export interface HealthResponse {
 }
 
 export const ingest = (text: string, sessionId: string | null): Promise<IngestResponse> =>
-  fetch(`${BASE()}/personal/ingest`, {
+  fetch(`${BASE}/personal/ingest`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text, session_id: sessionId ?? null }),
-  }).then((r) => r.json());
+  }).then((r) => {
+    if (!r.ok) throw new Error(`Personal AI API error: ${r.status}`);
+    return r.json();
+  });
 
 export const reason = (sessionId: string): Promise<ReasonResponse> =>
-  fetch(`${BASE()}/personal/reason`, {
+  fetch(`${BASE}/personal/reason`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ session_id: sessionId }),
-  }).then((r) => r.json());
+  }).then((r) => {
+    if (!r.ok) throw new Error(`Personal AI API error: ${r.status}`);
+    return r.json();
+  });
 
 export const fetchInbox = (): Promise<unknown[]> =>
-  fetch(`${BASE()}/personal/inbox`).then((r) => r.json());
+  fetch(`${BASE}/personal/inbox`).then((r) => {
+    if (!r.ok) throw new Error(`Personal AI API error: ${r.status}`);
+    return r.json();
+  });
 
 export const fetchSession = (sessionId: string): Promise<unknown> =>
-  fetch(`${BASE()}/personal/session/${sessionId}`).then((r) => r.json());
+  fetch(`${BASE}/personal/session/${sessionId}`).then((r) => {
+    if (!r.ok) throw new Error(`Personal AI API error: ${r.status}`);
+    return r.json();
+  });
 
 export const fetchHealth = (): Promise<HealthResponse> =>
-  fetch(`${BASE()}/health`).then((r) => r.json());
+  fetch(`${BASE}/health`).then((r) => {
+    if (!r.ok) throw new Error(`Personal AI API error: ${r.status}`);
+    return r.json();
+  });

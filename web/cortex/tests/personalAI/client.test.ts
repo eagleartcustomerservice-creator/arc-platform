@@ -8,6 +8,7 @@ describe('personalAI/client', () => {
 
   beforeEach(() => {
     fetchSpy = vi.fn().mockResolvedValue({
+      ok: true,
       json: () => Promise.resolve({}),
     } as unknown as Response);
     globalThis.fetch = fetchSpy;
@@ -49,5 +50,10 @@ describe('personalAI/client', () => {
   it('fetchHealth GETs /health', async () => {
     await fetchHealth();
     expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/health`);
+  });
+
+  it('fetchSession GETs /personal/session/:id', async () => {
+    await fetchSession('abc123');
+    expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/personal/session/abc123`);
   });
 });
