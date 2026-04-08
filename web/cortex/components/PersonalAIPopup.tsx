@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { usePersonalAI } from '@/lib/personalAI/usePersonalAI';
 
 interface Props { onClose: () => void; }
@@ -13,7 +13,20 @@ export function PersonalAIPopup({ onClose }: Props) {
 
   const [draft, setDraft]   = useState('');
   const debounceRef         = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const now                 = new Date();
+  const [now, setNow]       = useState(() => new Date());
+
+  // Cleanup debounce on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, []);
+
+  // Update time every minute
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, []);
   const h                   = now.getHours() % 12 || 12;
   const m                   = String(now.getMinutes()).padStart(2, '0');
   const ampm                = now.getHours() >= 12 ? 'PM' : 'AM';
@@ -35,6 +48,8 @@ export function PersonalAIPopup({ onClose }: Props) {
     onClose();
   };
 
+  const handleReason = async () => { await reason(); };
+
   return (
     <div
       className="absolute top-full mt-2 z-50 w-[380px] rounded-xl border border-white/10 bg-[#0E0F14]/95 shadow-2xl backdrop-blur-xl overflow-hidden"
@@ -44,7 +59,7 @@ export function PersonalAIPopup({ onClose }: Props) {
       <div className="flex items-center justify-between px-4 pt-4 pb-2">
         <span className="font-mono text-xl tabular-nums text-arc-text-1">{h}:{m} {ampm}</span>
         <div className="flex items-center gap-2 text-[11px] text-arc-text-3">
-          <span className="uppercase tracking-widest">{health.mode}</span>
+          <span className="uppercase tracking-widest">{health?.mode}</span>
           {sessionId && (
             <span className="font-mono text-arc-text-2">{sessionId.slice(0, 8)}</span>
           )}
@@ -57,7 +72,7 @@ export function PersonalAIPopup({ onClose }: Props) {
           <p className="text-[12px] text-yellow-200/90">{announcement}</p>
           <div className="mt-1.5 flex gap-3">
             <button
-              onClick={async () => { await reason(); }}
+              onClick={handleReason}
               className="text-[11px] text-yellow-400 hover:text-yellow-300 transition-colors"
             >
               Reason now
@@ -104,7 +119,7 @@ export function PersonalAIPopup({ onClose }: Props) {
       {/* Footer */}
       <div className="flex items-center justify-between border-t border-white/10 px-3 py-2">
         <button
-          onClick={async () => { await reason(); }}
+          onClick={handleReason}
           disabled={!sessionId}
           className="text-[11px] text-arc-text-2 hover:text-arc-text-1 disabled:opacity-40 transition-colors"
         >
