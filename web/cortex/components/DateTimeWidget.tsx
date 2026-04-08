@@ -44,14 +44,15 @@ export function DateTimeWidget() {
     <div ref={containerRef} className="relative flex justify-center">
       <button
         onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
         className={[
           'flex items-center gap-2 rounded-full border border-white/10 bg-white/5',
           'px-3 py-1 font-mono text-[12px] tabular-nums text-arc-text-1',
           'hover:bg-white/10 transition-colors',
           open ? 'ring-1 ring-cyan-500/40' : '',
-        ].join(' ')}
+        ].filter(Boolean).join(' ')}
       >
-        <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${health.online ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+        <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${health?.online ? 'bg-emerald-400' : 'bg-amber-400'}`} />
         <span className="tracking-widest">{h}:{m}:{s} {ampm}</span>
         <span className="text-arc-text-3">{mon} {day}</span>
         <span className="text-arc-text-3 text-[10px]">{open ? '▴' : '▾'}</span>
