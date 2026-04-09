@@ -216,11 +216,11 @@ export function PersonalCanvasContent() {
       {/* Collapsed tab — visible when panel is closed */}
       <button
         onClick={() => setShowInput(true)}
-        className="absolute bottom-0 left-1/2 -translate-x-1/2 flex items-center gap-2 px-5 py-2 rounded-t-lg border-t border-l border-r border-white/10 bg-[#0E0F14]/90 backdrop-blur-md text-arc-text-2 hover:text-arc-text-1 transition-all duration-300"
+        className="absolute bottom-0 left-0 right-0 mx-auto flex w-fit items-center gap-2 px-5 py-2 rounded-t-lg border-t border-l border-r border-white/10 bg-[#0E0F14]/90 backdrop-blur-md text-arc-text-2 hover:text-arc-text-1 transition-all duration-300"
         style={{
           opacity: showInput ? 0 : 1,
           pointerEvents: showInput ? 'none' : 'auto',
-          transform: showInput ? 'translateX(-50%) translateY(100%)' : 'translateX(-50%) translateY(0)',
+          transform: showInput ? 'translateY(100%)' : 'translateY(0)',
         }}
       >
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -234,9 +234,9 @@ export function PersonalCanvasContent() {
 
       {/* Expanded input panel — slides up from bottom */}
       <div
-        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-2xl rounded-t-xl border-t border-l border-r border-white/10 bg-[#0E0F14]/95 backdrop-blur-md transition-all duration-300"
+        className="absolute bottom-0 left-0 right-0 mx-auto w-full max-w-2xl rounded-t-xl border-t border-l border-r border-white/10 bg-[#0E0F14]/95 backdrop-blur-md transition-all duration-300"
         style={{
-          transform: showInput ? 'translateX(-50%) translateY(0)' : 'translateX(-50%) translateY(100%)',
+          transform: showInput ? 'translateY(0)' : 'translateY(100%)',
           opacity: showInput ? 1 : 0,
           pointerEvents: showInput ? 'auto' : 'none',
         }}
