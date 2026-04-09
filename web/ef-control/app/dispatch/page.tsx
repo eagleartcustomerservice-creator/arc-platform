@@ -53,7 +53,7 @@ export default function DispatchPage() {
                 const statusStyle = getStatusColor(job.status);
                 return (
                   <div
-                    key={job.record_id ?? `job-${index}`}
+                    key={job.record_id ?? job.dispatch_id ?? `job-${index}`}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
