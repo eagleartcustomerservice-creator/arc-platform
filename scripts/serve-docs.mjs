@@ -54,7 +54,8 @@ function walkDir(dir, depth = Infinity) {
   for (const entry of readdirSync(dir)) {
     if (EXCLUDE.has(entry)) continue;
     const full = join(dir, entry);
-    const stat = statSync(full);
+    let stat;
+    try { stat = statSync(full); } catch { continue; }
     if (stat.isDirectory() && depth > 0) {
       files.push(...walkDir(full, depth - 1));
     } else if (stat.isFile() && extname(entry) === '.md') {
@@ -314,6 +315,15 @@ const server = createServer((req, res) => {
 
   const { code, body } = errorPage(404, `Not found: ${path}`);
   send(code, body);
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\nPort ${PORT} is already in use. Stop any existing serve-docs process and retry.\n`);
+    process.exit(1);
+  } else {
+    throw err;
+  }
 });
 
 server.listen(PORT, () => {
