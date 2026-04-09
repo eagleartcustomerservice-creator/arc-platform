@@ -23,15 +23,17 @@ export default function RolesPage() {
         ) : error ? (
           <div style={{ color: 'var(--ef-red)' }}>{error}</div>
         ) : data ? (
-          <Panel title="Role Chain" tag="T1 · T2 · T3">
+          <Panel title="Role Chain" tag={`${data.count} roles`}>
             <div style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(3, 1fr)',
               gap: 12,
             }}>
-              {data.roles.map((role) => (
+              {data.roles.length === 0 ? (
+                <span style={{ color: 'var(--ef-muted)', fontSize: 12, gridColumn: '1 / -1' }}>No roles registered.</span>
+              ) : data.roles.map((role) => (
                 <div
-                  key={role.tier}
+                  key={`${role.tier}-${role.name}`}
                   style={{
                     background: 'var(--ef-bg)',
                     border: '1px solid var(--ef-border)',

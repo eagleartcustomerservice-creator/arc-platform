@@ -9,12 +9,13 @@ export default function SidecarPage() {
 
   const isHealthy = data?.status === 'ok';
 
-  const rows = [
-    { label: 'EF Sidecar :8080', value: data?.status ?? '—', isStatus: true },
-    { label: 'Inference', value: 'available', isStatus: false },
-    { label: 'Fleet Dispatch', value: 'available', isStatus: false },
-    { label: 'Management', value: 'mounted', isStatus: false },
-  ];
+  const capabilities = isHealthy
+    ? [
+        { label: 'Inference', value: 'available' },
+        { label: 'Fleet Dispatch', value: 'available' },
+        { label: 'Management', value: 'mounted' },
+      ]
+    : [];
 
   return (
     <>
@@ -34,37 +35,43 @@ export default function SidecarPage() {
         ) : data ? (
           <Panel title="Sidecar Health">
             <div>
-              {rows.map((row, index) => (
+              {/* Live status row */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '8px 0',
+                borderBottom: isHealthy ? '1px solid var(--ef-border)' : undefined,
+              }}>
+                <div style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: '50%',
+                  background: isHealthy ? 'var(--ef-green)' : 'var(--ef-red)',
+                  boxShadow: isHealthy ? '0 0 4px var(--ef-green-glow)' : '0 0 4px var(--ef-red-glow)',
+                  flexShrink: 0,
+                }} />
+                <span style={{ color: 'var(--ef-text-2)' }}>EF Sidecar :8080</span>
+                <span style={{ flex: 1 }} />
+                <span style={{ color: isHealthy ? 'var(--ef-green)' : 'var(--ef-red)', fontSize: 12 }}>
+                  {data.status}
+                </span>
+              </div>
+              {/* Capability rows — only shown when sidecar is healthy */}
+              {capabilities.map((cap, index) => (
                 <div
-                  key={row.label}
+                  key={cap.label}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: 10,
                     padding: '8px 0',
-                    borderBottom: index < rows.length - 1 ? '1px solid var(--ef-border)' : undefined,
+                    borderBottom: index < capabilities.length - 1 ? '1px solid var(--ef-border)' : undefined,
                   }}
                 >
-                  {row.isStatus && (
-                    <div style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: '50%',
-                      background: isHealthy ? 'var(--ef-green)' : 'var(--ef-red)',
-                      boxShadow: isHealthy ? '0 0 4px #22c55e66' : '0 0 4px #ef444466',
-                      flexShrink: 0,
-                    }} />
-                  )}
-                  <span style={{ color: 'var(--ef-text-2)' }}>
-                    {row.label}
-                  </span>
+                  <span style={{ color: 'var(--ef-muted)', fontSize: 11 }}>{cap.label}</span>
                   <span style={{ flex: 1 }} />
-                  <span style={{
-                    color: row.isStatus ? (isHealthy ? 'var(--ef-green)' : 'var(--ef-red)') : 'var(--ef-text-2)',
-                    fontSize: 12,
-                  }}>
-                    {row.value}
-                  </span>
+                  <span style={{ color: 'var(--ef-text-2)', fontSize: 12 }}>{cap.value}</span>
                 </div>
               ))}
             </div>

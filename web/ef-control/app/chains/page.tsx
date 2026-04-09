@@ -43,7 +43,7 @@ export default function ChainsPage() {
                     height: 6,
                     borderRadius: '50%',
                     background: 'var(--ef-green)',
-                    boxShadow: '0 0 4px #22c55e66',
+                    boxShadow: '0 0 4px var(--ef-green-glow)',
                     flexShrink: 0,
                   }} />
                   <span style={{ color: 'var(--ef-text-2)' }}>
