@@ -49,4 +49,9 @@ describe('StoryboardContent', () => {
     render(<StoryboardContent entries={[makeEntry()]} />);
     expect(screen.getByText('Detailed formalized output here.')).toBeInTheDocument();
   });
+
+  it('renders raw received_at string when date is unparseable', () => {
+    render(<StoryboardContent entries={[makeEntry({ received_at: 'not-a-date' })]} />);
+    expect(screen.getByText('not-a-date')).toBeInTheDocument();
+  });
 });

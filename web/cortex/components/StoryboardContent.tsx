@@ -3,14 +3,12 @@
 import type { CanvasItem } from '@/lib/personalAI/client';
 
 function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString('en-US', {
-      month: 'short', day: 'numeric',
-      hour: 'numeric', minute: '2-digit',
-    });
-  } catch {
-    return iso;
-  }
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleString('en-US', {
+    month: 'short', day: 'numeric',
+    hour: 'numeric', minute: '2-digit',
+  });
 }
 
 function EntryCard({ entry }: { entry: CanvasItem }) {
@@ -30,9 +28,9 @@ function EntryCard({ entry }: { entry: CanvasItem }) {
       </p>
       {entry.source_domains.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {entry.source_domains.map((d) => (
+          {entry.source_domains.map((d, i) => (
             <span
-              key={d}
+              key={`${i}-${d}`}
               className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[9px] uppercase tracking-widest text-arc-text-3"
             >
               {d}
