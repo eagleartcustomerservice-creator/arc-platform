@@ -15,9 +15,10 @@ const NAV = [
     { href: '/roles',      label: 'Role Chain',    icon: '◎', badge: 'T1–T3' },
     { href: '/compliance', label: 'Compliance',    icon: '✦', badge: 'LOG'  },
   ]},
-  { group: 'Knowledge', items: [
-    { href: '/kb',        label: 'Knowledge Base', icon: '◧', badge: 'KB'   },
-    { href: '/integrity', label: 'Integrity',      icon: '⊕', badge: '4/4'  },
+  { group: 'Intelligence', items: [
+    { href: '/pyramid',   label: 'Pyramid Pipeline', icon: '△', badge: 'T0–T6' },
+    { href: '/kb',        label: 'Knowledge Base',   icon: '◧', badge: 'KB'    },
+    { href: '/integrity', label: 'Integrity',         icon: '⊕', badge: '4/4'  },
   ]},
 ];
 

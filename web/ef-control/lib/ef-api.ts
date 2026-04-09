@@ -119,6 +119,35 @@ export interface DispatchResult {
   timestamp: string;
 }
 
+export interface PyramidRequest {
+  inputs: string[];
+  destination?: 'personal_canvas' | 'enterprise_fleet';
+  session_id?: string;
+}
+
+export interface PyramidItem {
+  text: string;
+  domain: string;
+  card_state: 'VERIFIED' | 'LOW_CONFIDENCE' | 'QUARANTINED' | 'UNVERIFIABLE';
+  confidence: number;
+  source: string;
+  urgency: string;
+}
+
+export interface PyramidResult {
+  session_id: string;
+  item_count: number;
+  items: PyramidItem[];
+  dispatch: {
+    result_id: string;
+    destination: string;
+    status: string;
+    output_id: string;
+    inbox_path: string | null;
+    fleet_result_id: string | null;
+  };
+}
+
 export interface FactoryRequest {
   job_id: string;
   task_type: 'build' | 'engineer' | 'design';
@@ -152,6 +181,7 @@ export const efApi = {
   factory:        () => get<FactoryData>('/management/factory'),
   dispatch:       () => get<DispatchData>('/management/dispatch'),
   health:         () => get<SidecarHealth>('/health'),
-  submitDispatch: (req: DispatchRequest) => post<DispatchResult>('/fleet/dispatch', req),
-  submitFactory:  (req: FactoryRequest)  => post<FactoryResult>('/factory/job', req),
+  submitDispatch: (req: DispatchRequest)  => post<DispatchResult>('/fleet/dispatch', req),
+  submitFactory:  (req: FactoryRequest)   => post<FactoryResult>('/factory/job', req),
+  submitPyramid:  (req: PyramidRequest)   => post<PyramidResult>('/pyramid/run', req),
 };
