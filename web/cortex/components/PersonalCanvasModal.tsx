@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePersonalAI } from '@/lib/personalAI/usePersonalAI';
 import { PersonalCanvasContent } from './PersonalCanvasContent';
+import { StoryboardContent } from './StoryboardContent';
 
 type Tab = 'canvas' | 'calendar' | 'storyboard' | 'finance' | 'routine';
 
@@ -23,7 +24,7 @@ function StubTab({ name }: { name: string }) {
 }
 
 export function PersonalCanvasModal() {
-  const { canvasOpen, closeCanvas, sessionId, health } = usePersonalAI();
+  const { canvasOpen, closeCanvas, sessionId, health, storyboard } = usePersonalAI();
   const [activeTab, setActiveTab] = useState<Tab>('canvas');
   const canvasUrl =
     process.env.NEXT_PUBLIC_CANVAS_URL ?? 'http://localhost:5173';
@@ -99,7 +100,7 @@ export function PersonalCanvasModal() {
       <div className="flex-1 min-h-0 overflow-hidden p-4">
         {activeTab === 'canvas'     && <PersonalCanvasContent />}
         {activeTab === 'calendar'   && <StubTab name="Calendar"   />}
-        {activeTab === 'storyboard' && <StubTab name="Storyboard" />}
+        {activeTab === 'storyboard' && <StoryboardContent entries={storyboard} />}
         {activeTab === 'finance'    && <StubTab name="Finance"    />}
         {activeTab === 'routine'    && <StubTab name="Routine"    />}
       </div>
