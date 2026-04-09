@@ -151,13 +151,20 @@ function SynthesisCard({ item }: { item: CanvasItem }) {
 // ── Main canvas content ────────────────────────────────────────────────────
 export function PersonalCanvasContent() {
   const { cards, inbox, sessionId, reason, newSession, ingest } = usePersonalAI();
-  const [draft, setDraft]       = useState('');
+  const [draft, setDraft]             = useState('');
   const [isReasoning, setIsReasoning] = useState(false);
+  const [showInput, setShowInput]     = useState(false);
+  const textareaRef                   = useRef<HTMLTextAreaElement>(null);
 
   // Latest synthesis for the current session
   const synthesis = sessionId
     ? (inbox.filter((i) => i.session_id === sessionId).at(-1) ?? null)
     : null;
+
+  // Focus textarea when panel opens
+  useEffect(() => {
+    if (showInput) textareaRef.current?.focus();
+  }, [showInput]);
 
   const submitThought = async (text: string) => {
     const trimmed = text.trim();
@@ -171,6 +178,9 @@ export function PersonalCanvasContent() {
       e.preventDefault();
       submitThought(draft);
     }
+    if (e.key === 'Escape') {
+      setShowInput(false);
+    }
   };
 
   const handleReason = async () => {
@@ -183,16 +193,16 @@ export function PersonalCanvasContent() {
   };
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Card area */}
-      <div className="flex-1 overflow-y-auto p-4">
+    <div className="relative h-full overflow-hidden">
+      {/* Card area — full height, padded at bottom so cards aren't hidden under the tab */}
+      <div className="h-full overflow-y-auto p-4 pb-14">
         {/* Synthesis card — above input grid */}
         {synthesis && <SynthesisCard item={synthesis} />}
 
         {/* Input cards grid */}
         {cards.length === 0 && !synthesis ? (
           <div className="flex items-center justify-center h-full">
-            <p className="text-arc-text-3 text-sm">No cards yet — type a thought below</p>
+            <p className="text-arc-text-3 text-sm">No cards yet — open the input below to capture a thought</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -203,35 +213,75 @@ export function PersonalCanvasContent() {
         )}
       </div>
 
-      {/* Dictation strip */}
-      <div className="shrink-0 border-t border-white/10 p-4 flex items-start gap-3">
-        <textarea
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Type a thought — Enter to add, Shift+Enter for new line"
-          rows={2}
-          className="flex-1 resize-none rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[13px] text-arc-text-1 placeholder:text-arc-text-3 focus:outline-none focus:border-cyan-500/40 transition-colors"
-        />
-        <div className="flex flex-col gap-2 shrink-0">
-          <button
-            onClick={handleReason}
-            disabled={!sessionId || isReasoning}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[12px] text-arc-text-2 hover:text-arc-text-1 hover:bg-white/10 transition-colors disabled:opacity-40"
-          >
-            {isReasoning ? 'Thinking…' : 'Reason'}
-            {!isReasoning && cards.length > 0 && (
-              <span className="rounded-full bg-arc-gold-1/20 px-1.5 text-[9px] text-arc-gold-1 tabular-nums">
-                {cards.length}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={newSession}
-            className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-arc-text-3 hover:text-arc-text-2 hover:bg-white/10 transition-colors"
-          >
-            New Session
-          </button>
+      {/* Collapsed tab — visible when panel is closed */}
+      <button
+        onClick={() => setShowInput(true)}
+        className="absolute bottom-0 left-1/2 -translate-x-1/2 flex items-center gap-2 px-5 py-2 rounded-t-lg border-t border-l border-r border-white/10 bg-[#0E0F14]/90 backdrop-blur-md text-arc-text-2 hover:text-arc-text-1 transition-all duration-300"
+        style={{
+          opacity: showInput ? 0 : 1,
+          pointerEvents: showInput ? 'none' : 'auto',
+          transform: showInput ? 'translateX(-50%) translateY(100%)' : 'translateX(-50%) translateY(0)',
+        }}
+      >
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </svg>
+        <span className="text-[10px] font-semibold uppercase tracking-wider">Capture</span>
+        {cards.length > 0 && (
+          <span className="rounded-full bg-arc-gold-1/20 px-1.5 text-[9px] text-arc-gold-1 tabular-nums">{cards.length}</span>
+        )}
+      </button>
+
+      {/* Expanded input panel — slides up from bottom */}
+      <div
+        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-2xl rounded-t-xl border-t border-l border-r border-white/10 bg-[#0E0F14]/95 backdrop-blur-md transition-all duration-300"
+        style={{
+          transform: showInput ? 'translateX(-50%) translateY(0)' : 'translateX(-50%) translateY(100%)',
+          opacity: showInput ? 1 : 0,
+          pointerEvents: showInput ? 'auto' : 'none',
+        }}
+      >
+        {/* Panel header */}
+        <div className="flex items-center justify-between px-4 py-2 border-b border-white/10">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-arc-text-2">Capture a thought</span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleReason}
+              disabled={!sessionId || isReasoning}
+              className="flex items-center gap-1.5 rounded border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-arc-text-2 hover:text-arc-text-1 hover:bg-white/10 transition-colors disabled:opacity-40"
+            >
+              {isReasoning ? 'Thinking…' : 'Reason'}
+              {!isReasoning && cards.length > 0 && (
+                <span className="rounded-full bg-arc-gold-1/20 px-1 text-[9px] text-arc-gold-1 tabular-nums">{cards.length}</span>
+              )}
+            </button>
+            <button
+              onClick={newSession}
+              className="rounded border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-arc-text-3 hover:text-arc-text-2 hover:bg-white/10 transition-colors"
+            >
+              New Session
+            </button>
+            <button
+              onClick={() => setShowInput(false)}
+              className="ml-1 rounded p-1 text-arc-text-3 hover:text-arc-text-1 transition-colors"
+              aria-label="Close input"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Textarea */}
+        <div className="p-3">
+          <textarea
+            ref={textareaRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Type a thought — Enter to add, Shift+Enter for new line, Esc to close"
+            rows={3}
+            className="w-full resize-none bg-transparent text-[13px] text-arc-text-1 placeholder:text-arc-text-3 focus:outline-none leading-relaxed"
+          />
         </div>
       </div>
     </div>

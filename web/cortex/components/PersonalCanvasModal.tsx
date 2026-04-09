@@ -40,60 +40,62 @@ export function PersonalCanvasModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#0E0F14]">
-      {/* Modal header bar */}
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-3 shrink-0">
-        <div className="flex items-center gap-3">
-          <span className="text-[13px] font-semibold text-arc-text-1 tracking-wide">
+      {/* Unified header + tab bar — single row */}
+      <div className="flex items-center border-b border-white/10 px-4 shrink-0 h-10 gap-4">
+        {/* Left: identity */}
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[12px] font-semibold text-arc-text-1 tracking-wide">
             Personal Canvas
           </span>
           {sessionId && (
-            <span className="font-mono text-[11px] text-arc-text-3">
+            <span className="font-mono text-[10px] text-arc-text-3">
               {sessionId.slice(0, 8)}
             </span>
           )}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             <span
-              className={`h-1.5 w-1.5 rounded-full ${health?.online ? 'bg-emerald-400' : 'bg-amber-400'}`}
+              className={`h-1.5 w-1.5 rounded-full shrink-0 ${health?.online ? 'bg-emerald-400' : 'bg-amber-400'}`}
             />
-            <span className="text-[10px] uppercase tracking-widest text-arc-text-3">
+            <span className="text-[9px] uppercase tracking-widest text-arc-text-3">
               {health?.mode}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        {/* Center: tabs */}
+        <div className="flex items-center flex-1 h-full">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={[
+                'px-3 h-full text-[11px] font-medium border-b-2 transition-colors',
+                activeTab === tab.id
+                  ? 'text-arc-gold-1 border-arc-gold-1'
+                  : 'text-arc-text-3 border-transparent hover:text-arc-text-2',
+              ].join(' ')}
+            >
+              {tab.label}
+              {tab.warn && <span className="ml-1 text-amber-500">⚠</span>}
+            </button>
+          ))}
+        </div>
+
+        {/* Right: actions */}
+        <div className="flex items-center gap-3 shrink-0">
           <button
             onClick={() => window.open(canvasUrl, '_blank', 'noopener,noreferrer')}
-            className="text-[11px] text-arc-text-2 hover:text-arc-text-1 transition-colors"
+            className="text-[10px] text-arc-text-2 hover:text-arc-text-1 transition-colors"
           >
-            ⛶ Pop out
+            ⛶
           </button>
           <button
             onClick={closeCanvas}
-            className="text-[13px] text-arc-text-3 hover:text-arc-text-1 transition-colors leading-none"
+            className="text-[12px] text-arc-text-3 hover:text-arc-text-1 transition-colors leading-none"
           >
             ✕
           </button>
         </div>
-      </div>
-
-      {/* Tab bar */}
-      <div className="flex items-center border-b border-white/10 px-5 shrink-0">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={[
-              'mr-4 py-2.5 text-[12px] font-medium border-b-2 transition-colors',
-              activeTab === tab.id
-                ? 'text-arc-gold-1 border-arc-gold-1'
-                : 'text-arc-text-3 border-transparent hover:text-arc-text-2',
-            ].join(' ')}
-          >
-            {tab.label}
-            {tab.warn && <span className="ml-1 text-amber-500">⚠</span>}
-          </button>
-        ))}
       </div>
 
       {/* Tab content */}
