@@ -1,31 +1,25 @@
 'use client';
 import { usePolling } from '../../lib/usePolling';
-import { efApi } from '../../lib/ef-api';
+import { efApi, DBMSState } from '../../lib/ef-api';
 import { Topbar } from '../../components/Topbar';
 import { StatCard } from '../../components/StatCard';
 
 export default function StatusPage() {
   const { data, loading, error } = usePolling(() => efApi.status());
 
-  const getStateColor = (state: string): string => {
-    switch (state?.toLowerCase()) {
-      case 'healthy':
-        return 'var(--ef-green)';
-      case 'flagged':
-        return 'var(--ef-yellow)';
-      case 'degraded':
-        return 'var(--ef-orange)';
-      case 'locked':
-        return 'var(--ef-red)';
-      default:
-        return 'var(--ef-text-2)';
+  const getStateColor = (state: DBMSState): string => {
+    switch (state) {
+      case 'healthy':  return 'var(--ef-green)';
+      case 'flagged':  return 'var(--ef-yellow)';
+      case 'degraded': return 'var(--ef-orange)';
+      case 'locked':   return 'var(--ef-red)';
     }
   };
 
-  const formatLastCycle = (timestamp: number | undefined): string => {
+  const formatLastCycle = (timestamp: string | undefined): string => {
     if (!timestamp) return '—';
     try {
-      return new Date(Number(timestamp) * 1000).toLocaleTimeString();
+      return new Date(timestamp).toLocaleTimeString();
     } catch {
       return '—';
     }

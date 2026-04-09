@@ -23,9 +23,11 @@ export default function ChainsPage() {
         ) : error ? (
           <div style={{ color: 'var(--ef-red)' }}>{error}</div>
         ) : data ? (
-          <Panel title="Process Chains" tag="polling 5s">
+          <Panel title="Process Chains" tag={`${data.count} chains`}>
             <div>
-              {data.chains.map((chain, index) => (
+              {data.chains.length === 0 ? (
+                <span style={{ color: 'var(--ef-muted)', fontSize: 12 }}>No active chains.</span>
+              ) : data.chains.map((chain, index) => (
                 <div
                   key={chain.name}
                   style={{
@@ -33,7 +35,7 @@ export default function ChainsPage() {
                     alignItems: 'center',
                     gap: 10,
                     padding: '8px 0',
-                    borderBottom: index < data.chains.length - 1 ? '1px solid #1a1b22' : undefined,
+                    borderBottom: index < data.chains.length - 1 ? '1px solid var(--ef-border)' : undefined,
                   }}
                 >
                   <div style={{
