@@ -272,11 +272,149 @@ code, pre { font-family: 'JetBrains Mono', 'Fira Code', monospace; }
 .ch-nav-label { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .ch-nav-title { font-size: .83rem; color: var(--text); font-weight: 500; }
 .ch-nav a:last-child { margin-left: auto; text-align: right; }
+
+/* ── Topbar map link ── */
+/* ── Vis sidebar section ── */
+.vis-section { border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.vis-hdr { padding: 8px 16px 4px; font-size: .65rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.vis-link { display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 24px; font-size: .8rem; color: var(--muted); border-left: 2px solid transparent; }
+.vis-link:hover { background: var(--faint); color: var(--text); }
+.vis-link.active { border-left-color: var(--accent); color: var(--accent2); background: var(--panel); }
+
+/* ── Flows page ── */
+.flows-page { max-width: 1000px; margin: 0 auto; padding: 36px 40px 80px; }
+.flows-hdr { margin-bottom: 36px; }
+.flows-hdr h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.025em; margin-bottom: 6px; }
+.flows-hdr p { font-size: .87rem; color: var(--muted); }
+.flow-block { margin-bottom: 18px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.flow-block-hdr { display: flex; align-items: center; gap: 10px; padding: 13px 20px; border-bottom: 1px solid var(--border); }
+.flow-badge { font-size: .62rem; font-weight: 800; letter-spacing: .1em; color: #0b0d14; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; }
+.flow-title { font-size: .9rem; font-weight: 700; }
+.flow-desc { padding: 12px 20px; font-size: .83rem; color: var(--muted); line-height: 1.65; border-bottom: 1px solid var(--border); }
+.flow-diagram { padding: 22px 20px; background: var(--bg); overflow-x: auto; }
+
+/* ── Roles page ── */
+.roles-page { max-width: 1000px; margin: 0 auto; padding: 36px 40px 80px; }
+.roles-hdr { margin-bottom: 32px; }
+.roles-hdr h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.025em; margin-bottom: 6px; }
+.roles-hdr p { font-size: .87rem; color: var(--muted); }
+.roles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.role-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+.role-card-name { font-size: .95rem; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.role-badge { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.role-portals { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+.role-portal-tag { font-size: .68rem; font-family: monospace; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 2px 7px; color: var(--muted); }
+.role-needs { font-size: .8rem; color: var(--muted); line-height: 1.65; }
+
+/* ── Subsystem page ── */
+.sys-page { max-width: 1000px; margin: 0 auto; padding: 36px 40px 80px; }
+.sys-hdr { margin-bottom: 22px; }
+.sys-name { font-size: 1.6rem; font-weight: 800; letter-spacing: -.025em; margin-bottom: 4px; }
+.sys-tagline { font-size: .88rem; color: var(--muted); max-width: 700px; line-height: 1.6; }
+.sys-diagram { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #0b0d14; padding: 24px 20px; margin-bottom: 14px; }
+.sys-sections { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sys-section { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+.sys-section-label { font-size: .63rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-bottom: 10px; }
+.sys-section-body { font-size: .82rem; color: var(--muted); line-height: 1.7; }
+.sys-services { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.sys-service { font-size: .75rem; font-family: monospace; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 5px 10px; color: var(--text); }
+.sys-ch-link { display: block; font-size: .78rem; color: var(--accent2); padding: 3px 0; }
+.sys-ch-link:hover { text-decoration: underline; }
+
+/* ── Homepage transformation ── */
+.home-stats { display: flex; margin-bottom: 36px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.home-stat { flex: 1; padding: 14px 10px; text-align: center; border-right: 1px solid var(--border); }
+.home-stat:last-child { border-right: none; }
+.home-stat-num { font-size: 1.4rem; font-weight: 800; font-family: monospace; line-height: 1; }
+.home-stat-lbl { font-size: .66rem; color: var(--muted); margin-top: 4px; }
+.home-sys-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.home-sys-card { background: var(--panel); border: 1px solid var(--border); border-top: 3px solid transparent; border-radius: 10px; padding: 18px 20px; display: block; transition: background .15s; }
+.home-sys-card:hover { background: var(--faint); }
+.home-sys-name { font-size: .92rem; font-weight: 700; margin-bottom: 6px; }
+.home-sys-tagline { font-size: .78rem; color: var(--muted); line-height: 1.6; margin-bottom: 10px; }
+.home-sys-meta { font-size: .7rem; color: var(--dim); }
+.home-guides { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.home-guide-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: block; transition: border-color .15s, background .15s; }
+.home-guide-card:hover { border-color: var(--accent); background: var(--faint); }
+.home-guide-icon { font-size: 1.3rem; margin-bottom: 8px; color: var(--accent2); }
+.home-guide-name { font-size: .83rem; font-weight: 700; margin-bottom: 4px; }
+.home-guide-desc { font-size: .73rem; color: var(--muted); line-height: 1.5; }
+
+/* ── Connections page ── */
+.conn-page { max-width: 1000px; margin: 0 auto; padding: 36px 40px 80px; }
+.conn-hdr { margin-bottom: 28px; }
+.conn-hdr h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.025em; margin-bottom: 6px; }
+.conn-hdr p { font-size: .87rem; color: var(--muted); }
+.conn-diagram { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #0b0d14; padding: 22px 20px; margin-bottom: 12px; }
+.conn-legend { display: flex; gap: 20px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 11px 16px; margin-bottom: 14px; }
+.conn-legend-item { display: flex; align-items: center; gap: 7px; font-size: .74rem; color: var(--muted); }
+.conn-legend-line { width: 22px; height: 2px; border-radius: 1px; }
+.conn-legend-dash { width: 22px; height: 1px; background: repeating-linear-gradient(90deg, #4a5568 0, #4a5568 4px, transparent 4px, transparent 7px); }
+
+/* ── Map page ── */
+.map-page { max-width: 1140px; margin: 0 auto; padding: 36px 40px 80px; }
+.map-hdr { margin-bottom: 30px; }
+.map-hdr h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.025em; margin-bottom: 6px; }
+.map-hdr p { font-size: .87rem; color: var(--muted); }
+
+.arch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+.cluster { background: var(--panel); border-radius: 10px; padding: 18px; border: 1px solid var(--border); }
+.cluster-hdr { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.cluster-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.cluster-label { font-size: .85rem; font-weight: 700; }
+.cluster-sub { font-size: .72rem; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.portal-list { display: flex; flex-direction: column; gap: 4px; }
+.portal-node { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; transition: border-color .15s; }
+.portal-node:hover { border-color: var(--dim); }
+.portal-node-name { font-size: .78rem; flex: 1; }
+.portal-node-port { font-family: monospace; font-size: .7rem; color: var(--dim); }
+
+.core-col { display: flex; flex-direction: column; gap: 10px; }
+.api-box { background: var(--surface); border: 2px solid var(--accent); border-radius: 10px; padding: 16px 18px; text-align: center; }
+.api-box-name { font-size: .95rem; font-weight: 800; color: var(--accent2); letter-spacing: -.01em; }
+.api-box-detail { font-size: .7rem; color: var(--muted); margin-top: 4px; line-height: 1.65; }
+.api-box-port { font-family: monospace; font-size: .82rem; color: var(--accent2); font-weight: 700; margin-top: 8px; }
+
+.platform-box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.platform-box-label { font-size: .65rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-bottom: 8px; }
+
+.infra-mid { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.infra-mid-label { font-size: .65rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-bottom: 10px; }
+.infra-mid-rows { display: flex; flex-direction: column; gap: 6px; }
+.infra-mid-row { display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; }
+.infra-mid-name { font-size: .77rem; color: var(--text); font-weight: 500; }
+.infra-mid-detail { font-size: .68rem; color: var(--dim); }
+
+.data-infra { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; grid-column: 1 / -1; }
+.data-infra-label { font-size: .65rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-bottom: 12px; }
+.data-infra-items { display: flex; gap: 8px; flex-wrap: wrap; }
+.data-infra-item { display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; }
+.data-infra-item-name { font-size: .78rem; color: var(--text); font-weight: 500; }
+.data-infra-item-detail { font-size: .68rem; color: var(--dim); }
+
+.map-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px; text-align: center; }
+.stat-num { font-size: 1.6rem; font-weight: 800; font-family: monospace; line-height: 1; }
+.stat-lbl { font-size: .7rem; color: var(--muted); margin-top: 4px; }
 `;
 
 // ── Sidebar HTML ──────────────────────────────────────────────────────────────
 
 function buildSidebar(activeChNum = null) {
+  const visSec = `
+    <div class="vis-section">
+      <div class="vis-hdr">Visuals</div>
+      <a class="vis-link" href="/map"   data-path="/map">Platform Map</a>
+      <a class="vis-link" href="/flows" data-path="/flows">Data Flows</a>
+      <a class="vis-link" href="/roles" data-path="/roles">Roles &amp; Users</a>
+      <a class="vis-link" href="/subsystem/cortex" data-path="/subsystem/cortex" style="padding-left:36px;font-size:.75rem">Cortex</a>
+      <a class="vis-link" href="/subsystem/eagle"  data-path="/subsystem/eagle"  style="padding-left:36px;font-size:.75rem">EAGLE + EFOS</a>
+      <a class="vis-link" href="/subsystem/chroma" data-path="/subsystem/chroma" style="padding-left:36px;font-size:.75rem">Chroma</a>
+      <a class="vis-link" href="/subsystem/trust"  data-path="/subsystem/trust"  style="padding-left:36px;font-size:.75rem">Trust + Rights</a>
+      <a class="vis-link" href="/connections" data-path="/connections">Connections</a>
+    </div>`;
+
   const partSections = PARTS.map(part => {
     const chapters = CHAPTERS.filter(c => c.part === part.num);
     if (!chapters.length) return '';
@@ -311,7 +449,7 @@ function buildSidebar(activeChNum = null) {
       ${refLinks}
     </div>` : '';
 
-  return `${partSections}${refSection}`;
+  return `${visSec}${partSections}${refSection}`;
 }
 
 // ── Home page ─────────────────────────────────────────────────────────────────
@@ -319,24 +457,48 @@ function buildSidebar(activeChNum = null) {
 function renderHome() {
   const ch1 = CHAPTERS_BY_NUM['01'];
   const overviewText = ch1 ? (ch1.desc ?? '') : '';
+  const sidebar = buildSidebar(null);
 
-  const pillars = [
-    { name: 'Cortex', color: '#00d4ff', desc: 'AI orchestration constellation — autonomous agents, tool catalogs, memory, and multi-agent coordination. The brain of the platform.' },
-    { name: 'EAGLE + EFOS', color: '#f59e0b', desc: 'Production-grade print pipeline with a deterministic raster image processor, per-channel color screening, ICC color management, and blockchain print attestation.' },
-    { name: 'Chroma', color: '#ec4899', desc: 'GPU-accelerated image editing and studio management with 47 WebGL shaders, real-time adjustment pipeline, and capture session workflow.' },
-    { name: 'Trust + Rights', color: '#8b5cf6', desc: 'Provenance chain covering digital fingerprinting, AIx authenticity scoring, Merkle accumulation, blockchain asset passports, and an immutable rights ledger.' },
-  ];
-
-  const pillarCards = pillars.map(p => `
-    <div class="pillar">
-      <div class="pillar-name" style="color:${p.color}">${esc(p.name)}</div>
-      <div class="pillar-desc">${esc(p.desc)}</div>
+  const statsCells = [
+    ['22', 'Next.js Portals'], ['4', 'Subsystems'], ['445+', 'DB Migrations'],
+    ['160+', 'Capabilities'], ['80+', 'Route Groups'],
+  ].map(([n, l]) => `
+    <div class="home-stat">
+      <div class="home-stat-num">${n}</div>
+      <div class="home-stat-lbl">${l}</div>
     </div>`).join('');
 
+  const sysCfg = [
+    { id: 'cortex', label: 'Cortex',         color: '#00d4ff', tagline: 'AI orchestration shell — autonomous agents, tool registry, memory, and multi-agent coordination. The platform\'s intelligence layer.', portals: 4 },
+    { id: 'eagle',  label: 'EAGLE + EFOS',   color: '#f59e0b', tagline: 'Production-grade print pipeline — deterministic RIP, ICC color management, per-channel halftone screening, and blockchain print attestation.', portals: 4 },
+    { id: 'chroma', label: 'Chroma',         color: '#ec4899', tagline: 'GPU-accelerated image editing and studio management — 47 WebGL shaders, real-time adjustments, optical certification lock.', portals: 3 },
+    { id: 'trust',  label: 'Trust + Rights', color: '#8b5cf6', tagline: 'Provenance chain — digital fingerprinting, AIx authenticity scoring, Merkle accumulation, blockchain asset passports, append-only rights ledger.', portals: 5 },
+  ];
+  const sysCards = sysCfg.map(s => `
+    <a class="home-sys-card" href="/subsystem/${s.id}" style="border-top-color:${s.color}">
+      <div class="home-sys-name" style="color:${s.color}">${esc(s.label)}</div>
+      <div class="home-sys-tagline">${esc(s.tagline)}</div>
+      <div class="home-sys-meta">${s.portals} portals · View Architecture →</div>
+    </a>`).join('');
+
+  const guides = [
+    { href: '/map',         label: 'Platform Map',  desc: 'All 22 portals by subsystem',     icon: '◼' },
+    { href: '/flows',       label: 'Data Flows',    desc: 'End-to-end system flow diagrams',  icon: '→' },
+    { href: '/roles',       label: 'Roles & Users', desc: 'Who uses ARC and what they do',   icon: '◎' },
+    { href: '/connections', label: 'Connections',   desc: 'How the four subsystems relate',  icon: '⬡' },
+  ];
+  const guideCards = guides.map(g => `
+    <a class="home-guide-card" href="${g.href}">
+      <div class="home-guide-icon">${g.icon}</div>
+      <div class="home-guide-name">${esc(g.label)}</div>
+      <div class="home-guide-desc">${esc(g.desc)}</div>
+    </a>`).join('');
+
   const partCards = PARTS.map(part => {
+    const first = CHAPTERS.find(c => c.part === part.num);
     const count = CHAPTERS.filter(c => c.part === part.num).length;
     return `
-      <a class="part-card" href="/chapter/${CHAPTERS.find(c => c.part === part.num)?.num ?? '01'}">
+      <a class="part-card" href="/chapter/${first?.num ?? '01'}">
         <div class="part-card-hd">
           <span class="part-card-pip" style="background:${part.color}"></span>
           <span class="part-card-label">Part ${part.num} — ${part.label}</span>
@@ -346,18 +508,26 @@ function renderHome() {
       </a>`;
   }).join('');
 
-  const sidebar = buildSidebar(null);
-
   return page('ARC Platform Guide', sidebar, `
     <div class="home">
       <div class="home-hero">
         <h1>ARC <em>Platform</em> Guide</h1>
         <p>${esc(overviewText)}</p>
-        <a class="start-btn" href="/chapter/01">Start Reading →</a>
+        <div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
+          <a class="start-btn" href="/chapter/01">Start Reading →</a>
+          <a class="start-btn" href="/connections" style="background:var(--panel);border:1px solid var(--border);color:var(--text)">Subsystem Connections →</a>
+        </div>
       </div>
-      <div class="section-label" style="margin-bottom:14px">The Four Subsystems</div>
-      <div class="pillars" style="margin-bottom:48px">${pillarCards}</div>
-      <div class="section-label" style="margin-bottom:14px">Contents</div>
+
+      <div class="home-stats">${statsCells}</div>
+
+      <div class="section-label" style="margin-bottom:12px">The Four Subsystems</div>
+      <div class="home-sys-cards">${sysCards}</div>
+
+      <div class="section-label" style="margin-top:40px;margin-bottom:12px">Visual Guides</div>
+      <div class="home-guides">${guideCards}</div>
+
+      <div class="section-label" style="margin-top:40px;margin-bottom:12px">Contents — ${CHAPTERS.length} Chapters</div>
       <div class="parts-grid">${partCards}</div>
     </div>`);
 }
@@ -471,6 +641,9 @@ function doSearch(q) {
 // Scroll active chapter into view in sidebar
 const active = document.querySelector('.ch-link.active, .ref-link.active');
 if (active) active.scrollIntoView({ block: 'center', behavior: 'instant' });
+document.querySelectorAll('.vis-link[data-path]').forEach(el => {
+  if (el.dataset.path === window.location.pathname) el.classList.add('active');
+});
 </script>
 </body></html>`;
 }
@@ -483,6 +656,615 @@ function errorPage(code, msg) {
       <p style="color:#64748b;margin-bottom:20px">${esc(msg)}</p>
       <a href="/" style="color:#818cf8">← Back to Guide</a></body></html>`,
   };
+}
+
+// ── Roles page ────────────────────────────────────────────────────────────────
+
+function renderRolesPage() {
+  const sidebar = buildSidebar(null);
+  const roles = [
+    { name: 'Operator',          color: '#00d4ff', portals: ['Cortex AI :3960', 'Eagle Portal :3700', 'Chroma Studio :3500'],    needs: 'AI-assisted workflow management, print job oversight, and studio scheduling. The Cortex shell is the primary daily interface — ask it for a status summary, then navigate to any flagged portal.' },
+    { name: 'Administrator',     color: '#f97316', portals: ['Admin Console :3600', 'Cortex Dashboard :3950'],                   needs: 'Platform configuration, user and capability management, IP whitelist enforcement, session monitoring, audit log review, ETL control, and system diagnostics.' },
+    { name: 'Artist / Creator',  color: '#ec4899', portals: ['Artist Portal :3200', 'Chroma Artist :3510'],                      needs: 'Asset uploads, optical certification requests, metadata editing, rights configuration, edition management, and revenue tracking.' },
+    { name: 'Collector / Buyer', color: '#10b981', portals: ['Marketplace :3100', 'Public Portal :3400'],                        needs: 'Asset browsing, discovery, checkout, order history, and collector dashboard — wishlists, holdings, and holder rewards.' },
+    { name: 'Print Technician',  color: '#f59e0b', portals: ['Eagle Customer :3800', 'Eagle Portal :3700'],                      needs: 'Print ordering, job tracking, EFOS calibration scheduling, provider facility coordination, and print run verification.' },
+    { name: 'Licensing Manager', color: '#8b5cf6', portals: ['Licensing Portal :4200', 'Arc Exchange :4400'],                    needs: 'License negotiations, deal room management, contract signing, rights entitlement tracking, and royalty configuration.' },
+    { name: 'Developer',         color: '#94a3b8', portals: ['Developer Portal :4100'],                                          needs: 'API key management, webhook subscription setup, rate limit status monitoring, and API reference documentation.' },
+    { name: 'New Team Member',   color: '#6366f1', portals: ['Platform Guide :4041', 'Cortex AI :3960'],                         needs: 'Platform orientation and architecture understanding. Start with this Guide, then use the Cortex AI chat to explore the live system.' },
+  ];
+  const cards = roles.map(r => `
+    <div class="role-card">
+      <div class="role-card-name">
+        <span class="role-badge" style="background:${r.color}"></span>
+        <span style="color:${r.color}">${esc(r.name)}</span>
+      </div>
+      <div class="role-portals">${r.portals.map(p => `<span class="role-portal-tag">${esc(p)}</span>`).join('')}</div>
+      <div class="role-needs">${esc(r.needs)}</div>
+    </div>`).join('');
+  return page('Roles & Users — ARC Guide', sidebar, `
+    <div class="roles-page">
+      <div class="roles-hdr">
+        <h1>Roles &amp; Users</h1>
+        <p>Who uses ARC, what they do, and where they work — eight distinct roles across the platform</p>
+      </div>
+      <div class="roles-grid">${cards}</div>
+    </div>`);
+}
+
+// ── Subsystem architecture diagrams ───────────────────────────────────────────
+
+function archSvg({ color, services, core, portals }) {
+  const fid  = `a${++_flowId}`;
+  const W    = 880;
+  const sH   = 60;   // service box height
+  const cH   = 62;   // core box height
+  const pH   = 40;   // portal box height
+  const sY   = 20;   // service top y
+  const cY   = sY + sH + 28;         // 108
+  const pY   = cY + cH + 20;         // 190
+  const totH = pY + pH + 22;         // 252
+
+  const ns  = services.length;
+  const sW  = Math.min(200, Math.floor((W - 80) / ns) - 16);
+  const sTW = ns * sW + (ns - 1) * 16;
+  const sX0 = (W - sTW) / 2;
+
+  const np  = portals.length;
+  const pW  = Math.min(175, Math.floor((W - 80) / np) - 10);
+  const pTW = np * pW + (np - 1) * 10;
+  const pX0 = (W - pTW) / 2;
+
+  const marker = `<marker id="${fid}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="${color}" opacity="0.45"/></marker>`;
+
+  const svcBoxes = services.map((s, i) => {
+    const x  = sX0 + i * (sW + 16);
+    const mx = x + sW / 2;
+    const lY = s.sub ? sY + 24 : sY + 32;
+    const bY = sY + 40;
+    return `<rect x="${x}" y="${sY}" width="${sW}" height="${sH}" rx="7" fill="${color}10" stroke="${color}" stroke-width="1.5" stroke-opacity="0.45"/>
+<text x="${mx}" y="${lY}" text-anchor="middle" fill="#e2e8f0" font-size="11.5" font-weight="700">${esc(s.label)}</text>
+${s.sub ? `<text x="${mx}" y="${bY}" text-anchor="middle" fill="#4a5568" font-size="9.5">${esc(s.sub)}</text>` : ''}`;
+  }).join('');
+
+  const svcArrows = services.map((_, i) => {
+    const x = sX0 + i * (sW + 16) + sW / 2;
+    return `<line x1="${x}" y1="${sY + sH}" x2="${x}" y2="${cY - 2}" stroke="${color}" stroke-width="1" stroke-opacity="0.35" stroke-dasharray="3 2" marker-end="url(#${fid})"/>`;
+  }).join('');
+
+  const coreBox = `<rect x="30" y="${cY}" width="${W - 60}" height="${cH}" rx="8" fill="${color}0c" stroke="${color}" stroke-width="2" stroke-opacity="0.75"/>
+<text x="${W / 2}" y="${cY + 26}" text-anchor="middle" fill="${color}" font-size="13" font-weight="800" letter-spacing="-0.3">${esc(core.label)}</text>
+${core.sub ? `<text x="${W / 2}" y="${cY + 44}" text-anchor="middle" fill="#4a5568" font-size="9">${esc(core.sub)}</text>` : ''}`;
+
+  const ptArrows = portals.map((_, i) => {
+    const x = pX0 + i * (pW + 10) + pW / 2;
+    return `<line x1="${x}" y1="${cY + cH}" x2="${x}" y2="${pY - 2}" stroke="${color}" stroke-width="1" stroke-opacity="0.35" stroke-dasharray="3 2" marker-end="url(#${fid})"/>`;
+  }).join('');
+
+  const ptBoxes = portals.map((p, i) => {
+    const x   = pX0 + i * (pW + 10);
+    const mx  = x + pW / 2;
+    const lY  = p.port ? pY + 17 : pY + 22;
+    const ptY = pY + 31;
+    return `<rect x="${x}" y="${pY}" width="${pW}" height="${pH}" rx="6" fill="#13151f" stroke="${color}" stroke-width="1.2" stroke-opacity="0.5"/>
+<text x="${mx}" y="${lY}" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">${esc(p.label)}</text>
+${p.port ? `<text x="${mx}" y="${ptY}" text-anchor="middle" fill="${color}" font-size="8.5" font-family="monospace" opacity="0.85">${esc(p.port)}</text>` : ''}`;
+  }).join('');
+
+  return `<svg viewBox="0 0 ${W} ${totH}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block"><defs>${marker}</defs>${svcBoxes}${svcArrows}${coreBox}${ptArrows}${ptBoxes}</svg>`;
+}
+
+const SUBSYSTEMS = {
+  cortex: {
+    label: 'Cortex',
+    color: '#00d4ff',
+    part:  'Cortex',
+    tagline: 'The AI orchestration shell — autonomous agents, tool registry, memory, and multi-agent coordination.',
+    what: 'Cortex is the brain of ARC. It runs a set of autonomous agents that observe every platform event over the eventBus and can act on the platform\'s behalf through the tool registry. Every tool call is capability-gated: the agent must hold the right CBAC capability, and every execution generates a signed receipt in the SOC2 audit log. Operators interact with Cortex through the AI chat interface at :3960; the Dashboard at :3950 shows what agents are doing in real time; the Lab at :3965 hosts experimental AI features.',
+    services: [
+      { label: 'eventBus',        sub: 'Platform-wide pub/sub' },
+      { label: 'Tool Registry',   sub: '160+ CBAC-gated tools' },
+      { label: 'aiChatService',   sub: 'LLM · tool calling · memory' },
+    ],
+    core: { label: 'CORTEX RUNTIME', sub: 'cortexRuntimeService · AI command catalog · policy gates · execution receipts · multi-agent coordination' },
+    portals: [
+      { label: 'Admin Console',    port: ':3600' },
+      { label: 'Cortex Dashboard', port: ':3950' },
+      { label: 'Cortex AI',        port: ':3960' },
+      { label: 'Cortex Lab',       port: ':3965' },
+    ],
+  },
+  eagle: {
+    label: 'EAGLE + EFOS',
+    color: '#f59e0b',
+    part:  'Production',
+    tagline: 'Production-grade print pipeline — deterministic RIP, ICC color management, per-channel screening, blockchain attestation.',
+    what: 'EAGLE is the print production subsystem. Orders from any portal enter the printFulfillmentQueue and the Eagle Print Orchestrator picks them up. The EFOS RIP is deterministic: given the same input and configuration version, it always produces the same output. It applies ICC color profiles via LCMS2, runs per-channel halftone screening, enforces 8-gate policy checks, and submits the run hash to the blockchain. Every print job is traceable back to the exact EFOS config version that produced it.',
+    services: [
+      { label: 'eaglePrintOrchestrator',   sub: 'Job lifecycle management' },
+      { label: 'eagleEfosConfigService',   sub: 'Determinism + versioning' },
+      { label: 'eagleCustomerPortalSvc',   sub: 'Self-serve + commercial lanes' },
+    ],
+    core: { label: 'EFOS RIP ENGINE', sub: 'ICC color transform (LCMS2) · per-channel halftone screening · 8-gate policy enforcement · print run attestation' },
+    portals: [
+      { label: 'Eagle Portal',   port: ':3700' },
+      { label: 'Eagle Customer', port: ':3800' },
+      { label: 'Eagle Merch',    port: ':3850' },
+      { label: 'Eagle Public',   port: ':4000' },
+    ],
+  },
+  chroma: {
+    label: 'Chroma',
+    color: '#ec4899',
+    part:  'Creative',
+    tagline: 'GPU-accelerated image editing and studio management — 47 WebGL shaders, real-time adjustments, optical certification.',
+    what: 'Chroma is the studio subsystem for visual quality. Operators run capture sessions that link uploaded media to structured metadata and a defined optical workflow. The GPU pipeline applies up to 47 WebGL shaders in real-time — exposure, color grading, sharpening, noise reduction. Once an operator certifies an asset through the optical certification workflow, the quality metrics are locked and the asset advances to mastering. This certified quality lock is what makes an ARC asset trustworthy: it has been verified by a human through a defined optical standard.',
+    services: [
+      { label: 'captureSessionService', sub: 'File → structured session' },
+      { label: '47 WebGL Shaders',      sub: 'Real-time GPU pipeline' },
+      { label: 'qualityScoringService', sub: 'Certification + lock' },
+    ],
+    core: { label: 'CHROMA STUDIO ENGINE', sub: 'Real-time image adjustment · optical certification · quality scoring · color engine · capture session workflow' },
+    portals: [
+      { label: 'Chroma Studio', port: ':3500' },
+      { label: 'Chroma Artist', port: ':3510' },
+      { label: 'Chroma Public', port: ':3900' },
+    ],
+  },
+  trust: {
+    label: 'Trust + Rights',
+    color: '#8b5cf6',
+    part:  'Governance',
+    tagline: 'Provenance chain — digital fingerprinting, AIx authenticity scoring, Merkle accumulation, blockchain passports, rights ledger.',
+    what: 'The Trust + Rights subsystem is ARC\'s provenance and governance layer. Every master asset gets a digital fingerprint, an AIx authenticity score, and a sealed color transform. These are accumulated into a Merkle tree and attested on-chain as an asset passport. The rights ledger is append-only: every licensing grant, restriction, and transfer is a new entry that can never be altered. The licensing deal room at :4200 facilitates negotiation; e-signature orchestration closes the loop from negotiation to executed contract to an immutable ledger entry.',
+    services: [
+      { label: 'arcTrustGateService',         sub: 'Provenance chain + verify' },
+      { label: 'arcRightsLedgerService',       sub: 'Append-only entitlement log' },
+      { label: 'arcLicensingDealRoomService',  sub: 'License negotiation' },
+    ],
+    core: { label: 'ASSET PASSPORT + PROVENANCE', sub: 'Digital fingerprint · AIx score · Merkle accumulation · sealed color transform · blockchain attestation (Polygon Amoy)' },
+    portals: [
+      { label: 'Artist Portal',   port: ':3200' },
+      { label: 'ARC Portal',      port: ':3300' },
+      { label: 'Licensing',       port: ':4200' },
+      { label: 'Gallery Exchange',port: ':4300' },
+      { label: 'Arc Exchange',    port: ':4400' },
+    ],
+  },
+};
+
+function renderSubsystemPage(id) {
+  const sys = SUBSYSTEMS[id];
+  if (!sys) return errorPage(404, `No subsystem: ${id}`);
+  const sidebar  = buildSidebar(null);
+  const diagram  = archSvg(sys);
+  const relChs   = CHAPTERS.filter(ch => ch.partLabel === sys.part).slice(0, 5);
+  const chLinks  = relChs.map(ch =>
+    `<a class="sys-ch-link" href="/chapter/${ch.num}">Ch ${ch.num} — ${esc(ch.title)}</a>`).join('');
+  const svcTags  = sys.services.map(s =>
+    `<div class="sys-service">${esc(s.label)}</div>`).join('');
+  return page(`${sys.label} — ARC Guide`, sidebar, `
+    <div class="sys-page">
+      <div class="sys-hdr">
+        <div class="sys-name" style="color:${sys.color}">${esc(sys.label)}</div>
+        <div class="sys-tagline">${esc(sys.tagline)}</div>
+      </div>
+      <div class="sys-diagram">${diagram}</div>
+      <div class="sys-sections">
+        <div class="sys-section">
+          <div class="sys-section-label">How it works</div>
+          <div class="sys-section-body">${esc(sys.what)}</div>
+        </div>
+        <div class="sys-section">
+          <div class="sys-section-label">Key services</div>
+          <div class="sys-services">${svcTags}</div>
+          ${chLinks ? `<div class="sys-section-label" style="margin-top:14px">Manual chapters</div>${chLinks}` : ''}
+        </div>
+      </div>
+    </div>`);
+}
+
+// ── SVG Flow diagram helper ───────────────────────────────────────────────────
+
+let _flowId = 0;
+
+function flowSvg(steps, opts = {}) {
+  const nodeW = opts.nodeW ?? 132;
+  const nodeH = opts.nodeH ?? 74;
+  const gap   = opts.gap   ?? 32;
+  const pad   = opts.pad   ?? 18;
+  const fid   = ++_flowId;
+
+  const totalW = pad * 2 + steps.length * nodeW + (steps.length - 1) * gap;
+  const totalH = nodeH + pad * 2;
+  const cy     = pad + nodeH / 2;
+
+  const uniqColors = [...new Set(steps.map(s => s.color))];
+  const defs = uniqColors.map(c => {
+    const mid = `fl${fid}${c.slice(1)}`;
+    return `<marker id="${mid}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="${c}" opacity="0.7"/></marker>`;
+  }).join('');
+
+  const arrows = steps.slice(0, -1).map((step, i) => {
+    const mid = `fl${fid}${step.color.slice(1)}`;
+    const x1  = pad + (i + 1) * nodeW + i * gap;
+    const x2  = x1 + gap - 3;
+    return `<line x1="${x1}" y1="${cy}" x2="${x2}" y2="${cy}" stroke="${step.color}" stroke-width="1.5" stroke-opacity="0.6" marker-end="url(#${mid})"/>`;
+  }).join('');
+
+  const nodes = steps.map((step, i) => {
+    const x   = pad + i * (nodeW + gap);
+    const mx  = x + nodeW / 2;
+    const c   = step.color;
+    const has = { sub: !!step.sub, port: !!step.port };
+    const lines = 1 + (has.sub ? 1 : 0) + (has.port ? 1 : 0);
+
+    let labelY, subY, portY;
+    if (lines === 3) { labelY = cy - 13; subY = cy + 1;  portY = cy + 16; }
+    else if (lines === 2) { labelY = cy - 7;  subY = cy + 9; }
+    else { labelY = cy + 4; }
+
+    let texts = `<text x="${mx}" y="${labelY}" text-anchor="middle" fill="#e2e8f0" font-size="11.5" font-weight="700">${esc(step.label)}</text>`;
+    if (has.sub)  texts += `<text x="${mx}" y="${subY}"  text-anchor="middle" fill="#4e5a72" font-size="9.5">${esc(step.sub)}</text>`;
+    if (has.port) texts += `<text x="${mx}" y="${portY}" text-anchor="middle" fill="${c}" font-size="9" font-family="monospace" opacity="0.85">${esc(step.port)}</text>`;
+
+    return `<rect x="${x}" y="${pad}" width="${nodeW}" height="${nodeH}" rx="7" fill="#13151f" stroke="${c}" stroke-width="1.5" stroke-opacity="0.65"/>${texts}`;
+  }).join('');
+
+  return `<svg viewBox="0 0 ${totalW} ${totalH}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block"><defs>${defs}</defs>${arrows}${nodes}</svg>`;
+}
+
+// ── Data Flows page ───────────────────────────────────────────────────────────
+
+function renderFlowsPage() {
+  const sidebar = buildSidebar(null);
+
+  const C = { purple: '#8b5cf6', pink: '#ec4899', amber: '#f59e0b', cyan: '#00d4ff', green: '#10b981', indigo: '#6366f1', blue: '#3b82f6' };
+
+  const assetFlow = flowSvg([
+    { label: 'Artist Portal',    sub: 'Upload media → S3',         port: ':3200',  color: C.green  },
+    { label: 'Capture Session',  sub: 'File linked to session',     port: '',       color: C.pink   },
+    { label: 'Chroma Studio',    sub: 'Certify · lock quality',     port: ':3500',  color: C.pink   },
+    { label: 'Master Asset',     sub: 'Fingerprint computed',       port: '',       color: C.purple },
+    { label: 'Blockchain Queue', sub: 'Polygon Amoy attestation',   port: '',       color: C.purple },
+    { label: 'Asset Passport',   sub: 'Merkle · color transform',   port: '',       color: C.purple },
+  ]);
+
+  const printFlow = flowSvg([
+    { label: 'Buyer Order',     sub: 'Marketplace / Eagle Customer', port: ':3100/:3800', color: C.amber  },
+    { label: 'Print Queue',     sub: 'printFulfillmentQueue',        port: '',            color: C.amber  },
+    { label: 'EFOS RIP',        sub: 'ICC color · per-ch. screen',   port: '',            color: C.amber  },
+    { label: 'Print Provider',  sub: 'Physical job dispatched',       port: '',            color: C.amber  },
+    { label: 'Attestation',     sub: 'Print run hash → blockchain',   port: '',            color: C.purple },
+  ], { nodeW: 150 });
+
+  const cortexFlow = flowSvg([
+    { label: 'System Event',   sub: 'eventBus pub/sub',            port: '',      color: C.cyan   },
+    { label: 'Cortex Agent',   sub: 'Agent observes + decides',    port: ':3960', color: C.cyan   },
+    { label: 'Tool Registry',  sub: 'Capability-gated call',       port: '',      color: C.cyan   },
+    { label: 'Execution',      sub: 'Action + receipt logged',     port: '',      color: C.indigo },
+    { label: 'Audit Log',      sub: 'SOC2-compliant trail',        port: '',      color: C.indigo },
+  ], { nodeW: 150 });
+
+  const rightsFlow = flowSvg([
+    { label: 'Master Asset',   sub: 'Certified + fingerprinted',   port: '',      color: C.purple },
+    { label: 'Deal Room',      sub: 'License negotiation',         port: ':4200', color: C.purple },
+    { label: 'Contract',       sub: 'E-signature orchestration',   port: '',      color: C.purple },
+    { label: 'Rights Ledger',  sub: 'Append-only rights log',      port: '',      color: C.purple },
+    { label: 'Entitlement',    sub: 'Buyer access granted',        port: '',      color: C.green  },
+  ], { nodeW: 150 });
+
+  function block(badge, badgeColor, title, desc, svg) {
+    return `
+      <div class="flow-block">
+        <div class="flow-block-hdr">
+          <span class="flow-badge" style="background:${badgeColor}">${esc(badge)}</span>
+          <span class="flow-title">${esc(title)}</span>
+        </div>
+        <div class="flow-desc">${esc(desc)}</div>
+        <div class="flow-diagram">${svg}</div>
+      </div>`;
+  }
+
+  return page('Data Flows — ARC Guide', sidebar, `
+    <div class="flows-page">
+      <div class="flows-hdr">
+        <h1>Platform Data Flows</h1>
+        <p>How information moves through ARC — end to end, from input to blockchain attestation</p>
+      </div>
+
+      ${block('Creation', C.green, 'Asset Creation Path',
+        'An artist\'s work travels from raw upload through optical certification in Chroma Studio to a sealed, blockchain-attested asset passport — with fingerprint, Merkle accumulation, and a locked color transform locked at its core.',
+        assetFlow)}
+
+      ${block('Production', C.amber, 'Print Order Path',
+        'A print order flows from buyer checkout through the EFOS RIP engine — deterministic ICC color transforms and per-channel halftone screening — to a physical print at a provider facility, with the run hash attested on-chain.',
+        printFlow)}
+
+      ${block('Cortex', C.cyan, 'Cortex AI Observation Loop',
+        'The Cortex runtime continuously observes platform events over the eventBus. When an agent decides to act, it calls into the tool registry — every call is capability-gated against the actor\'s CBAC role — and every execution lands in the SOC2-compliant audit log with a signed receipt.',
+        cortexFlow)}
+
+      ${block('Governance', C.purple, 'Rights & Licensing Flow',
+        'A master asset enters the deal room for license negotiation, passes through e-signature orchestration, and is written into the append-only rights ledger — defining every entitlement and restriction from that asset forward.',
+        rightsFlow)}
+    </div>`);
+}
+
+// ── Platform Map ──────────────────────────────────────────────────────────────
+
+function renderMapPage() {
+  const sidebar = buildSidebar(null);
+
+  function clusterBlock(label, color, subdesc, portals) {
+    const nodes = portals.map(p => `
+      <a class="portal-node" href="http://localhost:${p.port}" target="_blank">
+        <span class="portal-node-name">${esc(p.name)}</span>
+        <span class="portal-node-port">:${p.port}</span>
+      </a>`).join('');
+    return `
+      <div class="cluster">
+        <div class="cluster-hdr">
+          <span class="cluster-dot" style="background:${color}"></span>
+          <div>
+            <div class="cluster-label" style="color:${color}">${esc(label)}</div>
+            <div class="cluster-sub">${esc(subdesc)}</div>
+          </div>
+        </div>
+        <div class="portal-list">${nodes}</div>
+      </div>`;
+  }
+
+  const platformWideNodes = [
+    { name: 'ARC Hub',         port: 3050 },
+    { name: 'ARC Community',   port: 3055 },
+    { name: 'Developer Portal', port: 4100 },
+    { name: 'Platform Guide',  port: 4041 },
+    { name: 'Platform Manual', port: 4500 },
+  ].map(p => `
+    <a class="portal-node" href="http://localhost:${p.port}" target="_blank">
+      <span class="portal-node-name">${esc(p.name)}</span>
+      <span class="portal-node-port">:${p.port}</span>
+    </a>`).join('');
+
+  const infraMidRows = [
+    { name: 'SQLite (WAL)',      detail: '445+ migrations · WAL mode' },
+    { name: 'Litestream → S3',   detail: 'continuous real-time replication' },
+    { name: 'DuckDB Data Lake',  detail: 'streaming analytics events' },
+    { name: 'Prometheus',        detail: '10 alert rules · Alertmanager' },
+    { name: 'OpenTelemetry',     detail: 'distributed tracing' },
+  ].map(r => `
+    <div class="infra-mid-row">
+      <span class="infra-mid-name">${esc(r.name)}</span>
+      <span class="infra-mid-detail">${esc(r.detail)}</span>
+    </div>`).join('');
+
+  const dataInfraItems = [
+    { name: 'SQLite (WAL)',          detail: '445+ migrations · better-sqlite3 · WAL mode' },
+    { name: 'Litestream',            detail: 'continuous WAL replication → S3' },
+    { name: 'S3 Object Storage',     detail: 'media · archives · derivatives · audit WORM' },
+    { name: 'DuckDB',                detail: 'analytics data lake · streaming event writes' },
+    { name: 'Kubernetes',            detail: 'Kustomize · RBAC · NetworkPolicies · PDBs' },
+    { name: 'Prometheus + Grafana',  detail: '10 alert rules · Alertmanager → Slack · 2 dashboards' },
+    { name: 'OpenTelemetry',         detail: 'distributed tracing across all backend services' },
+    { name: 'Sentry',                detail: 'optional error tracking (SENTRY_DSN)' },
+  ].map(d => `
+    <div class="data-infra-item">
+      <span class="data-infra-item-name">${esc(d.name)}</span>
+      <span class="data-infra-item-detail">${esc(d.detail)}</span>
+    </div>`).join('');
+
+  return page('Platform Map — ARC Guide', sidebar, `
+    <div class="map-page">
+      <div class="map-hdr">
+        <h1>ARC Platform Map</h1>
+        <p>22 Next.js portals · 4 subsystems · 1 Fastify 5 backend · Click any portal to open it</p>
+      </div>
+
+      <div class="arch-grid">
+
+        ${clusterBlock('Cortex', '#00d4ff',
+          'AI orchestration, operator interfaces, and admin control',
+          [
+            { name: 'Admin Console',     port: 3600 },
+            { name: 'Cortex Dashboard',  port: 3950 },
+            { name: 'Cortex AI',         port: 3960 },
+            { name: 'Cortex Lab',        port: 3965 },
+          ])}
+
+        <div class="core-col">
+          <div class="api-box">
+            <div class="api-box-name">Fastify 5 API</div>
+            <div class="api-box-detail">TypeScript · 80+ route groups<br>JWT + CBAC · 160+ capabilities<br>OpenTelemetry · Prometheus metrics</div>
+            <div class="api-box-port">:3000</div>
+          </div>
+          <div class="platform-box">
+            <div class="platform-box-label">Platform-Wide</div>
+            <div class="portal-list">${platformWideNodes}</div>
+          </div>
+        </div>
+
+        ${clusterBlock('Trust + Rights + Commerce', '#8b5cf6',
+          'Provenance, licensing, rights management, and marketplace',
+          [
+            { name: 'Marketplace',      port: 3100 },
+            { name: 'Artist Portal',    port: 3200 },
+            { name: 'ARC Portal',       port: 3300 },
+            { name: 'Public Portal',    port: 3400 },
+            { name: 'Licensing Portal', port: 4200 },
+            { name: 'Gallery Exchange', port: 4300 },
+            { name: 'Arc Exchange',     port: 4400 },
+          ])}
+
+        ${clusterBlock('EAGLE + EFOS', '#f59e0b',
+          'Print production pipeline, EFOS RIP, and order fulfillment',
+          [
+            { name: 'Eagle Portal',   port: 3700 },
+            { name: 'Eagle Customer', port: 3800 },
+            { name: 'Eagle Merch',    port: 3850 },
+            { name: 'Eagle Public',   port: 4000 },
+          ])}
+
+        <div class="infra-mid">
+          <div class="infra-mid-label">Infrastructure Layer</div>
+          <div class="infra-mid-rows">${infraMidRows}</div>
+        </div>
+
+        ${clusterBlock('Chroma', '#ec4899',
+          'GPU-accelerated image editing and studio management',
+          [
+            { name: 'Chroma Studio', port: 3500 },
+            { name: 'Chroma Artist', port: 3510 },
+            { name: 'Chroma Public', port: 3900 },
+          ])}
+
+        <div class="data-infra">
+          <div class="data-infra-label">Data Infrastructure</div>
+          <div class="data-infra-items">${dataInfraItems}</div>
+        </div>
+
+      </div>
+
+      <div class="map-stats">
+        <div class="stat-card">
+          <div class="stat-num" style="color:#00d4ff">22</div>
+          <div class="stat-lbl">Next.js Portals</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:#6366f1">80+</div>
+          <div class="stat-lbl">Route Groups</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:#f59e0b">445+</div>
+          <div class="stat-lbl">DB Migrations</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:#8b5cf6">160+</div>
+          <div class="stat-lbl">CBAC Capabilities</div>
+        </div>
+      </div>
+    </div>`);
+}
+
+// ── Connections diagram + page ────────────────────────────────────────────────
+
+function connectionsSvg() {
+  const C = '#00d4ff', P = '#ec4899', V = '#8b5cf6', A = '#f59e0b', G = '#10b981';
+  const dim = '#4a5568', lt = '#c4c9d4';
+  return `<svg viewBox="0 0 860 430" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
+<defs>
+  <marker id="mkc" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="${C}" opacity="0.5"/></marker>
+  <marker id="mkp" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="${P}" opacity="0.6"/></marker>
+  <marker id="mkv" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="${V}" opacity="0.6"/></marker>
+  <marker id="mka" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="${A}" opacity="0.6"/></marker>
+</defs>
+
+<!-- CORTEX BAR -->
+<rect x="30" y="20" width="800" height="52" rx="8" fill="${C}0c" stroke="${C}" stroke-width="2" stroke-opacity="0.7"/>
+<text x="430" y="42" text-anchor="middle" fill="${C}" font-size="13" font-weight="800" letter-spacing="-0.3">CORTEX</text>
+<text x="430" y="59" text-anchor="middle" fill="${dim}" font-size="9">eventBus · autonomous agents · tool registry — real-time observation of all platform events</text>
+
+<!-- Cortex dashed lines -->
+<line x1="130" y1="72" x2="130" y2="140" stroke="${C}" stroke-width="1" stroke-dasharray="3,2" stroke-opacity="0.35" marker-end="url(#mkc)"/>
+<line x1="430" y1="72" x2="430" y2="109" stroke="${C}" stroke-width="1" stroke-dasharray="3,2" stroke-opacity="0.35" marker-end="url(#mkc)"/>
+<line x1="730" y1="72" x2="730" y2="140" stroke="${C}" stroke-width="1" stroke-dasharray="3,2" stroke-opacity="0.35" marker-end="url(#mkc)"/>
+
+<!-- CHROMA -->
+<rect x="30" y="142" width="195" height="178" rx="8" fill="${P}10" stroke="${P}" stroke-width="1.5" stroke-opacity="0.5"/>
+<text x="128" y="163" text-anchor="middle" fill="${P}" font-size="11.5" font-weight="800">CHROMA</text>
+<line x1="46" y1="170" x2="210" y2="170" stroke="${P}" stroke-width="0.5" stroke-opacity="0.2"/>
+<text x="128" y="187" text-anchor="middle" fill="${dim}" font-size="9">Capture session workflow</text>
+<text x="128" y="201" text-anchor="middle" fill="${dim}" font-size="9">47 WebGL shaders (GPU)</text>
+<text x="128" y="215" text-anchor="middle" fill="${dim}" font-size="9">Optical certification lock</text>
+<text x="128" y="240" text-anchor="middle" fill="${lt}" font-size="9.5" font-weight="600">Studio :3500</text>
+<text x="128" y="256" text-anchor="middle" fill="${lt}" font-size="9.5" font-weight="600">Artist :3510</text>
+<text x="128" y="272" text-anchor="middle" fill="${lt}" font-size="9.5" font-weight="600">Public :3900</text>
+
+<!-- Chroma → Trust -->
+<line x1="225" y1="231" x2="298" y2="231" stroke="${P}" stroke-width="1.8" stroke-opacity="0.65" marker-end="url(#mkp)"/>
+<text x="262" y="223" text-anchor="middle" fill="${dim}" font-size="8.5">certified</text>
+<text x="262" y="234" text-anchor="middle" fill="${dim}" font-size="8.5">assets</text>
+
+<!-- TRUST+RIGHTS -->
+<rect x="300" y="110" width="260" height="232" rx="8" fill="${V}10" stroke="${V}" stroke-width="2" stroke-opacity="0.72"/>
+<text x="430" y="133" text-anchor="middle" fill="${V}" font-size="11.5" font-weight="800">TRUST + RIGHTS</text>
+<line x1="316" y1="141" x2="544" y2="141" stroke="${V}" stroke-width="0.5" stroke-opacity="0.2"/>
+<text x="430" y="159" text-anchor="middle" fill="${dim}" font-size="9">Asset passport + fingerprint</text>
+<text x="430" y="173" text-anchor="middle" fill="${dim}" font-size="9">AIx authenticity scoring</text>
+<text x="430" y="187" text-anchor="middle" fill="${dim}" font-size="9">Merkle accumulation</text>
+<text x="430" y="201" text-anchor="middle" fill="${dim}" font-size="9">Append-only rights ledger</text>
+<text x="430" y="215" text-anchor="middle" fill="${dim}" font-size="9">Blockchain attestation (Polygon Amoy)</text>
+<text x="430" y="241" text-anchor="middle" fill="${lt}" font-size="9.5" font-weight="600">Artist Portal :3200</text>
+<text x="430" y="257" text-anchor="middle" fill="${lt}" font-size="9.5" font-weight="600">Licensing :4200</text>
+<text x="430" y="273" text-anchor="middle" fill="${lt}" font-size="9.5" font-weight="600">ARC Portal :3300</text>
+<text x="430" y="289" text-anchor="middle" fill="${lt}" font-size="9.5" font-weight="600">Gallery Exchange :4300</text>
+<text x="430" y="305" text-anchor="middle" fill="${lt}" font-size="9.5" font-weight="600">Arc Exchange :4400</text>
+
+<!-- Trust → Commerce -->
+<line x1="560" y1="231" x2="628" y2="231" stroke="${V}" stroke-width="1.8" stroke-opacity="0.65" marker-end="url(#mkv)"/>
+<text x="594" y="223" text-anchor="middle" fill="${dim}" font-size="8.5">rights-managed</text>
+<text x="594" y="234" text-anchor="middle" fill="${dim}" font-size="8.5">assets</text>
+
+<!-- Trust → EAGLE (print requests, left arrow at x=413) -->
+<line x1="413" y1="342" x2="413" y2="366" stroke="${V}" stroke-width="1.8" stroke-opacity="0.6" marker-end="url(#mkv)"/>
+<!-- EAGLE → Trust (print attestation, right arrow at x=447) -->
+<line x1="447" y1="366" x2="447" y2="342" stroke="${A}" stroke-width="1.8" stroke-opacity="0.6" marker-end="url(#mka)"/>
+<text x="296" y="356" text-anchor="end" fill="${dim}" font-size="8.5">print requests</text>
+<text x="564" y="356" text-anchor="start" fill="${dim}" font-size="8.5">print attestation</text>
+
+<!-- EAGLE+EFOS -->
+<rect x="300" y="368" width="260" height="44" rx="7" fill="${A}10" stroke="${A}" stroke-width="1.5" stroke-opacity="0.5"/>
+<text x="430" y="387" text-anchor="middle" fill="${A}" font-size="11" font-weight="800">EAGLE + EFOS</text>
+<text x="430" y="403" text-anchor="middle" fill="${dim}" font-size="9">RIP engine · ICC color · per-channel screening · print run hash → blockchain</text>
+
+<!-- COMMERCE -->
+<rect x="630" y="142" width="200" height="178" rx="8" fill="${G}10" stroke="${G}" stroke-width="1.5" stroke-opacity="0.5"/>
+<text x="730" y="163" text-anchor="middle" fill="${G}" font-size="11.5" font-weight="800">COMMERCE</text>
+<line x1="646" y1="170" x2="814" y2="170" stroke="${G}" stroke-width="0.5" stroke-opacity="0.2"/>
+<text x="730" y="187" text-anchor="middle" fill="${dim}" font-size="9">Marketplace storefront</text>
+<text x="730" y="201" text-anchor="middle" fill="${dim}" font-size="9">Collector holdings + rewards</text>
+<text x="730" y="215" text-anchor="middle" fill="${dim}" font-size="9">B2B + P2P art trading</text>
+<text x="730" y="240" text-anchor="middle" fill="${lt}" font-size="9.5" font-weight="600">Marketplace :3100</text>
+<text x="730" y="256" text-anchor="middle" fill="${lt}" font-size="9.5" font-weight="600">Public Portal :3400</text>
+<text x="730" y="272" text-anchor="middle" fill="${lt}" font-size="9.5" font-weight="600">Arc Exchange :4400</text>
+</svg>`;
+}
+
+function renderConnectionsPage() {
+  const sidebar = buildSidebar(null);
+  const svg = connectionsSvg();
+  const legend = [
+    { color: '#ec4899', dash: false, label: 'Certified assets (Chroma → Trust)' },
+    { color: '#8b5cf6', dash: false, label: 'Rights-managed assets (Trust → Commerce)' },
+    { color: '#8b5cf6', dash: false, label: 'Print job requests (Trust → EAGLE)' },
+    { color: '#f59e0b', dash: false, label: 'Print attestation (EAGLE → Trust)' },
+    { color: '#00d4ff', dash: true,  label: 'AI oversight via eventBus (Cortex → all)' },
+  ].map(l => `
+    <div class="conn-legend-item">
+      ${l.dash
+        ? `<div class="conn-legend-dash" style="color:${l.color}"></div>`
+        : `<div class="conn-legend-line" style="background:${l.color};opacity:0.65"></div>`}
+      <span>${esc(l.label)}</span>
+    </div>`).join('');
+
+  return page('Connections — ARC Guide', sidebar, `
+    <div class="conn-page">
+      <div class="conn-hdr">
+        <h1>Subsystem Connections</h1>
+        <p>How ARC's four major subsystems relate — what flows between them and why</p>
+      </div>
+      <div class="conn-diagram">${svg}</div>
+      <div class="conn-legend">${legend}</div>
+      <div class="sys-sections">
+        <div class="sys-section">
+          <div class="sys-section-label">The central hub</div>
+          <div class="sys-section-body">Trust + Rights is the hub every other subsystem connects through. Chroma feeds certified assets into it. EAGLE pulls print job authorizations from it and writes attestations back. The Commerce portals surface the assets it governs. Cortex observes everything that passes through it via the eventBus.</div>
+        </div>
+        <div class="sys-section">
+          <div class="sys-section-label">The creation → commerce pipeline</div>
+          <div class="sys-section-body">An asset follows a one-way path: created in Chroma (certification), locked in Trust (fingerprint + passport), then available through Commerce (marketplace + licensing). The EAGLE print subsystem is a production branch off Trust — it consumes certified assets for physical production and writes the production attestation back into the provenance chain.</div>
+        </div>
+      </div>
+    </div>`);
 }
 
 // ── Server ────────────────────────────────────────────────────────────────────
@@ -501,6 +1283,12 @@ const server = createServer((req, res) => {
 
   if (path === '/favicon.ico') { res.writeHead(204); res.end(); return; }
   if (path === '/') { send(200, renderHome()); return; }
+  if (path === '/map')   { send(200, renderMapPage()); return; }
+  if (path === '/flows') { send(200, renderFlowsPage()); return; }
+  if (path === '/roles')       { send(200, renderRolesPage()); return; }
+  if (path === '/connections') { send(200, renderConnectionsPage()); return; }
+  const sysMatch = path.match(/^\/subsystem\/(cortex|eagle|chroma|trust)$/);
+  if (sysMatch) { const r = renderSubsystemPage(sysMatch[1]); typeof r === 'object' ? send(r.code, r.body) : send(200, r); return; }
 
   // /chapter/01 etc.
   const chMatch = path.match(/^\/chapter\/(\d+)/);
