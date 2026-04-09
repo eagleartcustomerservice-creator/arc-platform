@@ -64,6 +64,7 @@ export function PersonalAIProvider({ children }: { children: ReactNode }) {
   const [health, setHealth]             = useState<PersonalAIHealth>(DEFAULT_HEALTH);
   const [canvasOpen, setCanvasOpen]     = useState(false);
   const sessionIdRef                    = useRef<string | null>(null);
+  const inboxRef                        = useRef<CanvasItem[]>([]);
 
   const fetchHealthFn = useCallback(async () => {
     try {
@@ -94,7 +95,7 @@ export function PersonalAIProvider({ children }: { children: ReactNode }) {
           id: `${Date.now()}-${Math.random()}`,
           text: item.text,
           domain: item.domain,
-          card_state: item.card_state as CardState,
+          card_state: item.card_state,
           confidence: item.confidence,
         },
       ]);
@@ -109,6 +110,7 @@ export function PersonalAIProvider({ children }: { children: ReactNode }) {
   const fetchInboxFn = useCallback(async () => {
     try {
       const items = await client.fetchInbox();
+      inboxRef.current = [...inboxRef.current, ...items];
       setInbox((prev) => [...prev, ...items]);
     } catch (err) {
       console.error('[PersonalAI] fetchInbox failed:', err);
@@ -121,6 +123,7 @@ export function PersonalAIProvider({ children }: { children: ReactNode }) {
       await client.reason(sessionIdRef.current);
       setAnnouncement(null);
       const items = await client.fetchInbox();
+      inboxRef.current = [...inboxRef.current, ...items];
       setInbox((prev) => [...prev, ...items]);
     } catch (err) {
       console.error('[PersonalAI] reason failed:', err);
@@ -137,12 +140,9 @@ export function PersonalAIProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const commitToStoryboardFn = useCallback((outputId: string) => {
-    setInbox((prev) => {
-      const item = prev.find((i) => i.output_id === outputId);
-      if (!item) return prev;
-      setStoryboard((s) => [...s, item]);
-      return prev;
-    });
+    const item = inboxRef.current.find((i) => i.output_id === outputId);
+    if (!item) return;
+    setStoryboard((s) => [...s, item]);
   }, []);
 
   const newSessionFn = useCallback(() => {

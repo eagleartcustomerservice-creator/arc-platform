@@ -5,7 +5,7 @@ export interface IngestResponse {
   item: {
     text: string;
     domain: string;
-    card_state: string;
+    card_state: CardState;
     confidence: number;
   };
   announcement: string | null;

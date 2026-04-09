@@ -18,6 +18,20 @@ const wrapper = ({ children }: { children: React.ReactNode }) =>
 const OFFLINE_HEALTH = { online: false, ollama_available: false, active_sessions: 0, mode: 'offline' };
 const ONLINE_HEALTH  = { online: true,  ollama_available: true,  active_sessions: 1, mode: 'api'     };
 
+const CANVAS_ITEM = (overrides: Partial<import('../../lib/personalAI/client').CanvasItem> = {}): import('../../lib/personalAI/client').CanvasItem => ({
+  output_id: 'out1',
+  session_id: 'sess1',
+  summary: 'Synthesis summary',
+  formalized: 'Formalized output',
+  diagram_spec: null,
+  template: null,
+  code_spec: null,
+  card_state: 'ASSEMBLED',
+  source_domains: ['WORK'],
+  received_at: '2026-04-09T00:00:00Z',
+  ...overrides,
+});
+
 describe('usePersonalAI', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -108,20 +122,6 @@ describe('usePersonalAI', () => {
     vi.mocked(mockClient.fetchHealth).mockResolvedValue(ONLINE_HEALTH);
     await act(async () => { await result.current.fetchHealth(); });
     expect(result.current.health.online).toBe(true);
-  });
-
-  const CANVAS_ITEM = (overrides: Partial<import('../../lib/personalAI/client').CanvasItem> = {}): import('../../lib/personalAI/client').CanvasItem => ({
-    output_id: 'out1',
-    session_id: 'sess1',
-    summary: 'Synthesis summary',
-    formalized: 'Formalized output',
-    diagram_spec: null,
-    template: null,
-    code_spec: null,
-    card_state: 'ASSEMBLED',
-    source_domains: ['WORK'],
-    received_at: '2026-04-09T00:00:00Z',
-    ...overrides,
   });
 
   describe('deleteCard', () => {
@@ -279,5 +279,43 @@ describe('usePersonalAI', () => {
       expect(result.current.storyboard).toHaveLength(1);
       expect(result.current.inbox).toHaveLength(1);
     });
+  });
+});
+
+describe('fetchInbox', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(mockClient.fetchHealth).mockResolvedValue({ online: false, ollama_available: false, active_sessions: 0, mode: 'offline' });
+    vi.mocked(mockClient.fetchInbox).mockResolvedValue([]);
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function setup() {
+    const hook = renderHook(() => usePersonalAI(), { wrapper });
+    await act(async () => {}); // flush mount effects (initial health poll)
+    return hook;
+  }
+
+  it('appends fetched items to inbox state', async () => {
+    vi.mocked(mockClient.fetchInbox).mockResolvedValue([CANVAS_ITEM()]);
+    const { result } = await setup();
+    expect(result.current.inbox).toHaveLength(0);
+    await act(async () => { await result.current.fetchInbox(); });
+    expect(result.current.inbox).toHaveLength(1);
+    expect(result.current.inbox[0].output_id).toBe('out1');
+  });
+
+  it('appends without wiping existing inbox items', async () => {
+    vi.mocked(mockClient.fetchInbox)
+      .mockResolvedValueOnce([CANVAS_ITEM({ output_id: 'out1' })])
+      .mockResolvedValueOnce([CANVAS_ITEM({ output_id: 'out2' })]);
+    const { result } = await setup();
+    await act(async () => { await result.current.fetchInbox(); });
+    await act(async () => { await result.current.fetchInbox(); });
+    expect(result.current.inbox).toHaveLength(2);
   });
 });
