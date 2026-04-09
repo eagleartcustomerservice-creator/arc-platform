@@ -10,13 +10,15 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 import * as client from './client';
-import type { HealthResponse } from './client';
+import type { CanvasItem, CardState, HealthResponse } from './client';
+
+export type { CanvasItem, CardState };
 
 export interface PyramidCard {
   id: string;
   text: string;
   domain: string;
-  card_state: string;
+  card_state: CardState;
   confidence: number;
 }
 
@@ -25,12 +27,20 @@ export type PersonalAIHealth = HealthResponse;
 export interface PersonalAIState {
   sessionId: string | null;
   cards: PyramidCard[];
+  inbox: CanvasItem[];
+  storyboard: CanvasItem[];
   announcement: string | null;
   health: PersonalAIHealth;
   canvasOpen: boolean;
+
   ingest: (text: string) => Promise<void>;
   reason: () => Promise<void>;
   fetchHealth: () => Promise<void>;
+  fetchInbox: () => Promise<void>;
+  deleteCard: (id: string) => void;
+  updateCard: (id: string, text: string) => void;
+  commitToStoryboard: (outputId: string) => void;
+  newSession: () => void;
   dismissAnnouncement: () => void;
   openCanvas: () => void;
   closeCanvas: () => void;
@@ -48,6 +58,8 @@ const Context = createContext<PersonalAIState | null>(null);
 export function PersonalAIProvider({ children }: { children: ReactNode }) {
   const [sessionId, setSessionId]       = useState<string | null>(null);
   const [cards, setCards]               = useState<PyramidCard[]>([]);
+  const [inbox, setInbox]               = useState<CanvasItem[]>([]);
+  const [storyboard, setStoryboard]     = useState<CanvasItem[]>([]);
   const [announcement, setAnnouncement] = useState<string | null>(null);
   const [health, setHealth]             = useState<PersonalAIHealth>(DEFAULT_HEALTH);
   const [canvasOpen, setCanvasOpen]     = useState(false);
@@ -82,7 +94,7 @@ export function PersonalAIProvider({ children }: { children: ReactNode }) {
           id: `${Date.now()}-${Math.random()}`,
           text: item.text,
           domain: item.domain,
-          card_state: item.card_state,
+          card_state: item.card_state as CardState,
           confidence: item.confidence,
         },
       ]);
@@ -94,14 +106,50 @@ export function PersonalAIProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const fetchInboxFn = useCallback(async () => {
+    try {
+      const items = await client.fetchInbox();
+      setInbox((prev) => [...prev, ...items]);
+    } catch (err) {
+      console.error('[PersonalAI] fetchInbox failed:', err);
+    }
+  }, []);
+
   const reasonFn = useCallback(async () => {
     if (!sessionIdRef.current) return;
     try {
       await client.reason(sessionIdRef.current);
       setAnnouncement(null);
+      const items = await client.fetchInbox();
+      setInbox((prev) => [...prev, ...items]);
     } catch (err) {
       console.error('[PersonalAI] reason failed:', err);
     }
+  }, []);
+
+  const deleteCardFn = useCallback((id: string) => {
+    setCards((prev) => prev.filter((c) => c.id !== id));
+  }, []);
+
+  const updateCardFn = useCallback((id: string, text: string) => {
+    if (!text.trim()) return;
+    setCards((prev) => prev.map((c) => c.id === id ? { ...c, text } : c));
+  }, []);
+
+  const commitToStoryboardFn = useCallback((outputId: string) => {
+    setInbox((prev) => {
+      const item = prev.find((i) => i.output_id === outputId);
+      if (!item) return prev;
+      setStoryboard((s) => [...s, item]);
+      return prev;
+    });
+  }, []);
+
+  const newSessionFn = useCallback(() => {
+    sessionIdRef.current = null;
+    setSessionId(null);
+    setCards([]);
+    setAnnouncement(null);
   }, []);
 
   const dismissAnnouncementFn = useCallback(() => setAnnouncement(null), []);
@@ -111,12 +159,19 @@ export function PersonalAIProvider({ children }: { children: ReactNode }) {
   const value: PersonalAIState = {
     sessionId,
     cards,
+    inbox,
+    storyboard,
     announcement,
     health,
     canvasOpen,
     ingest:               ingestFn,
     reason:               reasonFn,
     fetchHealth:          fetchHealthFn,
+    fetchInbox:           fetchInboxFn,
+    deleteCard:           deleteCardFn,
+    updateCard:           updateCardFn,
+    commitToStoryboard:   commitToStoryboardFn,
+    newSession:           newSessionFn,
     dismissAnnouncement:  dismissAnnouncementFn,
     openCanvas:           openCanvasFn,
     closeCanvas:          closeCanvasFn,
