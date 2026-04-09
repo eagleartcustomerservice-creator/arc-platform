@@ -12,6 +12,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, basename, extname, dirname }     from 'node:path';
 import { fileURLToPath }                                   from 'node:url';
 import { createRequire }                                   from 'node:module';
+import { PORTALS }                                         from './workflow-data.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname  = dirname(__filename);
@@ -397,6 +398,50 @@ code, pre { font-family: 'JetBrains Mono', 'Fira Code', monospace; }
 .stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px; text-align: center; }
 .stat-num { font-size: 1.6rem; font-weight: 800; font-family: monospace; line-height: 1; }
 .stat-lbl { font-size: .7rem; color: var(--muted); margin-top: 4px; }
+
+/* ── Chroma deep-dive ── */
+.chroma-extra { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+.chroma-portal-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chroma-portal-card { background: var(--panel); border: 1px solid var(--border); border-top: 3px solid transparent; border-radius: 10px; padding: 16px 18px; }
+.chroma-portal-card-hd { font-size: .85rem; font-weight: 700; margin-bottom: 3px; }
+.chroma-portal-card-port { font-family: monospace; font-size: .67rem; color: var(--dim); margin-bottom: 8px; }
+.chroma-portal-card-role { font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+.chroma-portal-card-body { font-size: .78rem; color: var(--muted); line-height: 1.65; }
+.chroma-section { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+.chroma-section-label { font-size: .6rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); margin-bottom: 10px; }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 6px; margin-top: 8px; }
+.tool-group { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.tool-group-name { font-size: .58rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #ec4899; margin-bottom: 7px; }
+.tool-item { font-size: .71rem; color: var(--muted); padding: 2px 0; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.tool-key { font-family: monospace; font-size: .63rem; background: var(--panel); border: 1px solid var(--dim); border-radius: 3px; padding: 1px 5px; color: var(--text); flex-shrink: 0; }
+
+/* ── Workflows pages ── */
+.wf-page { max-width: 1000px; margin: 0 auto; padding: 36px 40px 80px; }
+.wf-page-hdr { margin-bottom: 32px; }
+.wf-page-hdr h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.025em; margin-bottom: 6px; }
+.wf-page-hdr p { font-size: .87rem; color: var(--muted); }
+.wf-portal-badge { display: inline-flex; align-items: center; font-size: .65rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; padding: 3px 10px; border-radius: 4px; margin-bottom: 8px; }
+.wf-portal-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; margin-bottom: 6px; }
+.wf-portal-desc { font-size: .87rem; color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
+.wf-toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.wf-toc-chip { font-size: .75rem; padding: 4px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 20px; color: var(--muted); }
+.wf-toc-chip:hover { border-color: var(--accent); color: var(--accent2); }
+.wf-block { margin-bottom: 20px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.wf-block-hdr { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--border); }
+.wf-block-name { font-size: .9rem; font-weight: 700; }
+.wf-block-type { font-size: .65rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-left: auto; }
+.wf-block-desc { padding: 10px 20px; font-size: .82rem; color: var(--muted); line-height: 1.6; border-bottom: 1px solid var(--border); }
+.wf-block-diagram { padding: 20px; background: #111827; overflow-x: auto; }
+.wf-block-diagram svg { display: block; width: 100%; height: auto; }
+.wf-index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.wf-index-card { display: block; background: var(--panel); border: 1px solid var(--border); border-top: 3px solid transparent; border-radius: 12px; padding: 18px 20px; transition: border-color .15s; }
+.wf-index-card:hover { border-color: var(--accent); background: var(--faint); }
+.wf-index-card-cluster { font-size: .65rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; }
+.wf-index-card-name { font-size: .95rem; font-weight: 700; margin-bottom: 2px; }
+.wf-index-card-port { font-family: monospace; font-size: .68rem; color: var(--dim); margin-bottom: 8px; }
+.wf-index-card-desc { font-size: .8rem; color: var(--muted); line-height: 1.55; margin-bottom: 10px; }
+.wf-index-card-count { font-size: .72rem; color: var(--dim); }
+.wf-nav-cluster { padding: 5px 24px 1px; font-size: .6rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 `;
 
 // ── Sidebar HTML ──────────────────────────────────────────────────────────────
@@ -797,7 +842,7 @@ const SUBSYSTEMS = {
     color: '#ec4899',
     part:  'Creative',
     tagline: 'GPU-accelerated image editing and studio management — 47 WebGL shaders, real-time adjustments, optical certification.',
-    what: 'Chroma is the studio subsystem for visual quality. Operators run capture sessions that link uploaded media to structured metadata and a defined optical workflow. The GPU pipeline applies up to 47 WebGL shaders in real-time — exposure, color grading, sharpening, noise reduction. Once an operator certifies an asset through the optical certification workflow, the quality metrics are locked and the asset advances to mastering. This certified quality lock is what makes an ARC asset trustworthy: it has been verified by a human through a defined optical standard.',
+    what: 'Chroma has two distinct portals for two distinct roles. CMS Studio (:3500) is an operator-only professional capture-to-master pipeline: session scheduling, a 30+ tool browser-based image editor with LUT baking, soft proofing, fingerprint verification, and admin approval queues. CMA Artist (:3510) is the artist-facing digital painting environment: full-screen canvas with 10 tools, layer compositing, auto-save, and version history. When an operator certifies an asset through the optical certification workflow, the quality metrics are locked and the asset advances to mastering — that quality lock is the signature of ARC authenticity.',
     services: [
       { label: 'captureSessionService', sub: 'File → structured session' },
       { label: '47 WebGL Shaders',      sub: 'Real-time GPU pipeline' },
@@ -809,6 +854,65 @@ const SUBSYSTEMS = {
       { label: 'Chroma Artist', port: ':3510' },
       { label: 'Chroma Public', port: ':3900' },
     ],
+    extra: () => {
+      const cmsFlow = flowSvg([
+        { label: 'Create Session',   sub: 'Artwork intake + metadata',      port: ':3500',  color: '#ec4899' },
+        { label: 'Load Raw Image',   sub: 'Open File → XHR upload',         port: '',       color: '#ec4899' },
+        { label: 'Edit Graph',       sub: 'Layer stack · adjustments · ops', port: '',       color: '#ec4899' },
+        { label: 'LUT Bake',         sub: 'Draft 17-node → Final 33-node',  port: '',       color: '#f59e0b' },
+        { label: 'Soft Proof',       sub: 'ICC output simulation (F)',       port: '',       color: '#f59e0b' },
+        { label: 'Commit + Export',  sub: 'Fingerprint → master_assets',    port: '',       color: '#10b981' },
+      ], { nodeW: 140, nodeH: 72, gap: 22 });
+
+      const toolGroups = [
+        { name: 'NAV',     tools: [['Pan / Move','V'], ['Zoom','Z'], ['Rotate View','R'], ['Pixel Inspector','I']] },
+        { name: 'MASK',    tools: [['Brush Mask','B'], ['Eraser Mask','E'], ['Gradient Mask','G'], ['Marquee','M'], ['Lasso','J'], ['Magic Wand','K']] },
+        { name: 'RETOUCH', tools: [['Clone Stamp','S'], ['Healing Brush','O'], ['Spot Healing',''], ['Dodge / Burn','']] },
+        { name: 'COLOR',   tools: [['WB Picker','W'], ['Exposure / Contrast','X'], ['Levels','L'], ['Curves','C'], ['HSL / Color Mix',''], ['Color Grading','']] },
+        { name: 'GEO',     tools: [['Crop','P'], ['Straighten',''], ['Perspective',''], ['Free Transform','T']] },
+        { name: 'QA',      tools: [['Soft Proof','F'], ['Gamut Warning','Q'], ['Patch Sampler','U'], ['Measure','']] },
+        { name: 'OPS',     tools: [['Commit Recipe',''], ['Raise Incident','']] },
+      ];
+
+      const toolHtml = toolGroups.map(g => `
+        <div class="tool-group">
+          <div class="tool-group-name">${esc(g.name)}</div>
+          ${g.tools.map(([name, key]) => `
+            <div class="tool-item">
+              <span>${esc(name)}</span>
+              ${key ? `<span class="tool-key">${esc(key)}</span>` : ''}
+            </div>`).join('')}
+        </div>`).join('');
+
+      return `
+        <div class="chroma-extra">
+          <div class="chroma-section-label">Two interfaces — one platform</div>
+          <div class="chroma-portal-split">
+            <div class="chroma-portal-card" style="border-top-color:#ec4899">
+              <div class="chroma-portal-card-hd" style="color:#ec4899">Chroma Master Studio (CMS)</div>
+              <div class="chroma-portal-card-port">port 3500 · operator-only</div>
+              <div class="chroma-portal-card-role" style="color:#ec4899">Operators · Technicians · Admins</div>
+              <div class="chroma-portal-card-body">Professional capture-to-master pipeline: session scheduling, 30+ tools across 7 groups, LUT baking (17-node draft → 33-node final), soft proofing, fingerprint verification, parity checks, and admin approval queues. Export seals the digital master into <code>master_assets</code>.</div>
+            </div>
+            <div class="chroma-portal-card" style="border-top-color:#f59e0b">
+              <div class="chroma-portal-card-hd" style="color:#f59e0b">Chroma Master Artist (CMA)</div>
+              <div class="chroma-portal-card-port">port 3510 · artist-facing</div>
+              <div class="chroma-portal-card-role" style="color:#f59e0b">Artists · Creators</div>
+              <div class="chroma-portal-card-body">Full-screen digital painting environment: 10 core tools (Brush, Eraser, Move, Eyedropper, Fill, Marquee, Lasso, Rectangle, Ellipse, Text), layer compositing with blend modes, HSB color panel with swatches, auto-save via IndexedDB + version history. No session scheduling — pure creation.</div>
+            </div>
+          </div>
+
+          <div class="chroma-section">
+            <div class="chroma-section-label">CMS Studio — Session Lifecycle (Capture → Export)</div>
+            <div style="background:var(--bg);border-radius:8px;padding:18px 16px;overflow-x:auto;margin-top:8px">${cmsFlow}</div>
+          </div>
+
+          <div class="chroma-section">
+            <div class="chroma-section-label">CMS ToolPalette — 7 Groups · 30+ Tools</div>
+            <div class="tool-grid">${toolHtml}</div>
+          </div>
+        </div>`;
+    },
   },
   trust: {
     label: 'Trust + Rights',
@@ -842,6 +946,7 @@ function renderSubsystemPage(id) {
     `<a class="sys-ch-link" href="/chapter/${ch.num}">Ch ${ch.num} — ${esc(ch.title)}</a>`).join('');
   const svcTags  = sys.services.map(s =>
     `<div class="sys-service">${esc(s.label)}</div>`).join('');
+  const extraHtml = sys.extra ? sys.extra() : '';
   return page(`${sys.label} — ARC Guide`, sidebar, `
     <div class="sys-page">
       <div class="sys-hdr">
@@ -860,6 +965,7 @@ function renderSubsystemPage(id) {
           ${chLinks ? `<div class="sys-section-label" style="margin-top:14px">Manual chapters</div>${chLinks}` : ''}
         </div>
       </div>
+      ${extraHtml}
     </div>`);
 }
 
