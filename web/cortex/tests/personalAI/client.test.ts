@@ -47,6 +47,28 @@ describe('personalAI/client', () => {
     expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/personal/inbox`);
   });
 
+  it('fetchInbox returns CanvasItem[] shape', async () => {
+    const mockItem = {
+      output_id: 'out1',
+      session_id: 'sess1',
+      summary: 'A synthesis',
+      formalized: 'Formalized text',
+      diagram_spec: null,
+      template: null,
+      code_spec: null,
+      card_state: 'ASSEMBLED',
+      source_domains: ['WORK'],
+      received_at: '2026-04-09T00:00:00Z',
+    };
+    fetchSpy.mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve([mockItem]),
+    } as unknown as Response);
+    const result = await fetchInbox();
+    expect(result[0].output_id).toBe('out1');
+    expect(result[0].source_domains).toEqual(['WORK']);
+  });
+
   it('fetchHealth GETs /health', async () => {
     await fetchHealth();
     expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/health`);

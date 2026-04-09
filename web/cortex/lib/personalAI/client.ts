@@ -25,6 +25,19 @@ export interface HealthResponse {
   mode: string;
 }
 
+export interface CanvasItem {
+  output_id: string;
+  session_id: string;
+  summary: string;
+  formalized: string;
+  diagram_spec: string | null;
+  template: string | null;
+  code_spec: string | null;
+  card_state: string;
+  source_domains: string[];
+  received_at: string;
+}
+
 export const ingest = (text: string, sessionId: string | null): Promise<IngestResponse> =>
   fetch(`${BASE}/personal/ingest`, {
     method: 'POST',
@@ -45,7 +58,7 @@ export const reason = (sessionId: string): Promise<ReasonResponse> =>
     return r.json();
   });
 
-export const fetchInbox = (): Promise<unknown[]> =>
+export const fetchInbox = (): Promise<CanvasItem[]> =>
   fetch(`${BASE}/personal/inbox`).then((r) => {
     if (!r.ok) throw new Error(`Personal AI API error: ${r.status}`);
     return r.json();
