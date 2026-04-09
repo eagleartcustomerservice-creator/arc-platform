@@ -1,74 +1,105 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePersonalAI } from '@/lib/personalAI/usePersonalAI';
 import type { CanvasItem, CardState, PyramidCard } from '@/lib/personalAI/usePersonalAI';
 
+// ── Layout constants ───────────────────────────────────────────────────────
+const CARD_W     = 220;   // input card width (px)
+const CARD_H_EST = 120;   // estimated height for initial grid layout
+const SYNTH_W    = 360;   // synthesis card width
+const GAP        = 16;
+const PAD        = 20;
+
+type Pos = { x: number; y: number };
+
 // ── Tier-state border colours ──────────────────────────────────────────────
 const STATE_BORDER: Record<CardState, string> = {
-  RAW:          'border-white/20',
-  SORTED:       'border-blue-500',
-  VERIFIED:     'border-green-500',
-  QUARANTINED:  'border-amber-500',
-  LINKED:       'border-teal-500',
-  ASSEMBLED:    'border-yellow-400',
-  INTERACTIVE:  'border-purple-500',
+  RAW:         'border-white/20',
+  SORTED:      'border-blue-500',
+  VERIFIED:    'border-green-500',
+  QUARANTINED: 'border-amber-500',
+  LINKED:      'border-teal-500',
+  ASSEMBLED:   'border-yellow-400',
+  INTERACTIVE: 'border-purple-500',
 };
 
-// ── Input card (editable, deletable) ──────────────────────────────────────
-function CardItem({ card }: { card: PyramidCard }) {
+// ── Reusable drag hook ─────────────────────────────────────────────────────
+function useDrag(pos: Pos, onMove: (p: Pos) => void) {
+  const ref = useRef({
+    active: false, sx: 0, sy: 0, px: 0, py: 0, moved: false,
+  });
+
+  const onPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button, textarea, input')) return;
+    ref.current = { active: true, sx: e.clientX, sy: e.clientY, px: pos.x, py: pos.y, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.stopPropagation();
+  }, [pos.x, pos.y]);
+
+  const onPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!ref.current.active) return;
+    const dx = e.clientX - ref.current.sx;
+    const dy = e.clientY - ref.current.sy;
+    if (!ref.current.moved && Math.hypot(dx, dy) < 5) return;
+    ref.current.moved = true;
+    onMove({ x: ref.current.px + dx, y: ref.current.py + dy });
+  }, [onMove]);
+
+  const onPointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    ref.current.active = false;
+    e.currentTarget.releasePointerCapture(e.pointerId);
+  }, []);
+
+  return { onPointerDown, onPointerMove, onPointerUp, dragRef: ref };
+}
+
+// ── Input card (draggable, editable, deletable) ────────────────────────────
+function CardItem({
+  card, pos, onMove,
+}: {
+  card: PyramidCard; pos: Pos; onMove: (p: Pos) => void;
+}) {
   const { deleteCard, updateCard }  = usePersonalAI();
   const [editing, setEditing]       = useState(false);
   const [draft, setDraft]           = useState(card.text);
   const textareaRef                 = useRef<HTMLTextAreaElement>(null);
   const savedByKeyRef               = useRef(false);
   const border                      = STATE_BORDER[card.card_state] ?? 'border-white/20';
+  const { onPointerDown, onPointerMove, onPointerUp, dragRef } = useDrag(pos, onMove);
 
-  useEffect(() => {
-    if (editing) textareaRef.current?.focus();
-  }, [editing]);
+  useEffect(() => { if (editing) textareaRef.current?.focus(); }, [editing]);
+  useEffect(() => { if (!editing) setDraft(card.text); }, [card.text, editing]);
 
-  // Sync draft from card.text when external update arrives and we're not editing
-  useEffect(() => {
-    if (!editing) setDraft(card.text);
-  }, [card.text, editing]);
-
-  const save = (currentDraft: string) => {
-    updateCard(card.id, currentDraft);
-    setEditing(false);
-  };
+  const save = (text: string) => { updateCard(card.id, text); setEditing(false); };
 
   const handleBlur = (e: React.FocusEvent<HTMLTextAreaElement>) => {
-    if (savedByKeyRef.current) {
-      savedByKeyRef.current = false;
-      return;
-    }
+    if (savedByKeyRef.current) { savedByKeyRef.current = false; return; }
     save(e.currentTarget.value);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      savedByKeyRef.current = true;
-      save(draft);
+      e.preventDefault(); savedByKeyRef.current = true; save(draft);
     }
     if (e.key === 'Escape') {
-      savedByKeyRef.current = true;
-      setDraft(card.text);
-      setEditing(false);
+      savedByKeyRef.current = true; setDraft(card.text); setEditing(false);
     }
   };
 
   return (
-    <div className={`group relative rounded-lg border ${border} bg-white/5 p-3`}>
-      {/* Delete button — visible on hover */}
+    <div
+      className={`group absolute rounded-lg border ${border} bg-[#0E0F14] p-3 select-none cursor-grab active:cursor-grabbing hover:z-10`}
+      style={{ left: pos.x, top: pos.y, width: CARD_W }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+    >
       <button
         onClick={() => deleteCard(card.id)}
         aria-label="Delete card"
         className="absolute right-2 top-2 hidden rounded text-arc-text-3 hover:text-red-400 transition-colors group-hover:block text-[11px] leading-none"
-      >
-        ×
-      </button>
+      >×</button>
 
       {editing ? (
         <textarea
@@ -78,12 +109,12 @@ function CardItem({ card }: { card: PyramidCard }) {
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
           rows={3}
-          className="w-full resize-none bg-transparent text-[12px] text-arc-text-1 focus:outline-none leading-relaxed"
+          className="w-full resize-none bg-transparent text-[12px] text-arc-text-1 focus:outline-none leading-relaxed cursor-text"
         />
       ) : (
         <p
-          onClick={() => setEditing(true)}
-          className="cursor-text text-[12px] text-arc-text-1 leading-relaxed pr-4"
+          onClick={() => { if (!dragRef.current.moved) setEditing(true); }}
+          className="cursor-text text-[12px] text-arc-text-1 leading-relaxed pr-4 min-h-[2.5rem]"
         >
           {card.text}
         </p>
@@ -100,15 +131,18 @@ function CardItem({ card }: { card: PyramidCard }) {
   );
 }
 
-// ── Synthesis card (ASSEMBLED output from reason()) ────────────────────────
-function SynthesisCard({ item }: { item: CanvasItem }) {
+// ── Synthesis card (draggable, ASSEMBLED output from reason()) ─────────────
+function SynthesisCard({
+  item, pos, onMove,
+}: {
+  item: CanvasItem; pos: Pos; onMove: (p: Pos) => void;
+}) {
   const { commitToStoryboard }    = usePersonalAI();
   const [committed, setCommitted] = useState(false);
   const timerRef                  = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { onPointerDown, onPointerMove, onPointerUp } = useDrag(pos, onMove);
 
-  useEffect(() => {
-    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-  }, []);
+  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
 
   const handleCommit = () => {
     commitToStoryboard(item.output_id);
@@ -118,29 +152,23 @@ function SynthesisCard({ item }: { item: CanvasItem }) {
   };
 
   return (
-    <div className="mb-4 rounded-xl border border-arc-gold-1/60 bg-arc-gold-dim p-4">
-      {/* Header */}
+    <div
+      className="absolute rounded-xl border border-arc-gold-1/60 bg-arc-gold-dim p-4 select-none cursor-grab active:cursor-grabbing hover:z-10"
+      style={{ left: pos.x, top: pos.y, width: SYNTH_W }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+    >
       <div className="mb-2 flex items-center gap-2">
-        <span className="text-[9px] font-semibold uppercase tracking-widest text-arc-gold-1">
-          Assembled
-        </span>
+        <span className="text-[9px] font-semibold uppercase tracking-widest text-arc-gold-1">Assembled</span>
         {item.source_domains.map((d) => (
           <span key={d} className="text-[9px] uppercase tracking-widest text-arc-text-3">{d}</span>
         ))}
       </div>
-
-      {/* Summary */}
       <p className="mb-1 text-[13px] font-semibold text-arc-text-1 leading-snug">{item.summary}</p>
-
-      {/* Formalized */}
       <p className="text-[12px] text-arc-text-2 leading-relaxed">{item.formalized}</p>
-
-      {/* Action */}
       <div className="mt-3 flex justify-end">
-        <button
-          onClick={handleCommit}
-          className="text-[11px] text-arc-gold-1 hover:text-arc-gold-2 transition-colors"
-        >
+        <button onClick={handleCommit} className="text-[11px] text-arc-gold-1 hover:text-arc-gold-2 transition-colors">
           {committed ? 'Committed ✓' : '→ Storyboard'}
         </button>
       </div>
@@ -154,17 +182,62 @@ export function PersonalCanvasContent() {
   const [draft, setDraft]             = useState('');
   const [isReasoning, setIsReasoning] = useState(false);
   const [showInput, setShowInput]     = useState(false);
+  const [positions, setPositions]     = useState<Record<string, Pos>>({});
   const textareaRef                   = useRef<HTMLTextAreaElement>(null);
+  const canvasRef                     = useRef<HTMLDivElement>(null);
 
-  // Latest synthesis for the current session
   const synthesis = sessionId
     ? (inbox.filter((i) => i.session_id === sessionId).at(-1) ?? null)
     : null;
 
-  // Focus textarea when panel opens
+  // Clear all positions on new session
+  useEffect(() => { setPositions({}); }, [sessionId]);
+
+  // Auto-position new input cards; prune deleted ones
   useEffect(() => {
-    if (showInput) textareaRef.current?.focus();
-  }, [showInput]);
+    setPositions(prev => {
+      const next = { ...prev };
+      let changed = false;
+      const currentIds = new Set(cards.map(c => c.id));
+
+      // Remove stale card positions (exclude 'synthesis' key)
+      for (const id of Object.keys(next)) {
+        if (id === 'synthesis') continue;
+        if (!currentIds.has(id)) { delete next[id]; changed = true; }
+      }
+
+      // Assign initial positions to new cards in a tidy grid
+      const w = canvasRef.current?.clientWidth ?? 900;
+      const cols = Math.max(1, Math.floor((w - PAD * 2 + GAP) / (CARD_W + GAP)));
+      cards.forEach((card, idx) => {
+        if (!next[card.id]) {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          next[card.id] = { x: PAD + col * (CARD_W + GAP), y: PAD + row * (CARD_H_EST + GAP) };
+          changed = true;
+        }
+      });
+
+      return changed ? next : prev;
+    });
+  }, [cards]);
+
+  // Position synthesis card on first appearance (top-left, clear on new session handles reset)
+  useEffect(() => {
+    if (!synthesis) return;
+    setPositions(prev => {
+      if (prev['synthesis']) return prev;
+      return { ...prev, synthesis: { x: PAD, y: PAD } };
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [synthesis?.output_id]);
+
+  // Focus textarea when panel opens
+  useEffect(() => { if (showInput) textareaRef.current?.focus(); }, [showInput]);
+
+  const moveCard = useCallback((id: string) => (p: Pos) => {
+    setPositions(prev => ({ ...prev, [id]: p }));
+  }, []);
 
   const submitThought = async (text: string) => {
     const trimmed = text.trim();
@@ -173,47 +246,45 @@ export function PersonalCanvasContent() {
     await ingest(trimmed);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      submitThought(draft);
-    }
-    if (e.key === 'Escape') {
-      setShowInput(false);
-    }
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitThought(draft); }
+    if (e.key === 'Escape') { setShowInput(false); }
   };
 
   const handleReason = async () => {
     setIsReasoning(true);
-    try {
-      await reason();
-    } finally {
-      setIsReasoning(false);
-    }
+    try { await reason(); }
+    finally { setIsReasoning(false); }
   };
+
+  const isEmpty = cards.length === 0 && !synthesis;
 
   return (
     <div className="relative h-full overflow-hidden">
-      {/* Card area — full height, padded at bottom so cards aren't hidden under the tab */}
-      <div className="h-full overflow-y-auto p-4 pb-14">
-        {/* Synthesis card — above input grid */}
-        {synthesis && <SynthesisCard item={synthesis} />}
-
-        {/* Input cards grid */}
-        {cards.length === 0 && !synthesis ? (
-          <div className="flex items-center justify-center h-full">
+      {/* Freeform canvas */}
+      <div ref={canvasRef} className="absolute inset-0">
+        {isEmpty && (
+          <div className="flex items-center justify-center h-full pointer-events-none">
             <p className="text-arc-text-3 text-sm">No cards yet — open the input below to capture a thought</p>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {cards.map((card) => (
-              <CardItem key={card.id} card={card} />
-            ))}
-          </div>
         )}
+
+        {synthesis && positions['synthesis'] && (
+          <SynthesisCard
+            item={synthesis}
+            pos={positions['synthesis']}
+            onMove={moveCard('synthesis')}
+          />
+        )}
+
+        {cards.map(card => {
+          const pos = positions[card.id];
+          if (!pos) return null;
+          return <CardItem key={card.id} card={card} pos={pos} onMove={moveCard(card.id)} />;
+        })}
       </div>
 
-      {/* Collapsed tab — visible when panel is closed */}
+      {/* Collapsed capture tab */}
       <button
         onClick={() => setShowInput(true)}
         className="absolute bottom-0 left-0 right-0 mx-auto flex w-fit items-center gap-2 px-5 py-2 rounded-t-lg border-t border-l border-r border-white/10 bg-[#0E0F14]/90 backdrop-blur-md text-arc-text-2 hover:text-arc-text-1 transition-all duration-300"
@@ -228,11 +299,13 @@ export function PersonalCanvasContent() {
         </svg>
         <span className="text-[10px] font-semibold uppercase tracking-wider">Capture</span>
         {cards.length > 0 && (
-          <span className="rounded-full bg-arc-gold-1/20 px-1.5 text-[9px] text-arc-gold-1 tabular-nums">{cards.length}</span>
+          <span className="rounded-full bg-arc-gold-1/20 px-1.5 text-[9px] text-arc-gold-1 tabular-nums">
+            {cards.length}
+          </span>
         )}
       </button>
 
-      {/* Expanded input panel — slides up from bottom */}
+      {/* Expanded input panel */}
       <div
         className="absolute bottom-0 left-0 right-0 mx-auto w-full max-w-2xl rounded-t-xl border-t border-l border-r border-white/10 bg-[#0E0F14]/95 backdrop-blur-md transition-all duration-300"
         style={{
@@ -241,9 +314,10 @@ export function PersonalCanvasContent() {
           pointerEvents: showInput ? 'auto' : 'none',
         }}
       >
-        {/* Panel header */}
         <div className="flex items-center justify-between px-4 py-2 border-b border-white/10">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-arc-text-2">Capture a thought</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-arc-text-2">
+            Capture a thought
+          </span>
           <div className="flex items-center gap-2">
             <button
               onClick={handleReason}
@@ -252,7 +326,9 @@ export function PersonalCanvasContent() {
             >
               {isReasoning ? 'Thinking…' : 'Reason'}
               {!isReasoning && cards.length > 0 && (
-                <span className="rounded-full bg-arc-gold-1/20 px-1 text-[9px] text-arc-gold-1 tabular-nums">{cards.length}</span>
+                <span className="rounded-full bg-arc-gold-1/20 px-1 text-[9px] text-arc-gold-1 tabular-nums">
+                  {cards.length}
+                </span>
               )}
             </button>
             <button
@@ -266,18 +342,18 @@ export function PersonalCanvasContent() {
               className="ml-1 rounded p-1 text-arc-text-3 hover:text-arc-text-1 transition-colors"
               aria-label="Close input"
             >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M18 6L6 18M6 6l12 12"/>
+              </svg>
             </button>
           </div>
         </div>
-
-        {/* Textarea */}
         <div className="p-3">
           <textarea
             ref={textareaRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={handleKeyDown}
+            onKeyDown={handleInputKeyDown}
             placeholder="Type a thought — Enter to add, Shift+Enter for new line, Esc to close"
             rows={3}
             className="w-full resize-none bg-transparent text-[13px] text-arc-text-1 placeholder:text-arc-text-3 focus:outline-none leading-relaxed"
