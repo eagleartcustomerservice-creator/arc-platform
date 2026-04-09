@@ -1,4 +1,4 @@
-const BASE = process.env.NEXT_PUBLIC_PERSONAL_AI_URL ?? 'http://localhost:8000';
+const BASE = process.env.NEXT_PUBLIC_PERSONAL_AI_URL ?? 'http://localhost:8080';
 
 export interface IngestResponse {
   session_id: string;
