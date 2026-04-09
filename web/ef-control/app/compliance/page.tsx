@@ -17,7 +17,7 @@ export default function CompliancePage() {
 
   return (
     <>
-      <Topbar section="Compliance" />
+      <Topbar section="Compliance" pollSeconds={10} />
       <div style={{
         padding: 20,
         display: 'flex',

@@ -9,7 +9,7 @@ export default function IntegrityPage() {
 
   return (
     <>
-      <Topbar section="Integrity" />
+      <Topbar section="Integrity" pollSeconds={10} />
       <div style={{
         padding: 20,
         display: 'flex',

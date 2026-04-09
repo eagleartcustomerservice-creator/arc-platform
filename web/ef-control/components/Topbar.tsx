@@ -1,6 +1,6 @@
-interface TopbarProps { section: string; }
+interface TopbarProps { section: string; pollSeconds?: number; }
 
-export function Topbar({ section }: TopbarProps) {
+export function Topbar({ section, pollSeconds = 5 }: TopbarProps) {
   return (
     <div style={{
       height: 48,
@@ -17,7 +17,7 @@ export function Topbar({ section }: TopbarProps) {
       </span>
       <span style={{ flex: 1 }} />
       <span style={{ fontSize: 11, color: 'var(--ef-muted)', fontVariantNumeric: 'tabular-nums' }}>
-        polling 5s
+        polling {pollSeconds}s
       </span>
     </div>
   );
