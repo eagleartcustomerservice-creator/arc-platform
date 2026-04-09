@@ -9,10 +9,10 @@ type Tab = 'canvas' | 'calendar' | 'storyboard' | 'finance' | 'routine';
 
 const TABS: { id: Tab; label: string; warn?: boolean }[] = [
   { id: 'canvas',     label: 'Canvas'     },
-  { id: 'calendar',   label: 'Calendar'   },
   { id: 'storyboard', label: 'Storyboard' },
-  { id: 'finance',    label: 'Finance',   warn: true },
+  { id: 'calendar',   label: 'Calendar'   },
   { id: 'routine',    label: 'Routine',   warn: true },
+  { id: 'finance',    label: 'Finance',   warn: true },
 ];
 
 function StubTab({ name }: { name: string }) {
@@ -45,7 +45,7 @@ export function PersonalCanvasModal() {
         {/* Left: identity */}
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-[12px] font-semibold text-arc-text-1 tracking-wide">
-            Personal Canvas
+            Cortex Personal Assistant
           </span>
           {sessionId && (
             <span className="font-mono text-[10px] text-arc-text-3">
