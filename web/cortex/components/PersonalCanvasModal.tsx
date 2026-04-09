@@ -99,7 +99,7 @@ export function PersonalCanvasModal() {
       </div>
 
       {/* Tab content */}
-      <div className="flex-1 min-h-0 overflow-hidden p-4">
+      <div className="flex-1 min-h-0 overflow-hidden px-4 pt-4">
         {activeTab === 'canvas'     && <PersonalCanvasContent />}
         {activeTab === 'calendar'   && <StubTab name="Calendar"   />}
         {activeTab === 'storyboard' && <StoryboardContent entries={storyboard} />}
