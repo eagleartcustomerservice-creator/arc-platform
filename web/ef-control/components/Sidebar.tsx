@@ -10,7 +10,8 @@ const NAV = [
     { href: '/sidecar',   label: 'Sidecar Health',  icon: '⊞', badge: 'OK'  },
   ]},
   { group: 'Fleet', items: [
-    { href: '/dispatch',   label: 'Dispatch Jobs', icon: '↗', badge: null },
+    { href: '/dispatch',   label: 'Dispatch Jobs', icon: '↗', badge: null   },
+    { href: '/factory',    label: 'Factory Jobs',  icon: '⚙', badge: 'T4'   },
     { href: '/roles',      label: 'Role Chain',    icon: '◎', badge: 'T1–T3' },
     { href: '/compliance', label: 'Compliance',    icon: '✦', badge: 'LOG'  },
   ]},

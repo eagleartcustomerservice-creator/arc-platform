@@ -67,6 +67,16 @@ export interface ComplianceRecord {
 }
 export interface ComplianceData { records: ComplianceRecord[]; count: number; }
 
+export interface FactoryJob {
+  record_id: string | null;
+  timestamp: string | null;
+  job_id: string | null;
+  role_type: 'builder' | 'engineer' | 'designer' | null;
+  status: 'complete' | 'fail' | null;
+  duration_ms: number | null;
+}
+export interface FactoryData { jobs: FactoryJob[]; count: number; }
+
 export interface DispatchJob {
   record_id: string | null;
   timestamp: string | null;
@@ -139,6 +149,7 @@ export const efApi = {
   roles:          () => get<RolesData>('/management/roles'),
   kb:             () => get<KBData>('/management/kb'),
   compliance:     () => get<ComplianceData>('/management/compliance'),
+  factory:        () => get<FactoryData>('/management/factory'),
   dispatch:       () => get<DispatchData>('/management/dispatch'),
   health:         () => get<SidecarHealth>('/health'),
   submitDispatch: (req: DispatchRequest) => post<DispatchResult>('/fleet/dispatch', req),
