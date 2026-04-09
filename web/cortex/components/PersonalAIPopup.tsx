@@ -109,9 +109,9 @@ export function PersonalAIPopup({ onClose }: Props) {
           <span className="text-[9px] uppercase tracking-widest text-arc-text-3">Verified</span>
         </div>
         <div className="flex flex-col items-center rounded-lg border border-white/10 bg-white/5 py-2">
-          <span className={`h-2.5 w-2.5 rounded-full mt-1 mb-0.5 ${health?.online ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+          <span className={`h-2.5 w-2.5 rounded-full mt-1 mb-0.5 ${health?.mode && health.mode !== 'offline' ? 'bg-emerald-400' : 'bg-amber-400'}`} />
           <span className="text-[9px] uppercase tracking-widest text-arc-text-3">
-            {health?.online ? 'Live' : 'Offline'}
+            {health?.mode === 'local' ? 'Local' : health?.mode === 'api' ? 'Live' : 'Offline'}
           </span>
         </div>
       </div>

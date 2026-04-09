@@ -18,25 +18,21 @@ async function osa(script: string): Promise<string> {
 export default async function musicControlRoutes(fastify: FastifyInstance) {
   fastify.get('/music/now-playing', async (_req, reply) => {
     try {
-      const state = await osa('tell application "Music" to get player state as string');
-      if (!state || state === 'stopped') return reply.send(STOPPED);
-      const info = await osa(
+      // Single osascript call — avoids multiple Apple Event round-trips which can interrupt playback
+      const result = await osa(
         'tell application "Music"\n' +
+        'set ps to player state as string\n' +
+        'if ps is "stopped" then return "stopped||||||0||0||off"\n' +
         'set t to current track\n' +
-        'set n to name of t\n' +
-        'set a to artist of t\n' +
-        'set al to album of t\n' +
-        'set v to sound volume\n' +
-        'set p to player position\n' +
-        'set d to duration of t\n' +
-        'return n & "||" & a & "||" & al & "||" & v & "||" & p & "||" & d\n' +
+        'set shuf to shuffle mode as string\n' +
+        'return ps & "||" & (name of t) & "||" & (artist of t) & "||" & (album of t) & "||" & (sound volume as string) & "||" & (player position as string) & "||" & (duration of t as string) & "||" & shuf\n' +
         'end tell',
       );
-      const [name, artist, album, vol, pos, dur] = info.split('||');
-      const shuffleMode = await osa('tell application "Music" to return shuffle mode as string');
+      if (!result || result.startsWith('stopped')) return reply.send(STOPPED);
+      const [state, name, artist, album, vol, pos, dur, shuffleMode] = result.split('||');
       return reply.send({
         ok: true,
-        data: { state, name: name || null, artist: artist || null, album: album || null, volume: Number(vol) || 50, position: Number(pos) || 0, duration: Number(dur) || 0, shuffle: shuffleMode !== 'off' && shuffleMode !== '' },
+        data: { state: state || 'stopped', name: name || null, artist: artist || null, album: album || null, volume: Number(vol) || 50, position: Number(pos) || 0, duration: Number(dur) || 0, shuffle: shuffleMode !== 'off' && shuffleMode !== '' },
       });
     } catch {
       return reply.send(STOPPED);

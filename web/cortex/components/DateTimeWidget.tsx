@@ -52,9 +52,9 @@ export function DateTimeWidget() {
           open ? 'ring-1 ring-cyan-500/40' : '',
         ].filter(Boolean).join(' ')}
       >
-        <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${health?.online ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-        <span className="tracking-widest">{h}:{m}:{s} {ampm}</span>
-        <span className="text-arc-text-3">{mon} {day}</span>
+        <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${health?.mode && health.mode !== 'offline' ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+        <span className="tracking-widest" suppressHydrationWarning>{h}:{m}:{s} {ampm}</span>
+        <span className="text-arc-text-3" suppressHydrationWarning>{mon} {day}</span>
         <span className="text-arc-text-3 text-[10px]">{open ? '▴' : '▾'}</span>
       </button>
 

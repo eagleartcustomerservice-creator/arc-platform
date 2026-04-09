@@ -63,17 +63,21 @@ export function MusicPlayerPopup({ onClose, anchorX, anchorY }: MusicPlayerPopup
 
   useEffect(() => {
     fetchNowPlaying();
-    pollRef.current = setInterval(fetchNowPlaying, 10000);
+    // No auto-poll — osascript calls to Music.app can interrupt playback on macOS.
+    // State refreshes on open + after every transport action.
     return () => clearInterval(pollRef.current);
   }, [fetchNowPlaying]);
 
-  // Close on outside click
+  // Close on outside click — clear the timer in cleanup to prevent handler leaks on re-render
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (panelRef.current && !panelRef.current.contains(e.target as Node)) onClose();
     };
-    setTimeout(() => document.addEventListener('mousedown', handler), 50);
-    return () => document.removeEventListener('mousedown', handler);
+    const timer = setTimeout(() => document.addEventListener('mousedown', handler), 50);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('mousedown', handler);
+    };
   }, [onClose]);
 
   const isPlaying = np?.state === 'playing';
