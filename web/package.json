@@ -31,7 +31,8 @@
     "arc-hub",
     "eagle-merch",
     "chroma-artist-portal",
-    "docs"
+    "docs",
+    "ef-control"
   ],
   "scripts": {
     "dev": "concurrently -n market,artist,arc,admin,developer,chroma,chroma-pub,eagle,public,eagle-cust,eagle-pub,licensing,eagle-merch,community,hub,cortex,cortex-ai,cortex-lab,exchange,arc-exchange,docs -c blue,green,yellow,red,#06d6a0,magenta,cyan,white,gray,#f59e0b,#f77f00,#b17ce3,#e63946,#8338ec,#06b6d4,#00b4d8,#48cae4,#90e0ef,#f4a261,#e76f51,#457b9d \"npm run dev:market\" \"npm run dev:artist\" \"npm run dev:arc\" \"npm run dev:admin\" \"npm run dev:developer\" \"npm run dev:chroma\" \"npm run dev:chroma-pub\" \"npm run dev:eagle\" \"npm run dev:public\" \"npm run dev:eagle-customer\" \"npm run dev:eagle-public\" \"npm run dev:licensing\" \"npm run dev:eagle-merch\" \"npm run dev:community\" \"npm run dev:hub\" \"npm run dev:cortex\" \"npm run dev:cortex-ai\" \"npm run dev:cortex-lab\" \"npm run dev:exchange\" \"npm run dev:arc-exchange\" \"npm run dev:docs\"",

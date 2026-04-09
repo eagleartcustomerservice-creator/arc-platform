@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+:root {
+  --ef-bg: #0a0b0f;
+  --ef-panel: #0d0e14;
+  --ef-border: #1e2130;
+  --ef-text-1: #e2e8f0;
+  --ef-text-2: #a0aec0;
+  --ef-muted: #4a5568;
+  --ef-accent: #6366f1;
+  --ef-green: #4ade80;
+  --ef-yellow: #facc15;
+  --ef-orange: #fb923c;
+  --ef-red: #f87171;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--ef-bg);
+  color: var(--ef-text-1);
+  font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace;
+  font-size: 13px;
+}
