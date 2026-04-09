@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ingest, reason, fetchInbox, fetchSession, fetchHealth } from '../../lib/personalAI/client';
 import type { CanvasItem } from '../../lib/personalAI/client';
 
-const BASE = 'http://localhost:8000';
+const BASE = '';
 
 describe('personalAI/client', () => {
   let fetchSpy: ReturnType<typeof vi.fn>;
@@ -21,7 +21,7 @@ describe('personalAI/client', () => {
 
   it('ingest POSTs to /personal/ingest with text and session_id', async () => {
     await ingest('hello', 'abc123');
-    expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/personal/ingest`, {
+    expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/api/personal/ingest`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: 'hello', session_id: 'abc123' }),
@@ -36,7 +36,7 @@ describe('personalAI/client', () => {
 
   it('reason POSTs to /personal/reason with session_id', async () => {
     await reason('abc123');
-    expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/personal/reason`, {
+    expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/api/personal/reason`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session_id: 'abc123' }),
@@ -45,7 +45,7 @@ describe('personalAI/client', () => {
 
   it('fetchInbox GETs /personal/inbox', async () => {
     await fetchInbox();
-    expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/personal/inbox`);
+    expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/api/personal/inbox`);
   });
 
   it('fetchInbox returns CanvasItem[] shape', async () => {
@@ -72,11 +72,11 @@ describe('personalAI/client', () => {
 
   it('fetchHealth GETs /health', async () => {
     await fetchHealth();
-    expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/health`);
+    expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/api/health`);
   });
 
   it('fetchSession GETs /personal/session/:id', async () => {
     await fetchSession('abc123');
-    expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/personal/session/abc123`);
+    expect(fetchSpy).toHaveBeenCalledWith(`${BASE}/api/personal/session/abc123`);
   });
 });

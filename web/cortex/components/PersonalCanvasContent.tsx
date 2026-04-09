@@ -151,28 +151,35 @@ function SynthesisCard({ item }: { item: CanvasItem }) {
 // ── Main canvas content ────────────────────────────────────────────────────
 export function PersonalCanvasContent() {
   const { cards, inbox, sessionId, reason, newSession, ingest } = usePersonalAI();
-  const [draft, setDraft]   = useState('');
-  const debounceRef         = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [draft, setDraft]       = useState('');
+  const [isReasoning, setIsReasoning] = useState(false);
 
   // Latest synthesis for the current session
   const synthesis = sessionId
     ? (inbox.filter((i) => i.session_id === sessionId).at(-1) ?? null)
     : null;
 
-  useEffect(() => {
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, []);
+  const submitThought = async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setDraft('');
+    await ingest(trimmed);
+  };
 
-  const handleCapture = (value: string) => {
-    setDraft(value);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = null;
-    if (!value.trim()) return;
-    const captured = value;
-    debounceRef.current = setTimeout(async () => {
-      await ingest(captured);
-      setDraft('');
-    }, 1500);
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitThought(draft);
+    }
+  };
+
+  const handleReason = async () => {
+    setIsReasoning(true);
+    try {
+      await reason();
+    } finally {
+      setIsReasoning(false);
+    }
   };
 
   return (
@@ -185,7 +192,7 @@ export function PersonalCanvasContent() {
         {/* Input cards grid */}
         {cards.length === 0 && !synthesis ? (
           <div className="flex items-center justify-center h-full">
-            <p className="text-arc-text-3 text-sm">No cards yet — type something below</p>
+            <p className="text-arc-text-3 text-sm">No cards yet — type a thought below</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -200,19 +207,20 @@ export function PersonalCanvasContent() {
       <div className="shrink-0 border-t border-white/10 p-4 flex items-start gap-3">
         <textarea
           value={draft}
-          onChange={(e) => handleCapture(e.target.value)}
-          placeholder="Capture a thought — auto-submits after 1.5 s of silence"
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Type a thought — Enter to add, Shift+Enter for new line"
           rows={2}
           className="flex-1 resize-none rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[13px] text-arc-text-1 placeholder:text-arc-text-3 focus:outline-none focus:border-cyan-500/40 transition-colors"
         />
         <div className="flex flex-col gap-2 shrink-0">
           <button
-            onClick={reason}
-            disabled={!sessionId}
+            onClick={handleReason}
+            disabled={!sessionId || isReasoning}
             className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[12px] text-arc-text-2 hover:text-arc-text-1 hover:bg-white/10 transition-colors disabled:opacity-40"
           >
-            Reason
-            {cards.length > 0 && (
+            {isReasoning ? 'Thinking…' : 'Reason'}
+            {!isReasoning && cards.length > 0 && (
               <span className="rounded-full bg-arc-gold-1/20 px-1.5 text-[9px] text-arc-gold-1 tabular-nums">
                 {cards.length}
               </span>
