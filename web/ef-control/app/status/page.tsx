@@ -22,10 +22,10 @@ export default function StatusPage() {
     }
   };
 
-  const formatLastCycle = (timestamp: string | undefined): string => {
+  const formatLastCycle = (timestamp: number | undefined): string => {
     if (!timestamp) return '—';
     try {
-      return new Date(timestamp).toLocaleTimeString();
+      return new Date(Number(timestamp) * 1000).toLocaleTimeString();
     } catch {
       return '—';
     }
