@@ -24,7 +24,7 @@ export default function IntegrityPage() {
           <div style={{ color: 'var(--ef-red)' }}>{error}</div>
         ) : data ? (
           <>
-            <Panel title="Integrity" tag={`${data.count} files · constitution locked`}>
+            <Panel title="Integrity" tag={`${data.count} files · ${data.registry_ok ? 'constitution locked' : 'HASH MISMATCH'}`}>
               <div>
                 {data.files.length === 0 ? (
                   <span style={{ color: 'var(--ef-muted)', fontSize: 12 }}>No files tracked.</span>
