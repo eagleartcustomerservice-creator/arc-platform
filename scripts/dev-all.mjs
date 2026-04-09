@@ -29,6 +29,7 @@
  *   [ArcExch]  http://localhost:4400  — web/arc-exchange     (public art marketplace)
  *   [Hub]      http://localhost:3050  — web/arc-hub          (ARC Hub dashboard)
  *   [Community] http://localhost:3055 — web/arc-community    (ARC Community portal)
+ *   [PlatDocs]  http://localhost:4041  — scripts/serve-docs.mjs (Platform Intelligence Portal)
  *
  * EFOS Workers (enabled automatically):
  *   - Anchor confirm (15s poll), Anchor supervisor v2 (30s)
