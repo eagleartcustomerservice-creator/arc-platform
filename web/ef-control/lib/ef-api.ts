@@ -119,6 +119,19 @@ export interface DispatchResult {
   timestamp: string;
 }
 
+export interface CanvasInboxItem {
+  output_id: string;
+  session_id: string;
+  summary: string;
+  card_state: string;
+  source_domains: string[];
+  received_at: string;
+  has_diagram: boolean;
+  has_template: boolean;
+  has_code_spec: boolean;
+}
+export interface CanvasData { items: CanvasInboxItem[]; count: number; }
+
 export interface PyramidRequest {
   inputs: string[];
   destination?: 'personal_canvas' | 'enterprise_fleet';
@@ -178,6 +191,7 @@ export const efApi = {
   roles:          () => get<RolesData>('/management/roles'),
   kb:             () => get<KBData>('/management/kb'),
   compliance:     () => get<ComplianceData>('/management/compliance'),
+  canvas:         () => get<CanvasData>('/management/canvas'),
   factory:        () => get<FactoryData>('/management/factory'),
   dispatch:       () => get<DispatchData>('/management/dispatch'),
   health:         () => get<SidecarHealth>('/health'),

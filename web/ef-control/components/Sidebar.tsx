@@ -17,6 +17,7 @@ const NAV = [
   ]},
   { group: 'Intelligence', items: [
     { href: '/pyramid',   label: 'Pyramid Pipeline', icon: '△', badge: 'T0–T6' },
+    { href: '/canvas',    label: 'Canvas Inbox',     icon: '◻', badge: null    },
     { href: '/kb',        label: 'Knowledge Base',   icon: '◧', badge: 'KB'    },
     { href: '/integrity', label: 'Integrity',         icon: '⊕', badge: '4/4'  },
   ]},
