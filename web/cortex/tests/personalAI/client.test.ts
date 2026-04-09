@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ingest, reason, fetchInbox, fetchSession, fetchHealth } from '../../lib/personalAI/client';
+import type { CanvasItem } from '../../lib/personalAI/client';
 
 const BASE = 'http://localhost:8000';
 
@@ -64,7 +65,7 @@ describe('personalAI/client', () => {
       ok: true,
       json: () => Promise.resolve([mockItem]),
     } as unknown as Response);
-    const result = await fetchInbox();
+    const result: CanvasItem[] = await fetchInbox();
     expect(result[0].output_id).toBe('out1');
     expect(result[0].source_domains).toEqual(['WORK']);
   });

@@ -25,6 +25,15 @@ export interface HealthResponse {
   mode: string;
 }
 
+export type CardState =
+  | 'RAW'
+  | 'SORTED'
+  | 'VERIFIED'
+  | 'QUARANTINED'
+  | 'LINKED'
+  | 'ASSEMBLED'
+  | 'INTERACTIVE';
+
 export interface CanvasItem {
   output_id: string;
   session_id: string;
@@ -33,7 +42,7 @@ export interface CanvasItem {
   diagram_spec: string | null;
   template: string | null;
   code_spec: string | null;
-  card_state: string;
+  card_state: CardState;
   source_domains: string[];
   received_at: string;
 }
