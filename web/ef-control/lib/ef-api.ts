@@ -7,6 +7,20 @@ async function get<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => res.statusText);
+    throw new Error(`EF API ${path} → ${res.status}: ${detail}`);
+  }
+  return res.json() as Promise<T>;
+}
+
 // ── Types ──────────────────────────────────────────────────────────────────
 
 export type DBMSState = 'healthy' | 'flagged' | 'degraded' | 'locked';
@@ -64,15 +78,69 @@ export interface DispatchData { jobs: DispatchJob[]; count: number; }
 
 export interface SidecarHealth { status: string; }
 
+export interface DispatchCard {
+  type: string;
+  title: string;
+  content: string;
+}
+
+export interface DispatchRequest {
+  dispatch_id: string;
+  project_title: string;
+  instructions: string;
+  priority: 'high' | 'medium' | 'low';
+  assembled_cards: DispatchCard[];
+}
+
+export interface SpecialistResult {
+  assignment_id: string;
+  specialist_type: string;
+  status: string;
+  output: Record<string, unknown>;
+}
+
+export interface DispatchResult {
+  result_id: string;
+  dispatch_id: string;
+  project_title: string;
+  status: string;
+  specialist_results: SpecialistResult[];
+  compliance_record_id: string;
+  timestamp: string;
+}
+
+export interface FactoryRequest {
+  job_id: string;
+  task_type: 'build' | 'engineer' | 'design';
+  payload: { title: string; description: string };
+}
+
+export interface FactoryResult {
+  log_id: string;
+  job_id: string;
+  role_type: string;
+  outcome: string;
+  compliance_record_id: string;
+  result: {
+    result_id: string;
+    status: string;
+    output: Record<string, unknown>;
+    anomalies: unknown[];
+    duration_ms: number;
+  };
+}
+
 // ── API calls ──────────────────────────────────────────────────────────────
 
 export const efApi = {
-  status:     () => get<StatusData>('/management/status'),
-  chains:     () => get<ChainsData>('/management/chains'),
-  integrity:  () => get<IntegrityData>('/management/integrity'),
-  roles:      () => get<RolesData>('/management/roles'),
-  kb:         () => get<KBData>('/management/kb'),
-  compliance: () => get<ComplianceData>('/management/compliance'),
-  dispatch:   () => get<DispatchData>('/management/dispatch'),
-  health:     () => get<SidecarHealth>('/health'),
+  status:         () => get<StatusData>('/management/status'),
+  chains:         () => get<ChainsData>('/management/chains'),
+  integrity:      () => get<IntegrityData>('/management/integrity'),
+  roles:          () => get<RolesData>('/management/roles'),
+  kb:             () => get<KBData>('/management/kb'),
+  compliance:     () => get<ComplianceData>('/management/compliance'),
+  dispatch:       () => get<DispatchData>('/management/dispatch'),
+  health:         () => get<SidecarHealth>('/health'),
+  submitDispatch: (req: DispatchRequest) => post<DispatchResult>('/fleet/dispatch', req),
+  submitFactory:  (req: FactoryRequest)  => post<FactoryResult>('/factory/job', req),
 };
