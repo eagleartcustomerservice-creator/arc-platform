@@ -21,23 +21,39 @@ function CardItem({ card }: { card: PyramidCard }) {
   const [editing, setEditing]       = useState(false);
   const [draft, setDraft]           = useState(card.text);
   const textareaRef                 = useRef<HTMLTextAreaElement>(null);
+  const savedByKeyRef               = useRef(false);
   const border                      = STATE_BORDER[card.card_state] ?? 'border-white/20';
 
   useEffect(() => {
     if (editing) textareaRef.current?.focus();
   }, [editing]);
 
-  const save = () => {
-    updateCard(card.id, draft);
+  // Sync draft from card.text when external update arrives and we're not editing
+  useEffect(() => {
+    if (!editing) setDraft(card.text);
+  }, [card.text, editing]);
+
+  const save = (currentDraft: string) => {
+    updateCard(card.id, currentDraft);
     setEditing(false);
+  };
+
+  const handleBlur = (e: React.FocusEvent<HTMLTextAreaElement>) => {
+    if (savedByKeyRef.current) {
+      savedByKeyRef.current = false;
+      return;
+    }
+    save(e.currentTarget.value);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      save();
+      savedByKeyRef.current = true;
+      save(draft);
     }
     if (e.key === 'Escape') {
+      savedByKeyRef.current = true;
       setDraft(card.text);
       setEditing(false);
     }
@@ -59,7 +75,7 @@ function CardItem({ card }: { card: PyramidCard }) {
           ref={textareaRef}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          onBlur={save}
+          onBlur={handleBlur}
           onKeyDown={handleKeyDown}
           rows={3}
           className="w-full resize-none bg-transparent text-[12px] text-arc-text-1 focus:outline-none leading-relaxed"
@@ -88,11 +104,17 @@ function CardItem({ card }: { card: PyramidCard }) {
 function SynthesisCard({ item }: { item: CanvasItem }) {
   const { commitToStoryboard }    = usePersonalAI();
   const [committed, setCommitted] = useState(false);
+  const timerRef                  = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+  }, []);
 
   const handleCommit = () => {
     commitToStoryboard(item.output_id);
     setCommitted(true);
-    setTimeout(() => setCommitted(false), 1500);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setCommitted(false), 1500);
   };
 
   return (
