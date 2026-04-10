@@ -22,6 +22,7 @@ interface Props {
   onColorPicked?: (color: HsbColor) => void;
   onLayersLoaded?: (layers: Layer[]) => void;
   onSaveStatusChange?: (status: SaveStatus) => void;
+  onGradientApply?: (registerMerge: (pixels: Uint8Array) => void) => void;
 }
 
 interface LiveProps {
@@ -117,6 +118,7 @@ export function CmaCanvas({
   layers = [],
   activeLayerId = '',
   onReady, onStrokeEnd, onColorPicked, onLayersLoaded, onSaveStatusChange,
+  onGradientApply,
 }: Props) {
   const canvasRef    = useRef<HTMLCanvasElement>(null);
   const engineRef    = useRef<EngineCore | null>(null);
@@ -130,6 +132,7 @@ export function CmaCanvas({
   });
   const onReadyRef        = useRef(onReady);
   const onLayersLoadedRef = useRef(onLayersLoaded);
+  const onGradientApplyRef = useRef(onGradientApply);
 
   // Text tool state
   const [textAnchor, setTextAnchor] = useState<TextAnchorState | null>(null);
@@ -137,6 +140,7 @@ export function CmaCanvas({
   // Keep live refs fresh every render
   useEffect(() => { onReadyRef.current = onReady; });
   useEffect(() => { onLayersLoadedRef.current = onLayersLoaded; });
+  useEffect(() => { onGradientApplyRef.current = onGradientApply; });
   useEffect(() => {
     liveRef.current = {
       activeTool, brushSettings, foregroundColor,
@@ -426,6 +430,17 @@ export function CmaCanvas({
     });
 
     onReadyRef.current?.(engine, brush);
+
+    function mergeGradient(pixels: Uint8Array) {
+      const { activeLayerId: aId, onStrokeEnd: ose, onSaveStatusChange: osc } = liveRef.current;
+      if (!aId) return;
+      const before = layerMgr.serialize(aId);
+      layerMgr.loadLayer(aId, pixels, engine.gl);
+      ose?.({ layerId: aId, pixels: before });
+      autoSave.markDirty(aId);
+      osc?.(autoSave.getStatus());
+    }
+    onGradientApplyRef.current?.(mergeGradient);
 
     return () => {
       canvas.removeEventListener('pointerdown', pointerDown);
