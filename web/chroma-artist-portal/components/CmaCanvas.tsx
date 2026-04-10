@@ -13,7 +13,9 @@ export function resolveGrainUrl(
   assetId: string,
 ): string | null {
   const asset = assetList.find(a => a.asset_id === assetId);
-  return asset ? `/${asset.file_path}` : null;
+  if (!asset) return null;
+  const fp = asset.file_path;
+  return fp.startsWith('/') ? fp : `/${fp}`;
 }
 
 interface Props {
