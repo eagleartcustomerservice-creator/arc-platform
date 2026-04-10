@@ -1,10 +1,15 @@
 // web/chroma-engine/src/LayerManager.ts
 import type { EngineCore, FBO } from './EngineCore';
+import type { VectorObject } from './VectorRenderer.js';
+import type { TextureLayerConfig } from './TextureLayerRenderer.js';
+import type { AdjustmentType } from './AdjustmentRenderer.js';
 
 export type BlendMode =
   | 'normal' | 'multiply' | 'screen' | 'overlay'
   | 'soft-light' | 'hard-light' | 'color-dodge' | 'color-burn'
   | 'darken' | 'lighten' | 'difference' | 'exclusion';
+
+export type LayerType = 'raster' | 'vector' | 'texture' | 'adjustment';
 
 export interface LayerMeta {
   id: string;
@@ -12,6 +17,17 @@ export interface LayerMeta {
   opacity: number;     // 0–100
   blendMode: BlendMode;
   visible: boolean;
+  layerType?: LayerType;       // defaults to 'raster'
+  // vector-layer fields
+  vectorObjects?: VectorObject[];
+  // texture-layer fields
+  textureConfig?: TextureLayerConfig;
+  // adjustment-layer fields
+  adjustmentType?:   AdjustmentType;
+  adjustmentParams?: Record<string, unknown>;
+  // animation (Phase 4)
+  animationEnabled?:  boolean;
+  animationTimeline?: unknown;
 }
 
 export interface LayerState extends LayerMeta {
@@ -34,18 +50,20 @@ export class LayerManager {
 
   /** Add a layer slot with zeroed cpuPixels and blank GPU texture. */
   addLayer(meta: LayerMeta, gl?: WebGL2RenderingContext): void {
+    const resolved: LayerMeta = { layerType: 'raster', ...meta };
     const cpuPixels = new Uint8Array(this.docWidth * this.docHeight * 4);
     const gpuTexture = gl ? this._createTexture(gl, cpuPixels) : null;
-    this.layers.set(meta.id, { ...meta, cpuPixels, gpuTexture });
-    if (!this.order.includes(meta.id)) this.order.push(meta.id);
+    this.layers.set(resolved.id, { ...resolved, cpuPixels, gpuTexture });
+    if (!this.order.includes(resolved.id)) this.order.push(resolved.id);
   }
 
   /** Add a layer in CPU-only mode (no GPU texture). Used in tests and during
    *  document load before GL context is available. */
   addLayerCPU(meta: LayerMeta): void {
+    const resolved: LayerMeta = { layerType: 'raster', ...meta };
     const cpuPixels = new Uint8Array(this.docWidth * this.docHeight * 4);
-    this.layers.set(meta.id, { ...meta, cpuPixels, gpuTexture: null });
-    if (!this.order.includes(meta.id)) this.order.push(meta.id);
+    this.layers.set(resolved.id, { ...resolved, cpuPixels, gpuTexture: null });
+    if (!this.order.includes(resolved.id)) this.order.push(resolved.id);
   }
 
   /** Load pixel data from the server (on document open). Creates GPU texture. */

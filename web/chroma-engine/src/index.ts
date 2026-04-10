@@ -13,3 +13,22 @@ export type { LayerMeta, LayerState, BlendMode } from './LayerManager';
 export { LayerCompositor } from './LayerCompositor';
 export { AutoSave } from './AutoSave';
 export type { SaveStatus, PutPixelsFn } from './AutoSave';
+
+export { ColorManager }              from './ColorManager.js';
+export type { CmykColor, RgbColor, ColorProfile } from './ColorManager.js';
+
+export { VectorRenderer }            from './VectorRenderer.js';
+export type { VectorObject, VectorObjectType } from './VectorRenderer.js';
+
+export { TextureLayerRenderer }      from './TextureLayerRenderer.js';
+export type { TextureLayerConfig }   from './TextureLayerRenderer.js';
+
+export { AdjustmentRenderer, applyLevelsCpu, applyHueSatCpu, applyBrightnessContrastCpu } from './AdjustmentRenderer.js';
+export type {
+  AdjustmentType, LevelsParams, HueSatParams,
+  BrightnessContrastParams, VibranceParams, CurvesParams,
+  ColorBalanceParams, CurvePoint,
+} from './AdjustmentRenderer.js';
+
+// Re-export LayerType from LayerManager:
+export type { LayerType } from './LayerManager.js';
