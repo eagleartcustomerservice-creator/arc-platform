@@ -479,6 +479,7 @@ export function CmaCanvas({
       grainLoading.set(assetId, p);
       try { await p; } catch (err) {
         console.warn('[CmaCanvas] grain texture error:', err);
+        grainLoading.delete(assetId);
       }
     }
 
@@ -511,6 +512,7 @@ export function CmaCanvas({
       layerMgr.destroy(engine.gl);
       brush.destroy();
       engine.destroy();
+      liveRef.current.loadGrainTexture = undefined;
       engineRef.current = layerMgrRef.current = compositorRef.current = autoSaveRef.current = brushRef.current = null;
     };
   }, [docId, docWidth, docHeight]);
