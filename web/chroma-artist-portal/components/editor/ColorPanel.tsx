@@ -46,12 +46,33 @@ export function cmykToHsb(c: number, m: number, y: number, k: number): [number, 
   return hexToHsb(hex);
 }
 
+export type HarmonyType = 'complementary' | 'analogous' | 'triadic' | 'split-complementary' | 'square';
+
+export function generateHarmony(h: number, s: number, b: number, type: HarmonyType): { h: number; s: number; b: number; a: number }[] {
+  const wrap = (deg: number) => ((deg % 360) + 360) % 360;
+  const base = { h, s, b, a: 100 };
+  switch (type) {
+    case 'complementary':
+      return [base, { h: wrap(h + 180), s, b, a: 100 }];
+    case 'analogous':
+      return [-60, -30, 0, 30, 60].map(offset => ({ h: wrap(h + offset), s, b, a: 100 }));
+    case 'triadic':
+      return [0, 120, 240].map(offset => ({ h: wrap(h + offset), s, b, a: 100 }));
+    case 'split-complementary':
+      return [base, { h: wrap(h + 150), s, b, a: 100 }, { h: wrap(h + 210), s, b, a: 100 }];
+    case 'square':
+      return [0, 90, 180, 270].map(offset => ({ h: wrap(h + offset), s, b, a: 100 }));
+  }
+}
+
 interface Props {
   color: HsbColor;
   swatches: string[];
   onChange: (c: HsbColor) => void;
   onAddSwatch: () => void;        // NOTE: () => void, not (hex: string) => void
   onRemoveSwatch: (i: number) => void;
+  isSoftProof?: boolean;
+  onToggleSoftProof?: () => void;
 }
 
 interface TrackSliderProps {
@@ -84,7 +105,7 @@ function TrackSlider({ title, value, min, max, gradient, onChange }: TrackSlider
   );
 }
 
-export function ColorPanel({ color, swatches, onChange, onAddSwatch, onRemoveSwatch }: Props) {
+export function ColorPanel({ color, swatches, onChange, onAddSwatch, onRemoveSwatch, isSoftProof, onToggleSoftProof }: Props) {
   const wheelRef = useRef<HTMLCanvasElement>(null);
   const { h, s, b, a } = color;
   const hex = hsbToHex(h, s, b);
@@ -165,6 +186,8 @@ export function ColorPanel({ color, swatches, onChange, onAddSwatch, onRemoveSwa
   }, [color, onChange]);
 
   const [mode, setMode] = useState<'hsb' | 'cmyk'>('hsb');
+  const [harmonyType, setHarmonyType] = useState<HarmonyType>('complementary');
+  const harmonyColors = generateHarmony(h, s, b, harmonyType);
   const [cmykC, cmykM, cmykY, cmykK] = hsbToCmyk(h, s, b);
 
   const hueGrad = `linear-gradient(to right, hsl(0,80%,55%), hsl(60,80%,55%), hsl(120,80%,55%), hsl(180,80%,55%), hsl(240,80%,55%), hsl(300,80%,55%), hsl(360,80%,55%))`;
@@ -275,6 +298,49 @@ export function ColorPanel({ color, swatches, onChange, onAddSwatch, onRemoveSwa
         </div>
         <p className="text-[0.55rem] text-arc-text-3 mt-1">Right-click swatch to remove</p>
       </div>
+
+      {/* Harmony */}
+      <div>
+        <div className="flex items-center justify-between mb-1.5">
+          <p className="text-[0.6rem] text-arc-text-3 uppercase tracking-wide">Harmony</p>
+          <select
+            value={harmonyType}
+            onChange={e => setHarmonyType(e.target.value as HarmonyType)}
+            className="text-[0.55rem] bg-arc-bg-2 border border-arc-border-1 rounded px-1 py-0.5 text-arc-text-2 focus:outline-none"
+          >
+            {(['complementary', 'analogous', 'triadic', 'split-complementary', 'square'] as HarmonyType[]).map(t => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex gap-1">
+          {harmonyColors.map((c, i) => (
+            <button
+              key={i}
+              title={hsbToHex(c.h, c.s, c.b)}
+              onClick={() => onChange({ ...color, h: c.h, s: c.s, b: c.b })}
+              className="flex-1 h-5 rounded border border-arc-border-1 hover:scale-105 transition-transform"
+              style={{ background: hsbToHex(c.h, c.s, c.b) }}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Soft Proof */}
+      {onToggleSoftProof !== undefined && (
+        <button
+          title="Soft Proof"
+          onClick={onToggleSoftProof}
+          className={[
+            'w-full py-1 text-[0.6rem] rounded border transition-colors',
+            isSoftProof
+              ? 'border-[#67e8f9]/60 text-[#67e8f9] bg-[#67e8f9]/10'
+              : 'border-arc-border-1 text-arc-text-3 hover:text-arc-text-1',
+          ].join(' ')}
+        >
+          Soft Proof {isSoftProof ? 'ON' : 'OFF'}
+        </button>
+      )}
     </div>
   );
 }

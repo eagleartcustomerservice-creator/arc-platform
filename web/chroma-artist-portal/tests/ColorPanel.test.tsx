@@ -69,3 +69,62 @@ describe('ColorPanel CMYK mode', () => {
     expect(screen.queryByTitle('Cyan')).not.toBeInTheDocument();
   });
 });
+
+// append to tests/ColorPanel.test.tsx
+
+import { generateHarmony } from '../components/editor/ColorPanel';
+
+describe('generateHarmony', () => {
+  it('complementary returns 2 colors', () => {
+    const result = generateHarmony(0, 80, 90, 'complementary');
+    expect(result.length).toBe(2);
+    expect(result[0].h).toBe(0);
+    expect(result[1].h).toBe(180);
+  });
+
+  it('triadic returns 3 colors 120° apart', () => {
+    const result = generateHarmony(0, 80, 90, 'triadic');
+    expect(result.length).toBe(3);
+    expect(result[1].h).toBe(120);
+    expect(result[2].h).toBe(240);
+  });
+
+  it('analogous returns 5 colors', () => {
+    const result = generateHarmony(0, 80, 90, 'analogous');
+    expect(result.length).toBe(5);
+  });
+
+  it('split-complementary returns 3 colors', () => {
+    const result = generateHarmony(0, 80, 90, 'split-complementary');
+    expect(result.length).toBe(3);
+  });
+
+  it('square returns 4 colors', () => {
+    const result = generateHarmony(0, 80, 90, 'square');
+    expect(result.length).toBe(4);
+  });
+});
+
+describe('ColorPanel harmony + soft-proof UI', () => {
+  const color = { h: 0, s: 80, b: 90, a: 100 };
+
+  it('renders harmony section label', () => {
+    render(<ColorPanel color={color} swatches={[]} onChange={vi.fn()} onAddSwatch={vi.fn()} onRemoveSwatch={vi.fn()} />);
+    expect(screen.getByText(/harmony/i)).toBeInTheDocument();
+  });
+
+  it('renders soft proof button when onToggleSoftProof provided', () => {
+    render(
+      <ColorPanel
+        color={color} swatches={[]} onChange={vi.fn()} onAddSwatch={vi.fn()} onRemoveSwatch={vi.fn()}
+        isSoftProof={false} onToggleSoftProof={vi.fn()}
+      />
+    );
+    expect(screen.getByTitle(/soft.?proof/i)).toBeInTheDocument();
+  });
+
+  it('does not render soft proof button without onToggleSoftProof', () => {
+    render(<ColorPanel color={color} swatches={[]} onChange={vi.fn()} onAddSwatch={vi.fn()} onRemoveSwatch={vi.fn()} />);
+    expect(screen.queryByTitle(/soft.?proof/i)).not.toBeInTheDocument();
+  });
+});
