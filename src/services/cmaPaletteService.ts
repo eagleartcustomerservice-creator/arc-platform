@@ -55,17 +55,17 @@ export class CmaPaletteService {
     if (patch.name !== undefined) { sets.push('name = ?'); values.push(patch.name); }
     if (patch.sort_order !== undefined) { sets.push('sort_order = ?'); values.push(patch.sort_order); }
     if (sets.length === 0) {
-      return this.db.prepare(
+      return (this.db.prepare(
         'SELECT * FROM cma_palette_groups WHERE group_id = ?'
-      ).get(group_id) as PaletteGroupRow | null ?? null;
+      ).get(group_id) as PaletteGroupRow | undefined) ?? null;
     }
     sets.push('updated_at = ?');
     values.push(new Date().toISOString());
     values.push(group_id);
     this.db.prepare(`UPDATE cma_palette_groups SET ${sets.join(', ')} WHERE group_id = ?`).run(...values);
-    return this.db.prepare(
+    return (this.db.prepare(
       'SELECT * FROM cma_palette_groups WHERE group_id = ?'
-    ).get(group_id) as PaletteGroupRow | null ?? null;
+    ).get(group_id) as PaletteGroupRow | undefined) ?? null;
   }
 
   deleteGroup(group_id: string): boolean {
