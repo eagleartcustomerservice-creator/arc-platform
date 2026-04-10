@@ -32,6 +32,23 @@ export function hexToHsb(hex: string): [number, number, number] {
   return [Math.round(h), max ? Math.round(d / max * 100) : 0, Math.round(max * 100)];
 }
 
+export function rgbaToHsb(r: number, g: number, b: number): [number, number, number] {
+  const rn = r / 255, gn = g / 255, bn = b / 255;
+  const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+  const delta = max - min;
+  let h = 0;
+  if (delta > 0) {
+    if (max === rn) h = ((gn - bn) / delta) % 6;
+    else if (max === gn) h = (bn - rn) / delta + 2;
+    else h = (rn - gn) / delta + 4;
+    h = Math.round(h * 60);
+    if (h < 0) h += 360;
+  }
+  const s = max === 0 ? 0 : Math.round((delta / max) * 100);
+  const bv = Math.round(max * 100);
+  return [h, s, bv];
+}
+
 const _colorManager = new ColorManager();
 
 export function hsbToCmyk(h: number, s: number, b: number): [number, number, number, number] {

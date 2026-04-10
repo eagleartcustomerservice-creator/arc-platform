@@ -128,3 +128,18 @@ describe('ColorPanel harmony + soft-proof UI', () => {
     expect(screen.queryByTitle(/soft.?proof/i)).not.toBeInTheDocument();
   });
 });
+
+import { rgbaToHsb } from '../components/editor/ColorPanel';
+
+describe('rgbaToHsb', () => {
+  it('[0,0,0] → [0,0,0] (black)', () =>
+    expect(rgbaToHsb(0, 0, 0)).toEqual([0, 0, 0]));
+  it('[255,255,255] → [0,0,100] (white)', () =>
+    expect(rgbaToHsb(255, 255, 255)).toEqual([0, 0, 100]));
+  it('[255,0,0] → [0,100,100] (red)', () =>
+    expect(rgbaToHsb(255, 0, 0)).toEqual([0, 100, 100]));
+  it('[0,255,0] → [120,100,100] (green)', () =>
+    expect(rgbaToHsb(0, 255, 0)).toEqual([120, 100, 100]));
+  it('[0,0,255] → [240,100,100] (blue)', () =>
+    expect(rgbaToHsb(0, 0, 255)).toEqual([240, 100, 100]));
+});
