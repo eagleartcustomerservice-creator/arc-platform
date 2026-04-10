@@ -333,7 +333,7 @@ export function CmaCanvas({
         const glX = Math.floor((e.clientX - rect.left) * dpr);
         const glY = Math.floor((rect.height - (e.clientY - rect.top)) * dpr);
         const px = new Uint8Array(4);
-        gl.readPixels(glX, glY, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        engine.gl.readPixels(glX, glY, 1, 1, engine.gl.RGBA, engine.gl.UNSIGNED_BYTE, px);
         const [h, s, bv] = rgbaToHsb(px[0], px[1], px[2]);
         liveRef.current.onColorPicked?.({ h, s, b: bv, a: Math.round(px[3] / 255 * 100) });
         return;
