@@ -1086,6 +1086,53 @@ function linearWorkflowSvg(steps) {
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block"><defs>${defs}</defs>${els}${legend}</svg>`;
 }
 
+// ── Node-map workflow SVG functions ──────────────────────────────────────────
+
+function eaglePortalPrintJobSvg() {
+  const fid = `epj${++_flowId}`;
+  return `<svg viewBox="0 0 820 215" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+<defs>
+  <marker id="${fid}n" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#555"/></marker>
+  <marker id="${fid}g" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#34a853"/></marker>
+  <marker id="${fid}r" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#e05252"/></marker>
+</defs>
+<text x="410" y="18" text-anchor="middle" fill="#555" font-size="10" font-weight="600">Eagle Portal — Print Job</text>
+<rect x="10" y="30" width="130" height="48" rx="7" fill="#1a2744" stroke="#444466" stroke-width="1.5"/>
+<text x="75" y="50" text-anchor="middle" fill="#aaa" font-size="11" font-weight="600">Job Queue</text>
+<text x="75" y="66" text-anchor="middle" fill="#666" font-size="9">Incoming orders</text>
+<line x1="140" y1="54" x2="180" y2="54" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="180" y="30" width="140" height="48" rx="7" fill="#1a2744" stroke="#444466" stroke-width="1.5"/>
+<text x="250" y="50" text-anchor="middle" fill="#aaa" font-size="11" font-weight="600">RIP Processing</text>
+<text x="250" y="66" text-anchor="middle" fill="#666" font-size="9">ICC color + rasterize</text>
+<line x1="320" y1="54" x2="360" y2="54" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="360" y="30" width="120" height="48" rx="7" fill="#1a3d1a" stroke="#34a853" stroke-width="1.5"/>
+<text x="420" y="50" text-anchor="middle" fill="#b8e0b8" font-size="11" font-weight="600">Print</text>
+<text x="420" y="66" text-anchor="middle" fill="#6a9b6a" font-size="9">Aqueous / sublimation</text>
+<line x1="480" y1="54" x2="520" y2="54" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="520" y="30" width="130" height="48" rx="7" fill="#1a2744" stroke="#444466" stroke-width="1.5"/>
+<text x="585" y="50" text-anchor="middle" fill="#aaa" font-size="11" font-weight="600">QC Inspection</text>
+<text x="585" y="66" text-anchor="middle" fill="#666" font-size="9">Pass or reject</text>
+<line x1="650" y1="54" x2="690" y2="54" stroke="#34a853" stroke-width="1.5" marker-end="url(#${fid}g)"/>
+<text x="670" y="47" text-anchor="middle" fill="#34a853" font-size="9">pass</text>
+<rect x="690" y="30" width="120" height="48" rx="7" fill="#1a3d1a" stroke="#34a853" stroke-width="1.5"/>
+<text x="750" y="50" text-anchor="middle" fill="#b8e0b8" font-size="11" font-weight="600">Fulfilled</text>
+<text x="750" y="66" text-anchor="middle" fill="#6a9b6a" font-size="9">Ship to customer</text>
+<polyline points="585,78 585,172 510,172" fill="none" stroke="#e05252" stroke-width="1.5" marker-end="url(#${fid}r)"/>
+<text x="602" y="128" fill="#e05252" font-size="9">reject</text>
+<rect x="360" y="148" width="150" height="48" rx="7" fill="#2a1a1a" stroke="#e05252" stroke-width="1.5"/>
+<text x="435" y="168" text-anchor="middle" fill="#e08080" font-size="11" font-weight="600">Reprint Queue</text>
+<text x="435" y="184" text-anchor="middle" fill="#a06060" font-size="9">QC reject → re-queue</text>
+<polyline points="360,172 310,172 310,54 360,54" fill="none" stroke="#e05252" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#${fid}r)"/>
+<text x="295" y="115" text-anchor="middle" fill="#a05050" font-size="9" transform="rotate(-90,295,115)">reprint</text>
+<rect x="10" y="207" width="9" height="9" rx="2" fill="#1a2744" stroke="#444466" stroke-width="1.2"/>
+<text x="23" y="215" fill="#555" font-size="8.5">System / automated</text>
+<rect x="155" y="207" width="9" height="9" rx="2" fill="#1a3d1a" stroke="#34a853" stroke-width="1.2"/>
+<text x="168" y="215" fill="#555" font-size="8.5">Production</text>
+<rect x="240" y="207" width="9" height="9" rx="2" fill="#2a1a1a" stroke="#e05252" stroke-width="1.2"/>
+<text x="253" y="215" fill="#555" font-size="8.5">Reject / reprint</text>
+</svg>`;
+}
+
 // ── Data Flows page ───────────────────────────────────────────────────────────
 
 function renderFlowsPage() {
