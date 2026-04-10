@@ -4,7 +4,13 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ToolOptionsBar } from '../components/editor/ToolOptionsBar';
 
-const brushSettings = { size: 30, opacity: 100, hardness: 80, flow: 100 };
+const brushSettings = {
+  size: 30, opacity: 100, hardness: 80, flow: 100,
+  tipShape: 'circle' as const, tipAspect: 1.0, tipAngle: 0,
+  scatter: 0, spacing: 0.25, angleJitter: 0,
+  grainAssetId: null, grainScale: 1.0, grainDepth: 0,
+  presetId: null,
+};
 
 describe('ToolOptionsBar', () => {
   it('shows brush controls when brush tool is active', () => {

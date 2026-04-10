@@ -3,7 +3,7 @@ import { useState, useCallback, useRef, useMemo } from 'react';
 
 export type Tool =
   | 'brush' | 'eraser' | 'move' | 'eyedropper'
-  | 'fill'  | 'marquee' | 'lasso' | 'rect' | 'text' | 'crop';
+  | 'fill'  | 'marquee' | 'lasso' | 'rect' | 'text' | 'crop' | 'gradient';
 
 export type BlendMode =
   | 'normal' | 'multiply' | 'screen' | 'overlay'
@@ -15,6 +15,16 @@ export interface BrushSettings {
   opacity: number;
   hardness: number;
   flow: number;
+  tipShape: 'circle' | 'ellipse';
+  tipAspect: number;    // 0.1–1.0
+  tipAngle: number;     // 0–360
+  scatter: number;      // 0–50
+  spacing: number;      // 0.05–1.0
+  angleJitter: number;  // 0–180
+  grainAssetId: string | null;
+  grainScale: number;   // 0.1–5.0
+  grainDepth: number;   // 0–100
+  presetId: string | null;
 }
 
 export interface HsbColor {
@@ -63,6 +73,10 @@ export function useEditorState(docWidth: number, docHeight: number) {
   const [activeTool, setActiveTool] = useState<Tool>('brush');
   const [brushSettings, setBrushSettingsState] = useState<BrushSettings>({
     size: 30, opacity: 100, hardness: 80, flow: 100,
+    tipShape: 'circle', tipAspect: 1.0, tipAngle: 0,
+    scatter: 0, spacing: 0.25, angleJitter: 0,
+    grainAssetId: null, grainScale: 1.0, grainDepth: 0,
+    presetId: null,
   });
   const [foregroundColor, setForegroundColor] = useState<HsbColor>({
     h: 0, s: 0, b: 0, a: 100,
@@ -79,6 +93,7 @@ export function useEditorState(docWidth: number, docHeight: number) {
   );
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
   const [redoStack, setRedoStack] = useState<UndoEntry[]>([]);
+  const [softProof, setSoftProof] = useState(false);
   // Undo/redo stacks are maintained in both useState (for UI re-renders) and useRef
   // (for synchronous return values — React 19 concurrent rendering does not guarantee
   // that a value captured inside a setState updater is the committed state by the time
@@ -210,5 +225,6 @@ export function useEditorState(docWidth: number, docHeight: number) {
     toggleLayerVisibility, renameLayer,
     undoStack, redoStack,
     pushUndo, undo, redo,
+    softProof, setSoftProof,
   };
 }
