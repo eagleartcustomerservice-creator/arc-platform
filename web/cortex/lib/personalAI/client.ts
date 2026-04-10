@@ -1,4 +1,5 @@
-const BASE = process.env.NEXT_PUBLIC_PERSONAL_AI_URL ?? 'http://localhost:8080';
+// Routes through Next.js API handlers (app/api/health, app/api/api/personal/[...path])
+const BASE = '';
 
 export interface IngestResponse {
   session_id: string;
@@ -48,7 +49,7 @@ export interface CanvasItem {
 }
 
 export const ingest = (text: string, sessionId: string | null): Promise<IngestResponse> =>
-  fetch(`${BASE}/personal/ingest`, {
+  fetch(`${BASE}/api/personal/ingest`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text, session_id: sessionId ?? null }),
@@ -58,7 +59,7 @@ export const ingest = (text: string, sessionId: string | null): Promise<IngestRe
   });
 
 export const reason = (sessionId: string): Promise<ReasonResponse> =>
-  fetch(`${BASE}/personal/reason`, {
+  fetch(`${BASE}/api/personal/reason`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ session_id: sessionId }),
@@ -68,19 +69,19 @@ export const reason = (sessionId: string): Promise<ReasonResponse> =>
   });
 
 export const fetchInbox = (): Promise<CanvasItem[]> =>
-  fetch(`${BASE}/personal/inbox`).then((r) => {
+  fetch(`${BASE}/api/personal/inbox`).then((r) => {
     if (!r.ok) throw new Error(`Personal AI API error: ${r.status}`);
     return r.json();
   });
 
 export const fetchSession = (sessionId: string): Promise<unknown> =>
-  fetch(`${BASE}/personal/session/${sessionId}`).then((r) => {
+  fetch(`${BASE}/api/personal/session/${sessionId}`).then((r) => {
     if (!r.ok) throw new Error(`Personal AI API error: ${r.status}`);
     return r.json();
   });
 
 export const fetchHealth = (): Promise<HealthResponse> =>
-  fetch(`${BASE}/health`).then((r) => {
+  fetch(`${BASE}/api/health`).then((r) => {
     if (!r.ok) throw new Error(`Personal AI API error: ${r.status}`);
     return r.json();
   });
