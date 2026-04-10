@@ -1,5 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 // web/chroma-artist-portal/tests/TexturePicker.test.tsx
+import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { TexturePicker } from '../components/editor/TexturePicker';
