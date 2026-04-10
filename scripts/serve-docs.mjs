@@ -1037,6 +1037,55 @@ function flowSvg(steps, opts = {}) {
   return `<svg viewBox="0 0 ${totalW} ${totalH}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block"><defs>${defs}</defs>${arrows}${nodes}</svg>`;
 }
 
+// ── Linear workflow SVG helper ────────────────────────────────────────────────
+// Renders a horizontal step-by-step flow. Each step: { label, sub, role }
+// role: 'user' | 'system' | 'production' | 'hold' | 'error'
+
+function linearWorkflowSvg(steps) {
+  const ROLE = {
+    user:       { fill: '#1e3a5f', stroke: '#3b7dd8', label: '#c8dcf7', sub: '#7a9bbf' },
+    system:     { fill: '#1a2744', stroke: '#444466', label: '#aaaaaa', sub: '#666666' },
+    production: { fill: '#1a3d1a', stroke: '#34a853', label: '#b8e0b8', sub: '#6a9b6a' },
+    hold:       { fill: '#2a2010', stroke: '#f4a261', label: '#f4a261', sub: '#b88848' },
+    error:      { fill: '#2a1a1a', stroke: '#e05252', label: '#e08080', sub: '#a06060' },
+  };
+  const LEGEND_LABEL = {
+    user: 'Customer / user', system: 'System', production: 'Production', hold: 'Hold', error: 'Error',
+  };
+  const bW = 120, bH = 52, gap = 22, pad = 12;
+  const n   = steps.length;
+  const W   = pad * 2 + n * bW + (n - 1) * gap;
+  const H   = pad + bH + 20;
+  const mid = `lwf${++_flowId}`;
+  const defs = `<marker id="${mid}" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#444"/></marker>`;
+  const els = steps.map((s, i) => {
+    const c   = ROLE[s.role] ?? ROLE.system;
+    const x   = pad + i * (bW + gap);
+    const cx  = x + bW / 2;
+    const arr = i < n - 1
+      ? `<line x1="${x + bW}" y1="${pad + bH / 2}" x2="${x + bW + gap - 2}" y2="${pad + bH / 2}" stroke="#444" stroke-width="1.5" marker-end="url(#${mid})"/>`
+      : '';
+    return `<rect x="${x}" y="${pad}" width="${bW}" height="${bH}" rx="7" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.5"/>` +
+      `<text x="${cx}" y="${pad + 15}" text-anchor="middle" fill="${c.stroke}" font-size="9" font-weight="700" font-family="system-ui,sans-serif">${i + 1}</text>` +
+      `<text x="${cx}" y="${pad + 31}" text-anchor="middle" fill="${c.label}" font-size="11" font-weight="500" font-family="system-ui,sans-serif">${esc(s.label)}</text>` +
+      (s.sub ? `<text x="${cx}" y="${pad + 45}" text-anchor="middle" fill="${c.sub}" font-size="9" font-family="system-ui,sans-serif">${esc(s.sub)}</text>` : '') +
+      arr;
+  }).join('');
+  // Deduplicate roles preserving first-appearance order
+  const seen = new Set();
+  const usedRoles = steps.map(s => s.role ?? 'system').filter(r => !seen.has(r) && seen.add(r));
+  let lx = pad;
+  const legend = usedRoles.map(r => {
+    const c   = ROLE[r] ?? ROLE.system;
+    const lbl = LEGEND_LABEL[r] ?? r;
+    const item = `<rect x="${lx}" y="${pad + bH + 8}" width="9" height="9" rx="2" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.2"/>` +
+      `<text x="${lx + 13}" y="${pad + bH + 17}" fill="#666" font-size="8.5" font-family="system-ui,sans-serif">${lbl}</text>`;
+    lx += lbl.length * 5.8 + 22;
+    return item;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block"><defs>${defs}</defs>${els}${legend}</svg>`;
+}
+
 // ── Data Flows page ───────────────────────────────────────────────────────────
 
 function renderFlowsPage() {
