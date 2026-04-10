@@ -27,6 +27,7 @@ const defaultHook = {
   loading: false,
   error: null,
   addEvent: vi.fn(),
+  editEvent: vi.fn(),
   removeEvent: vi.fn(),
   weekEvents: vi.fn((start: Date) => [makeEvent()]),
 };

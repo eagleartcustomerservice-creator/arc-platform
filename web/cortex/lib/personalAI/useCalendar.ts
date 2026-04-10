@@ -44,10 +44,12 @@ export function useCalendar(): UseCalendarReturn {
   }, []);
 
   const weekEvents = useCallback((weekStart: Date): CalendarEvent[] => {
-    const start = weekStart.toISOString().slice(0, 10);
-    const end = new Date(weekStart.getTime() + 6 * 86400000)
-      .toISOString().slice(0, 10);
-    return events.filter((e) => e.date >= start && e.date <= end);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const fmt = (d: Date) =>
+      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const endDate = new Date(weekStart);
+    endDate.setDate(weekStart.getDate() + 6);
+    return events.filter((e) => e.date >= fmt(weekStart) && e.date <= fmt(endDate));
   }, [events]);
 
   return { events, loading, error, addEvent, editEvent, removeEvent, weekEvents };
