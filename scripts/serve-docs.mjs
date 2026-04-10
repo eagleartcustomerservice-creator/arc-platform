@@ -1079,7 +1079,7 @@ function linearWorkflowSvg(steps) {
     const c   = ROLE[r] ?? ROLE.system;
     const lbl = LEGEND_LABEL[r] ?? r;
     const item = `<rect x="${lx}" y="${pad + bH + 8}" width="9" height="9" rx="2" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.2"/>` +
-      `<text x="${lx + 13}" y="${pad + bH + 17}" fill="#666" font-size="8.5" font-family="system-ui,sans-serif">${lbl}</text>`;
+      `<text x="${lx + 13}" y="${pad + bH + 17}" fill="#666" font-size="8.5" font-family="system-ui,sans-serif">${esc(lbl)}</text>`;
     lx += lbl.length * 5.8 + 22;
     return item;
   }).join('');
@@ -1090,7 +1090,7 @@ function linearWorkflowSvg(steps) {
 
 function eaglePortalPrintJobSvg() {
   const fid = `epj${++_flowId}`;
-  return `<svg viewBox="0 0 820 215" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+  return `<svg viewBox="0 0 820 222" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
 <defs>
   <marker id="${fid}n" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#555"/></marker>
   <marker id="${fid}g" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#34a853"/></marker>
