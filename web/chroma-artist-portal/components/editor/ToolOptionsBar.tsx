@@ -3,12 +3,16 @@
 import { useState } from 'react';
 import type { Tool, BrushSettings } from '@/hooks/useEditorState';
 import { BrushPresetPicker, type PresetItem } from './BrushPresetPicker';
+import { GradientEditor } from './GradientEditor';
 
 interface Props {
   activeTool: Tool;
   brushSettings: BrushSettings;
   onBrushChange: (patch: Partial<BrushSettings>) => void;
   presets?: PresetItem[];
+  onGradientApply?: (pixels: Uint8Array) => void;
+  docWidth?: number;
+  docHeight?: number;
 }
 
 interface SliderProps {
@@ -35,7 +39,7 @@ function Slider({ label, value, min, max, step = 1, unit = '%', onChange }: Slid
   );
 }
 
-export function ToolOptionsBar({ activeTool, brushSettings, onBrushChange, presets = [] }: Props) {
+export function ToolOptionsBar({ activeTool, brushSettings, onBrushChange, presets = [], onGradientApply, docWidth, docHeight }: Props) {
   const [showPresets, setShowPresets] = useState(false);
   const showBrush = activeTool === 'brush' || activeTool === 'eraser';
 
@@ -88,6 +92,12 @@ export function ToolOptionsBar({ activeTool, brushSettings, onBrushChange, prese
           <input type="range" min={0} max={100} value={0} readOnly className="w-24 h-1" />
           <span className="text-[0.6rem] text-arc-text-2 w-8 text-right">0px</span>
         </div>
+      ) : activeTool === 'gradient' ? (
+        <GradientEditor
+          width={docWidth ?? 3000}
+          height={docHeight ?? 3000}
+          onRasterize={onGradientApply ?? (() => {})}
+        />
       ) : (
         <span className="text-[0.6rem] text-arc-text-3">— no options —</span>
       )}

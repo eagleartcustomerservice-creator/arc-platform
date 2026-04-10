@@ -31,3 +31,49 @@ describe('ToolOptionsBar', () => {
     expect(screen.getByText(/size/i)).toBeInTheDocument();
   });
 });
+
+describe('ToolOptionsBar gradient tool', () => {
+  const bs = {
+    size: 30, opacity: 100, hardness: 80, flow: 100,
+    tipShape: 'circle' as const, tipAspect: 1.0, tipAngle: 0,
+    scatter: 0, spacing: 0.25, angleJitter: 0,
+    grainAssetId: null, grainScale: 1.0, grainDepth: 0,
+    presetId: null,
+  };
+
+  it('renders Apply Gradient button when gradient tool is active', () => {
+    render(
+      <ToolOptionsBar
+        activeTool="gradient"
+        brushSettings={bs}
+        onBrushChange={vi.fn()}
+        docWidth={1000}
+        docHeight={1000}
+        onGradientApply={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: /apply gradient/i })).toBeInTheDocument();
+  });
+
+  it('does not render Apply Gradient button for brush tool', () => {
+    render(
+      <ToolOptionsBar
+        activeTool="brush"
+        brushSettings={bs}
+        onBrushChange={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole('button', { name: /apply gradient/i })).not.toBeInTheDocument();
+  });
+
+  it('does not render Apply Gradient button for fill tool', () => {
+    render(
+      <ToolOptionsBar
+        activeTool="fill"
+        brushSettings={bs}
+        onBrushChange={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole('button', { name: /apply gradient/i })).not.toBeInTheDocument();
+  });
+});
