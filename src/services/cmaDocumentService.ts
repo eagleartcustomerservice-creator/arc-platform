@@ -29,14 +29,17 @@ export class CmaDocumentService {
     canvas_width_px?: number;
     canvas_height_px?: number;
     canvas_dpi?: number;
+    color_profile?: string;
+    color_profile_icc_path?: string | null;
   }) {
     const doc_id = genId('cma');
     const now = new Date().toISOString();
     this.db.prepare(`
       INSERT INTO cma_documents (doc_id, title, description, owner_person_id,
         color_spec_id, pipeline_version, canvas_width_px, canvas_height_px, canvas_dpi,
+        color_profile, color_profile_icc_path,
         status, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)
     `).run(
       doc_id,
       input.title ?? 'Untitled',
@@ -47,6 +50,8 @@ export class CmaDocumentService {
       input.canvas_width_px ?? 3000,
       input.canvas_height_px ?? 3000,
       input.canvas_dpi ?? 300,
+      input.color_profile ?? 'sRGB',
+      input.color_profile_icc_path ?? null,
       now, now,
     );
     return this.getDocumentById(doc_id)!;
@@ -69,12 +74,20 @@ export class CmaDocumentService {
       .all(...params, limit, offset) as any[];
   }
 
-  updateDocument(doc_id: string, updates: { title?: string; description?: string; status?: string }) {
+  updateDocument(doc_id: string, updates: {
+    title?: string;
+    description?: string;
+    status?: string;
+    color_profile?: string;
+    color_profile_icc_path?: string | null;
+  }) {
     const sets: string[] = [];
     const params: any[] = [];
     if (updates.title !== undefined) { sets.push('title = ?'); params.push(updates.title); }
     if (updates.description !== undefined) { sets.push('description = ?'); params.push(updates.description); }
     if (updates.status !== undefined) { sets.push('status = ?'); params.push(updates.status); }
+    if (updates.color_profile !== undefined) { sets.push('color_profile = ?'); params.push(updates.color_profile); }
+    if (updates.color_profile_icc_path !== undefined) { sets.push('color_profile_icc_path = ?'); params.push(updates.color_profile_icc_path); }
     sets.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')");
     params.push(doc_id);
     this.db.prepare(`UPDATE cma_documents SET ${sets.join(', ')} WHERE doc_id = ?`).run(...params);
