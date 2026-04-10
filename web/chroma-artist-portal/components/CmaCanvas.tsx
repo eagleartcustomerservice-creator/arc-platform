@@ -36,7 +36,13 @@ interface LiveProps {
   onSaveStatusChange?: (status: SaveStatus) => void;
 }
 
-const DEFAULT_BRUSH: BrushSettings = { size: 30, opacity: 100, hardness: 80, flow: 100 };
+const DEFAULT_BRUSH: BrushSettings = {
+  size: 30, opacity: 100, hardness: 80, flow: 100,
+  tipShape: 'circle', tipAspect: 1.0, tipAngle: 0,
+  scatter: 0, spacing: 0.25, angleJitter: 0,
+  grainAssetId: null, grainScale: 1.0, grainDepth: 0,
+  presetId: null,
+};
 const DEFAULT_COLOR: HsbColor = { h: 0, s: 0, b: 0, a: 100 };
 const DEFAULT_PANNING_REF: React.MutableRefObject<boolean> = { current: false };
 
@@ -356,14 +362,20 @@ export function CmaCanvas({
       if (!doc) return;
       const [r, g, b] = hsbToRgb(foregroundColor.h, foregroundColor.s, foregroundColor.b);
       const alpha = Math.round(foregroundColor.a / 100 * 255);
-      brush.addDab(
-        doc.x, doc.y,
-        brushSettings.size / 2,
-        brushSettings.hardness,
-        [r, g, b, alpha],
-        (brushSettings.flow / 100) * (brushSettings.opacity / 100) * 100,
-        activeTool === 'eraser',
-      );
+      brush.addDab({
+        docX: doc.x,
+        docY: doc.y,
+        radiusPx: brushSettings.size / 2,
+        hardness: brushSettings.hardness,
+        color: [r, g, b, alpha],
+        flow: (brushSettings.flow / 100) * (brushSettings.opacity / 100) * 100,
+        isEraser: activeTool === 'eraser',
+        tipAspect: brushSettings.tipAspect,
+        tipAngle: brushSettings.tipAngle,
+        scatter: brushSettings.scatter,
+        grainScale: brushSettings.grainScale,
+        grainDepth: brushSettings.grainDepth,
+      });
     }
 
     function commitStroke() {
