@@ -458,6 +458,24 @@ function buildSidebar(activeChNum = null) {
       <a class="vis-link" href="/subsystem/chroma" data-path="/subsystem/chroma" style="padding-left:36px;font-size:.75rem">Chroma</a>
       <a class="vis-link" href="/subsystem/trust"  data-path="/subsystem/trust"  style="padding-left:36px;font-size:.75rem">Trust + Rights</a>
       <a class="vis-link" href="/connections" data-path="/connections">Connections</a>
+      <a class="vis-link" href="/workflows" data-path="/workflows">Workflows</a>
+      <div class="wf-nav-cluster" style="color:#f59e0b">EAGLE + EFOS</div>
+      <a class="vis-link" href="/workflows/eagle-customer" data-path="/workflows/eagle-customer" style="padding-left:44px;font-size:.73rem">Eagle Customer</a>
+      <a class="vis-link" href="/workflows/eagle-portal"   data-path="/workflows/eagle-portal"   style="padding-left:44px;font-size:.73rem">Eagle Portal</a>
+      <a class="vis-link" href="/workflows/eagle-merch"    data-path="/workflows/eagle-merch"    style="padding-left:44px;font-size:.73rem">Eagle Merch</a>
+      <div class="wf-nav-cluster" style="color:#ec4899">Chroma</div>
+      <a class="vis-link" href="/workflows/chroma-studio"  data-path="/workflows/chroma-studio"  style="padding-left:44px;font-size:.73rem">Chroma Studio</a>
+      <a class="vis-link" href="/workflows/chroma-artist"  data-path="/workflows/chroma-artist"  style="padding-left:44px;font-size:.73rem">Chroma Artist</a>
+      <div class="wf-nav-cluster" style="color:#00d4ff">Cortex</div>
+      <a class="vis-link" href="/workflows/admin-console"  data-path="/workflows/admin-console"  style="padding-left:44px;font-size:.73rem">Admin Console</a>
+      <a class="vis-link" href="/workflows/cortex-ai"      data-path="/workflows/cortex-ai"      style="padding-left:44px;font-size:.73rem">Cortex AI</a>
+      <div class="wf-nav-cluster" style="color:#8b5cf6">Commerce</div>
+      <a class="vis-link" href="/workflows/marketplace"    data-path="/workflows/marketplace"    style="padding-left:44px;font-size:.73rem">Marketplace</a>
+      <a class="vis-link" href="/workflows/artist-portal"  data-path="/workflows/artist-portal"  style="padding-left:44px;font-size:.73rem">Artist Portal</a>
+      <a class="vis-link" href="/workflows/arc-exchange"   data-path="/workflows/arc-exchange"   style="padding-left:44px;font-size:.73rem">Arc Exchange</a>
+      <a class="vis-link" href="/workflows/licensing-portal" data-path="/workflows/licensing-portal" style="padding-left:44px;font-size:.73rem">Licensing Portal</a>
+      <div class="wf-nav-cluster" style="color:#94a3b8">Platform</div>
+      <a class="vis-link" href="/workflows/developer-portal" data-path="/workflows/developer-portal" style="padding-left:44px;font-size:.73rem">Developer Portal</a>
     </div>`;
 
   const partSections = PARTS.map(part => {
