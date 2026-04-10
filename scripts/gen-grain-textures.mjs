@@ -1,7 +1,7 @@
 // scripts/gen-grain-textures.mjs
 // Run from repo root: node scripts/gen-grain-textures.mjs
 // Generates 6 procedural 256x256 RGBA grayscale PNGs for grain textures.
-// pngjs is a root devDependency — no install needed.
+// pngjs is declared in root devDependencies.
 import { createRequire } from 'module';
 import { writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
