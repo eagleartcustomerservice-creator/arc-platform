@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { usePersonalAI } from '@/lib/personalAI/usePersonalAI';
 import { PersonalCanvasContent } from './PersonalCanvasContent';
 import { StoryboardContent } from './StoryboardContent';
+import { CalendarContent } from './CalendarContent';
+import { RoutineContent } from './RoutineContent';
 
 type Tab = 'canvas' | 'calendar' | 'storyboard' | 'finance' | 'routine';
 
@@ -101,10 +103,10 @@ export function PersonalCanvasModal() {
       {/* Tab content */}
       <div className="flex-1 min-h-0 overflow-hidden px-4 pt-4">
         {activeTab === 'canvas'     && <PersonalCanvasContent />}
-        {activeTab === 'calendar'   && <StubTab name="Calendar"   />}
+        {activeTab === 'calendar'   && <CalendarContent />}
         {activeTab === 'storyboard' && <StoryboardContent entries={storyboard} />}
         {activeTab === 'finance'    && <StubTab name="Finance"    />}
-        {activeTab === 'routine'    && <StubTab name="Routine"    />}
+        {activeTab === 'routine'    && <RoutineContent />}
       </div>
     </div>
   );

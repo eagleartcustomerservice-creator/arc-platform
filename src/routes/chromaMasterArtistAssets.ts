@@ -11,9 +11,14 @@ declare module 'fastify' {
 }
 
 export async function chromaMasterArtistAssetsRoutes(fastify: FastifyInstance) {
+  const VALID_TEXTURE_CATEGORIES: TextureCategory[] = ['paper', 'canvas', 'fabric', 'aged', 'stone', 'grain'];
+
   // GET /chroma-artist/assets/textures[?category=paper]
   fastify.get('/chroma-artist/assets/textures', async (req, reply) => {
     const { category } = req.query as { category?: string };
+    if (category !== undefined && !VALID_TEXTURE_CATEGORIES.includes(category as TextureCategory)) {
+      return reply.status(400).send({ ok: false, error: `Invalid category. Must be one of: ${VALID_TEXTURE_CATEGORIES.join(', ')}` });
+    }
     const assets = fastify.cmaAssetService.listTextureAssets(
       category ? { category: category as TextureCategory } : {}
     );
@@ -27,6 +32,9 @@ export async function chromaMasterArtistAssetsRoutes(fastify: FastifyInstance) {
       category: TextureCategory;
       file_path: string;
     };
+    if (!body?.name || !body?.file_path || !body?.category || !VALID_TEXTURE_CATEGORIES.includes(body.category)) {
+      return reply.status(400).send({ ok: false, error: 'Missing or invalid fields: name, category (paper/canvas/fabric/aged/stone/grain), file_path required' });
+    }
     const asset = fastify.cmaAssetService.createTextureAsset({
       name: body.name,
       category: body.category,
@@ -45,6 +53,9 @@ export async function chromaMasterArtistAssetsRoutes(fastify: FastifyInstance) {
   // POST /chroma-artist/assets/icc-profiles
   fastify.post('/chroma-artist/assets/icc-profiles', async (req, reply) => {
     const body = req.body as { name: string; profile_key: string; file_path: string };
+    if (!body?.name || !body?.profile_key || !body?.file_path) {
+      return reply.status(400).send({ ok: false, error: 'Missing required fields: name, profile_key, file_path' });
+    }
     const profile = fastify.cmaAssetService.createIccProfile({
       name: body.name,
       profile_key: body.profile_key,
