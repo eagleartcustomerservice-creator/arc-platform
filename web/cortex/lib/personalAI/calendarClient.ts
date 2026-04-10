@@ -42,4 +42,6 @@ export const updateEvent = (
   }).then(json);
 
 export const deleteEvent = (id: string): Promise<void> =>
-  fetch(`${BASE}/${id}`, { method: 'DELETE' }).then(json);
+  fetch(`${BASE}/${id}`, { method: 'DELETE' }).then((res) => {
+    if (!res.ok) throw new Error(`Calendar API ${res.status}`);
+  });
