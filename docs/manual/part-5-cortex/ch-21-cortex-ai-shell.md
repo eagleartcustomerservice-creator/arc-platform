@@ -15,7 +15,7 @@ last_updated: "2026-04-05"
 
 ## 1. Overview
 
-The Cortex AI Shell is the primary daily interface for operators. It runs at port 3960 and combines three things in a single full-screen experience: an animated visualization of the platform's state, a conversation interface powered by the backend LLM, and the Constellation — the interactive map of all 22 ARC portals.
+The Cortex AI Shell is the primary daily interface for operators. It runs at port 3960 and combines three things in a single full-screen experience: an animated visualization of the platform's state, a conversation interface powered by the backend LLM, and the Constellation — the interactive node map of the ARC platform (16 portal nodes, 30 module neurons, 16 subsystem neurons; see Chapter 22 for the full Constellation reference).
 
 Operators start their shift here, ask Cortex what needs attention, and navigate to other portals by clicking nodes in the Constellation. The shell stays open in the background while operators work in other portals; the connection status indicator in the topbar confirms that the backend SSE stream is alive.
 
@@ -110,15 +110,17 @@ The full-screen background (`z-0`) is `CortexBrainViz`, which renders four visua
 
 ### Constellation
 
-The Constellation is the interactive portal map. Each portal is represented as a glowing node orbiting the brain in one of five color-coded clusters:
+The Constellation is the interactive portal map. Nodes orbit the brain in one of five color-coded clusters. Each cluster contains portal nodes (navigable — click to open in a new tab) and subsystem neurons (non-navigable — indicate system component health).
 
-| Cluster | Color | Portals |
-|---------|-------|---------|
-| Community | Amber | Marketplace, Creator Portal, ARC Community |
-| Production | Orange | Eagle Portal, Eagle Customer, Eagle Merch, Eagle Public, EFOS |
-| Creative | Cyan | Chroma, Chroma Portal, Chroma Artist Portal, Color Engine |
-| Governance | Emerald | Trust Center, Licensing Portal, Developer Portal, ARC Exchange, Gallery Exchange |
-| Cortex | Violet | Cortex, Cortex Dashboard, Cortex Lab, Arc Hub |
+| Cluster | Color | Portal Nodes | Subsystem Neurons |
+|---------|-------|-------------|-------------------|
+| Community | Amber | Marketplace, Creator Portal, ARC Community | — |
+| Production | Orange | Eagle Portal, Eagle Customer, Eagle Merch, Eagle Public | EFOS (RIP engine) |
+| Creative | Cyan | Chroma, Chroma Portal, Chroma Artist Portal | Color Engine |
+| Governance | Emerald | Trust Center (Public Portal), Licensing Portal, Developer Portal, ARC Exchange, Gallery Exchange | — |
+| Cortex | Violet | Cortex, Cortex Dashboard, Cortex Lab, Arc Hub | — |
+
+Portal nodes navigate to their portal URL when clicked. Subsystem neurons are visual indicators only. Module neurons (30 total, not shown in this table) represent backend services within each cluster. See Chapter 22 — Constellation for the complete node reference.
 
 **Node interactions:**
 - **Hover** — shows the portal name and a stats tooltip (requests, errors, latency from `useModuleStatsCortex`). Node color shifts to full brightness.
@@ -261,7 +263,7 @@ The popup controls: now-playing track name and artist, a progress bar, transport
 | Term | Definition |
 |------|-----------|
 | **Cortex AI Shell** | The primary operator portal (port 3960). Combines the Constellation visualization, AI chat, and agent control. |
-| **Constellation** | The interactive node map showing all 22 ARC portals in five color-coded clusters (Community, Production, Creative, Governance, Cortex). |
+| **Constellation** | The interactive node map in the Cortex shell: 16 navigable portal nodes, 30 module neurons, and 16 subsystem neurons across five color-coded clusters (Community, Production, Creative, Governance, Cortex). See Chapter 22 for the full reference. |
 | **Agent mode** | The operating mode of the Cortex AI runtime. `listen` — observe only. `draft` — plan but don't act. `execute` — act autonomously within defined risk limits. |
 | **Agent run** | A single interaction record created when Cortex parses operator intent and prepares or executes a plan. Runs are visible in Cortex Dashboard. |
 | **Action** | A discrete step within an agent run. Actions have a `risk_tier` (`low`, `medium`, `high`, `critical`). High/critical actions require explicit operator confirmation. |

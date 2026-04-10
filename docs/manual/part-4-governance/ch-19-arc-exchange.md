@@ -135,7 +135,10 @@ Six sections:
    - **3 Trade** — Place limit or market orders; track real-time prices, depth charts, portfolio performance
    - **4 Earn** — Receive dividend distributions from exhibition loans, licensing deals, print sales; vote on governance proposals
 
-4. **Why ARC Exchange** — Three value prop cards: Low Minimum Investment (own a $500K painting one share at a time), Liquid Market (trade during market hours, exit any time), and a third card.
+4. **Why ARC Exchange** — Three value prop cards:
+   - **Low Minimum Investment** — Own a stake in a $500,000 painting for the price of a single share. Fractional ownership removes the capital barrier to fine art investing.
+   - **Liquid Market** — Trade shares during market hours with real-time order matching. No more waiting years for a private sale — exit your position when you choose.
+   - **Real Yield** — Earn dividends from exhibition loans, licensing agreements, and premium print sales. Your art generates revenue while it appreciates.
 
 5. **Featured Artworks** — Grid of `ArtworkCard` tiles from the live listings.
 

@@ -55,7 +55,7 @@ Every access token (JWT, HS256) carries a `caps` array directly in the payload:
   "sid": "session_uuid",
   "tier": "standard",
   "iat": 1743840000,
-  "exp": 1743926400
+  "exp": 1743840900
 }
 ```
 
@@ -335,8 +335,10 @@ Requires `OPS_AUTHZ_CHECK` capability.
 
 | Token Type | Default Expiry | Env Override |
 |-----------|---------------|-------------|
-| Access token | 24 hours | None (hardcoded in login handler) |
+| Access token | **15 minutes (900 s)** | None (hardcoded in login handler) |
 | Refresh token | 30 days | None |
+
+Access tokens are intentionally short-lived. All portals must handle `TOKEN_EXPIRED` gracefully by calling `POST /auth/refresh` with the stored refresh token, then retrying the original request. Do not cache access tokens past their expiry.
 
 ### 7.2 JWT Secret
 

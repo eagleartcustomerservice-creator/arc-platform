@@ -160,7 +160,7 @@ The second step. The `OrderStepper` shows: Upload Files → **Build Print** → 
 
 **Asset preview** — the uploaded image is shown using `GET /v1/eagle/customer/assets/:id/preview`.
 
-**Print size selector** — 25 sizes across 5 categories:
+**Print size selector** — 25 sizes across 6 categories:
 
 | Category | Sizes |
 |----------|-------|

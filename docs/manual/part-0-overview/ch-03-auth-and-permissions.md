@@ -47,7 +47,7 @@ Client                          Fastify Backend
   │                                   │  2. Check lockout (5 failed → 15 min block)
   │                                   │  3. Verify MFA code if enrolled
   │                                   │  4. Build capability list from role(s)
-  │                                   │  5. Sign JWT (HS256, 1-hour expiry)
+  │                                   │  5. Sign JWT (HS256, 15-minute expiry)
   │                                   │  6. Mint refresh token → store SHA-256 hash
   │  { token, refresh_token, actor }  │
   │ ◄───────────────────────────────���─│
@@ -74,7 +74,7 @@ The JWT payload contains:
   "roles": ["operator"],
   "caps": ["cap:ops.master_assets.read", "cap:ops.master_assets.create", "..."],
   "iat": 1712000000,
-  "exp": 1712003600
+  "exp": 1712000900
 }
 ```
 
@@ -249,7 +249,7 @@ The IP whitelist restricts admin API access to specific IP ranges. Any request t
 
 1. When the JWT expires, the client sends `POST /v1/auth/refresh` with `{ refresh_token }`
 2. Backend hashes the token and looks up the matching record (checking expiry and revocation flag)
-3. If valid: issues a new JWT with a fresh 1-hour window
+3. If valid: issues a new JWT with a fresh 15-minute window
 4. Old refresh token is marked used (single-use); a new refresh token is minted
 
 ### Workflow 3 — Assign a Role to an Actor
@@ -374,7 +374,7 @@ The IP whitelist restricts admin API access to specific IP ranges. Any request t
 | **Role** | A named collection of capabilities. Actors are assigned roles; the JWT embeds the union of all capabilities from all assigned roles. |
 | **ROUTE_MAP** | A static map in `src/auth/plugin.ts` from `HTTP_METHOD /path` to a required capability string. The auth plugin consults this on every non-public request. |
 | **JTI** | JWT ID — a unique identifier embedded in each token. Used for token revocation: the JTI is added to the token blacklist when the token is explicitly logged out. |
-| **Refresh Token** | A long-lived credential (stored as a SHA-256 hash in the database) used to obtain new JWTs after the 1-hour expiry without re-entering a password. Single-use. |
+| **Refresh Token** | A long-lived credential (stored as a SHA-256 hash in the database) used to obtain new JWTs after the 15-minute expiry without re-entering a password. Single-use. |
 | **TOTP** | Time-based One-Time Password — the MFA algorithm (RFC 6238). Compatible with Google Authenticator, Authy, and similar apps. |
 | **Argon2** | The password hashing algorithm used for all password storage. Memory-hard — resists GPU brute-force attacks. |
 | **IP Blocklist** | A service that maintains a set of blocked IP addresses and CIDR ranges. Applied before auth on every request. Can auto-block IPs that repeatedly exceed rate limits. |

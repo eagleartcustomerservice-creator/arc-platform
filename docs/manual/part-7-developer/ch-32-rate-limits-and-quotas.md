@@ -114,18 +114,35 @@ All tier limits are **per bucket** (user or IP + tier combination). A single cal
 
 ## 5. Developer Tier Quotas
 
-Quota values are stored in `developer_subscription_plans` and copied to `developer_accounts.monthly_quota` at signup or tier change.
+Quota values are stored in `developer_subscription_plans` and copied to `developer_accounts.monthly_quota` at signup or tier change. Administrators can adjust tier quotas directly in the database or via the Admin Console → Developer Plans without any code deployment.
 
-| Tier | Monthly API Calls | Rate Limit (per second) | Support |
-|------|------------------|------------------------|---------|
-| `free` | set in DB | set in DB | community |
-| `starter` | set in DB | set in DB | email |
-| `professional` | set in DB | set in DB | priority |
-| `enterprise` | **unlimited** | set in DB | dedicated |
+| Tier | Monthly API Calls | Intended Use | Support |
+|------|------------------|-------------|---------|
+| `free` | Configurable — check `developer_subscription_plans` table | Personal projects, prototypes | Community forum |
+| `starter` | Configurable | Small integrations, hobby applications | Email |
+| `professional` | Configurable | Production applications with moderate traffic | Priority |
+| `enterprise` | **Unlimited** (`monthly_quota = -1`) | High-volume, mission-critical integrations | Dedicated CSM |
 
-The exact quota values for `free`, `starter`, and `professional` tiers are stored in the `developer_subscription_plans` table and are configurable by platform administrators without code changes. Enterprise (`monthly_quota = -1`) always bypasses quota enforcement.
+**Checking current tier quotas:**
 
-**Overage tracking** — `api_usage_monthly.overage_requests` counts requests after quota exhaustion. `overage_cost_cents` records any overage charges per the plan's billing configuration.
+```sql
+SELECT plan_name, monthly_quota, rate_limit_per_second, price_monthly_cents
+FROM developer_subscription_plans
+ORDER BY monthly_quota ASC;
+```
+
+**Checking a specific developer account's current quota:**
+
+```
+GET /api/developers/:developerId/rate-limit
+Authorization: Bearer <admin_token>
+```
+
+Returns `{ allowed: boolean, quotaRemaining: number }`. `quotaRemaining: -1` = enterprise (unlimited).
+
+**Overage tracking** — `api_usage_monthly.overage_requests` counts requests after quota exhaustion. `overage_cost_cents` records any overage charges per the plan's billing configuration. Overage billing is plan-specific and may be zero (hard cutoff) or metered (pay-per-call above quota).
+
+**Monthly reset** — `api_usage_monthly` is keyed by `(developer_id, year, month)`. The first request of each calendar month creates a new row with `quota_remaining = developer.monthly_quota`. Prior months' rows are retained for billing history. Enterprise accounts (`monthly_quota = -1`) skip the quota decrement entirely.
 
 ---
 

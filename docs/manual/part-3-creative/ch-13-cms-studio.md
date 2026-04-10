@@ -144,17 +144,76 @@ The primary operator tool. Opens via `StudioLauncher` with a session ID. Full sc
 - Commit Proof / Create Derivative / Transfer Assets
 - Render status spinner
 
-**ToolPalette** — left sidebar, 7 groups:
+**ToolPalette** — left sidebar, 7 groups, 34 tools total:
 
-| Group | Tools | Key Shortcuts |
-|-------|-------|---------------|
-| **NAV** | Pan/Move, Zoom, Rotate View, Pixel Inspector | V, Z, R, I |
-| **MASK** | Brush Mask, Eraser Mask, Gradient Mask, Luminance Range, Chroma Range, Color Picker Mask, Marquee, Lasso, Magic Wand, Quick Select | B, E, G, M, J, K |
-| **RETOUCH** | Clone Stamp, Healing Brush, Spot Healing, Dodge/Burn | S, O |
-| **COLOR** | WB Picker, Exposure/Contrast, Levels, Curves, HSL/Color Mix, Color Grading | W, X, L, C |
-| **GEO** | Crop, Straighten, Perspective, Free Transform | P, T |
-| **QA** | Soft Proof, Gamut Warning, Patch Sampler, Measure | F, Q, U |
-| **OPS** | Commit Recipe, Raise Incident | — |
+**NAV — Navigation and Inspection**
+
+| Tool | Shortcut | Description |
+|------|----------|-------------|
+| Pan/Move | V | Drag to pan the canvas view. Hold Space from any tool for temporary pan mode without switching tools. |
+| Zoom | Z | Click to zoom in; Alt+click to zoom out. Scroll wheel zooms regardless of active tool. |
+| Rotate View | R | Drag to rotate the canvas viewport for ergonomic painting angles. Does not rotate image data. Press Escape to reset rotation to 0°. |
+| Pixel Inspector | I | Hover to inspect individual pixel values at cursor position. Reports RGB, LAB, and HSL readings in real time. Values also appear in the ScopesDock. |
+
+**MASK — Selection and Masking**
+
+| Tool | Shortcut | Description |
+|------|----------|-------------|
+| Brush Mask | B | Paint soft mask coverage onto the active layer. Brush size, hardness, and flow controls appear in the ToolOptionsBar. Pressure-sensitive when a tablet is connected. |
+| Eraser Mask | E | Erase mask data from the active layer. Size and hardness controls in ToolOptionsBar. Does not erase pixel data — only mask coverage. |
+| Gradient Mask | G | Click-drag to define a linear or radial gradient mask transition. Toggle linear/radial mode in ToolOptionsBar. |
+| Luminance Range | — | Define a mask by brightness range. Click a pixel to sample its luminance. Drag range handles in ToolOptionsBar to include or exclude shadows and highlights. |
+| Chroma Range | — | Define a mask by color saturation range. Sample a pixel to anchor the chroma range; drag range handles to expand or contract the selection. |
+| Color Picker Mask | K | Click a pixel to create a mask selecting all similar hue/saturation values within a tolerance. Tolerance slider in ToolOptionsBar. |
+| Marquee | M | Rectangular selection drag. Shift-drag to add to selection; Alt-drag to subtract. Hold Shift before drag to constrain to square. |
+| Lasso | J | Freehand polygonal selection. Click to add vertices; double-click or click the first point to close the selection path. |
+| Magic Wand | — | Click a region to select all contiguous pixels within a color tolerance. Tolerance slider in ToolOptionsBar. Shift-click to add regions. |
+| Quick Select | — | Drag to build a selection based on edge detection and color similarity. More intelligent than Magic Wand for complex subjects. |
+
+**RETOUCH — Pixel-Level Retouching**
+
+| Tool | Shortcut | Description |
+|------|----------|-------------|
+| Clone Stamp | S | Alt+click to define the source sample point; drag to paint pixels from that source. Used for texture duplication and seamless defect removal. |
+| Healing Brush | — | Alt+click to set source sample; drag to heal. Unlike Clone Stamp, blends sampled texture with the destination's local lighting and color. |
+| Spot Healing | — | Drag over small blemishes or dust. The engine automatically samples surrounding texture — no source point required. Fastest tool for sensor dust and small defects. |
+| Dodge/Burn | O | Drag to lighten (dodge) or darken (burn) targeted tonal ranges. Mode picker in ToolOptionsBar: Shadows, Midtones, or Highlights. Exposure slider sets effect strength. |
+
+**COLOR — Color Science Adjustments**
+
+| Tool | Shortcut | Description |
+|------|----------|-------------|
+| WB Picker | W | Click a neutral grey or white point to automatically set white balance. Computes temperature (K) and tint (green–magenta) correction and applies to the active adjustment layer. |
+| Exposure/Contrast | X | Applies an exposure offset (stops) and contrast percentage to the active layer. Simple global correction; use Curves for fine control. |
+| Levels | L | Three-point black point / white point / gamma control per channel (RGB composite or individual R/G/B). Clips shadows and highlights. |
+| Curves | C | Per-channel tone curve. Click to add control points; drag to reshape. S-curves for contrast; RGB composite or individual channels. |
+| HSL/Color Mix | — | Selective hue, saturation, and luminance adjustment per color range: Reds, Yellows, Greens, Cyans, Blues, Magentas. Shift colors in target range without affecting others. |
+| Color Grading | — | Lift/gamma/gain color wheels for shadow, midtone, and highlight tint. ⚠ **Parity note:** `colorGrading` is in `BACKEND_UNSAFE_TOOLS` — preview-only; blocks export. Replace with Curves before committing. |
+
+**GEO — Geometric Transformation**
+
+| Tool | Shortcut | Description |
+|------|----------|-------------|
+| Crop | P | Drag a crop rectangle overlay. Confirm with Enter; cancel with Escape. Cropping is destructive — it permanently changes the canvas dimensions. |
+| Straighten | — | Draw a line along a horizontal or vertical reference edge. The canvas rotates to align that edge to level. Useful for correcting horizon tilt. |
+| Perspective | T | Drag the four corner handles to apply a perspective correction or distortion. ⚠ **Parity note:** `perspective` is in `BACKEND_UNSAFE_TOOLS` — preview-only; blocks export. |
+| Free Transform | — | Drag corner and edge handles for free scale, rotation, and skew. ⚠ **Parity note:** `freeTransform` is in `BACKEND_UNSAFE_TOOLS` — preview-only; blocks export. |
+
+**QA — Quality Assurance and Measurement**
+
+| Tool | Shortcut | Description |
+|------|----------|-------------|
+| Soft Proof | F | Simulates how the image will render on the selected output ICC profile. The canvas preview switches to the soft-proofed gamut. Profile and rendering intent selected in ProofEnginePanel. |
+| Gamut Warning | Q | Overlays out-of-gamut pixels with a warning color (default: red). Shows pixels that cannot be reproduced on the target output device. Use with Soft Proof active. |
+| Patch Sampler | U | Place up to 8 sample point markers on the canvas. Each marker shows live LAB values and ΔE76 deviation as edits are applied — useful for tracking critical tones through the edit pipeline. |
+| Measure | — | Click-drag to measure pixel distances and angles between two points. Results displayed in the ToolOptionsBar: distance in pixels and inches (at document DPI), and angle in degrees. |
+
+**OPS — Session Operations**
+
+| Tool | Shortcut | Description |
+|------|----------|-------------|
+| Commit Recipe | — | Commits the current edit graph ops to the session as a named, immutable recipe. The recipe is referenced in the export manifest and provides an auditable record of all processing steps applied to the master. |
+| Raise Incident | — | Opens the Incident panel to log a QC issue against the current session. Attaches the current graph state, render fingerprint, and a freeform incident description as evidence. Escalates the session for review. |
 
 **CanvasArea** — center panel. WebGL-rendered image canvas with zoom, pan, guide overlay, grid overlay, rulers. Pointer events dispatch to the active tool.
 

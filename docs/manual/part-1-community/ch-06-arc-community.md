@@ -190,21 +190,119 @@ Structured peer review threads. An artist posts a work for critique with a promp
 
 Audio room listing. Each room card shows: room name, host, participant count, and a join button. Individual room at `/rooms/[id]` shows the participant list and room controls. The "LIVE" badge in the sidebar pulses when active rooms exist.
 
+### Commission Board (`/commissions`)
+
+A two-sided marketplace for custom artwork commissions operating within the community. Two types of posts coexist in the feed:
+
+- **Commission Requests** — posted by collectors seeking custom work. Each request describes the desired piece: subject matter, dimensions, medium, timeline, and budget range. Artists browse requests and apply directly via the thread reply system.
+- **Artist Commission Listings** — posted by artists advertising their commission availability. These list the artist's style, accepted media, typical delivery window, and starting price.
+
+Filters narrow the board by medium (oil, digital, watercolor, etc.), budget range, and availability. Authentication is required to post; the board is read-only for unauthenticated visitors.
+
+### Creative Challenges (`/challenges`)
+
+Structured community competitions organized around creative prompts. Each challenge post specifies a theme, submission deadline, and judging criteria. Artists submit work by replying with an image or link to a master asset. Community voting determines finalists; challenge wins contribute to the artist's reputation score and appear on their profile badge history.
+
 ### Pulse Feed (`/pulse`)
 
-A real-time stream of market events: sales, new listings, price movements, and high-value transfers from the Marketplace. Formatted as a live activity feed.
+A real-time stream of market events sourced from the Marketplace: completed sales (with anonymized buyer/seller), new high-value listings, significant price movements on listed works, and portfolio ownership transfers. Each event card links to the relevant artwork or listing. The feed refreshes automatically and is read-only — there is no filtering at the route level, though the component may render category tabs if the feed volume warrants it.
+
+### Trend Radar (`/trends`)
+
+Visual trend analysis rendered as charts and ranked lists, covering:
+- **Rising Artists** — creators whose work has seen the most engagement growth over the trailing 30 days
+- **Genre Momentum** — art styles and media types gaining traction across new listings and sales
+- **Price Velocity** — artworks with the strongest upward pricing trajectory on the secondary market
+
+Data is aggregated from Marketplace activity and updated daily. Trend Radar is informational — no user interaction beyond reading.
+
+### Price Oracles (`/valuations`)
+
+Crowdsourced and algorithmic valuation estimates for specific artworks. Community members with collector status can submit a valuation opinion for any listed or verified master asset. The oracle aggregates submitted estimates into a distribution (low / median / high), weighted by the submitting member's reputation score. Algorithm-generated estimates from the ARC valuation model are displayed alongside the community aggregate for comparison.
+
+### Public Collections (`/collections`)
+
+Community-curated galleries of artworks that members have assembled and made public. Each collection has a title, a brief curatorial statement, and a grid of artwork cards linking to their marketplace listings. Authenticated users can create collections by selecting artworks from the Marketplace and adding them to a named list. The browser at `/collections` filters by genre, curator, or "staff picks."
+
+### Predictions (`/predictions`)
+
+A social prediction market where community members stake reputation points on binary price questions about specific artworks. Example: "Will Luminary Study No. 3 sell for more than $4,000 at the upcoming auction?"
+
+- Members vote Yes or No and stake a reputation point amount (minimum 1, maximum capped by current balance).
+- Open predictions close at the deadline specified in the prediction post.
+- When a prediction resolves, points flow from incorrect voters to correct voters proportionally to their stake.
+- Resolution outcome is submitted by the prediction creator and confirmed by moderator review for material decisions.
+- Prediction accuracy over time becomes part of a member's community statistics.
+
+### ARC Academy (`/academy`)
+
+Educational content hub for collectors, artists, and newcomers to the ARC platform:
+
+| Content Type | Description |
+|-------------|-------------|
+| **Platform Guides** | Step-by-step walkthroughs of ARC features: how to verify an artwork, how to list a piece for sale, how the commission workflow works |
+| **Art Market Courses** | Short-form educational series on collecting, provenance, authentication, and valuation |
+| **Creator Tutorials** | Technical content for artists: using CMA, submitting work for certification, managing rights |
+| **Video Lessons** | Embedded video content from ARC staff and invited educators |
+
+Individual courses and lessons live at `/academy/[id]`. The academy is publicly readable — no login required. Authenticated users can bookmark lessons and track completed courses.
+
+### Discover Members (`/discover`)
+
+A browsable directory of community members who have made their profiles public. Filter controls narrow the listing by:
+
+- **Role** — artist, collector, institution
+- **Specialty** — artistic medium, collecting focus, or professional area
+- **Location** — city or region (if the member has set it)
+- **Activity** — recently joined, most active this month
+
+Each member card shows display name, role badge, reputation tier, and a Follow button. Following a member surfaces their new posts and journal entries in a personalized activity feed (if the portal implements one). Member profiles are at `/profile/[id]`.
+
+### Groups (`/groups`)
+
+Interest-based sub-communities within ARC Community. Groups have their own scoped thread feeds, member lists, and optionally curated pinned posts. Examples: "NYC Art Scene," "Photography Collectors," "Sublimation Enthusiasts."
+
+- Any authenticated user can create a group and become its moderator.
+- Groups can be **public** (anyone can join and read) or **private** (join requires group moderator approval).
+- Group threads appear in the group's feed and, if the group is public, may surface in the main home feed based on engagement.
 
 ### Governance (`/governance`)
 
-Active governance proposals with vote counts, description, deadline, and a vote button. Each proposal shows the current vote tally and the authenticated user's vote if already cast. Calls `POST /community/governance/:id/vote`.
+Active governance proposals with vote counts, description, deadline, and a vote button. Each proposal card shows:
+
+- **Proposal title and full description** — the change being proposed (feature request, policy change, community rule modification)
+- **Voting deadline** — the date and time the proposal closes
+- **Current vote tally** — live count of Yes / No votes and the percentage split
+- **Quorum indicator** — whether the minimum participation threshold has been reached for the proposal to be binding
+- **Your vote** — displayed if you have already voted (cannot change after submission)
+
+Calls `POST /community/governance/:id/vote` with `{ vote: 'yes' | 'no' }`. Authentication is required. Proposals are created by ARC staff or community members with elevated reputation standing. Proposals that do not reach quorum by their deadline are marked "No Quorum — not binding."
 
 ### Leaderboard (`/leaderboard`)
 
-Top members ranked by reputation score. Score is accumulated through: posting, receiving upvotes, successful critiques, challenge wins, and governance participation.
+Top members ranked by reputation score. Score is accumulated through: posting threads and replies, receiving upvotes on posts, completing successful critiques, winning creative challenges, participating in governance votes, and verifying artworks via the Trust Center. The leaderboard updates daily and shows rank, display name, role badge, and current score. Members can filter the leaderboard by time window (all-time, this month, this week).
 
 ### Member Profiles (`/profile/[id]`)
 
-Public member profile: display name, bio, community statistics (posts, reputation score, collections), recent activity, and a Follow button (`FollowButton.tsx`).
+Public member profile: display name, role badge, bio, community statistics (post count, reputation score, artworks in public collections), recent community activity, and a Follow button (`FollowButton.tsx`).
+
+Artists' profiles additionally surface a link to their creator portal and a sample of their listed artworks. Collector profiles surface their public collections.
+
+### Moderation Tools (Moderator role only)
+
+Community moderators access a moderation overlay available on any thread or reply via a context menu (three-dot icon, visible only to moderators):
+
+| Action | Description |
+|--------|-------------|
+| **Flag for review** | Marks a post as pending review; visible to all moderators in a moderation queue |
+| **Remove post** | Hides a thread or reply from public view; the author sees a "removed by moderator" notice |
+| **Edit thread category** | Reassigns a thread to a different forum category |
+| **Pin thread** | Pins a thread to the top of a category feed (one pin per category) |
+| **Lock thread** | Prevents new replies; the thread is visible but read-only |
+| **Warn member** | Sends a formal moderation warning to the member's notification center |
+| **Manage community rules** | Accessible from the sidebar; moderators can propose rule edits (subject to operator approval) |
+
+Removed content is soft-deleted — the record remains in the database for audit purposes but is not rendered in the feed. Moderators cannot permanently delete posts; only platform administrators can perform hard deletes.
 
 ---
 
@@ -245,6 +343,33 @@ Public member profile: display name, bio, community statistics (posts, reputatio
 2. Browse active rooms. The red LIVE badge indicates rooms are live.
 3. Click **Join** on a room to enter `/rooms/[id]`.
 4. Interact via the room's audio and text controls.
+
+### Workflow 6 — Removing a Problematic Post (Moderator)
+
+1. Log in as a user with the Community Moderator role.
+2. Navigate to the thread or reply in question.
+3. Click the three-dot context menu on the post.
+4. Select **Remove post**. Optionally select a removal reason (spam, harassment, off-topic, misinformation).
+5. The post is immediately hidden from public view. The author receives a moderation notice in their notification center.
+6. If the post was also reported by community members, it is marked resolved in the moderation queue.
+
+### Workflow 7 — Creating and Managing a Group
+
+1. Navigate to **Learn & Connect → Groups** (`/groups`).
+2. Click **Create Group**.
+3. Enter the group name, description, and choose public or private visibility.
+4. Select an optional category tag (e.g., "Collecting," "Technical," "Regional").
+5. Submit. You become the group moderator.
+6. To manage the group: click the group settings icon (gear) on the group page. From here you can edit the description, approve pending members (private groups), pin posts, and remove members.
+
+### Workflow 8 — Participating in a Prediction
+
+1. Navigate to **Market Intelligence → Predictions** (`/predictions`).
+2. Browse open predictions. Each card shows the question, artwork, current Yes/No split, deadline, and total staked reputation points.
+3. Click a prediction to view the full detail.
+4. Select **Yes** or **No** and enter the number of reputation points to stake.
+5. Submit. Your stake is deducted from your reputation balance immediately and held until resolution.
+6. After the deadline, check the prediction's resolved status. Correct voters receive their stake back plus a share of the losing side's pool, proportional to their stake.
 
 ---
 
@@ -314,4 +439,13 @@ Public member profile: display name, bio, community statistics (posts, reputatio
 | **Price Oracle** | A crowdsourced and algorithmic valuation for a specific artwork. Aggregates community estimates and market data. |
 | **Governance** | The platform proposal and voting system at `/governance`. Community members vote on platform changes and policy proposals. |
 | **Reputation score** | A numeric score accumulated by community members through posting, upvotes received, critique contributions, challenge wins, and governance participation. |
+| **Commission Board** | A two-sided marketplace within the community for custom artwork commissions. Collectors post requests; artists post their commission availability. Matching and negotiation happen through thread replies. |
+| **Creative Challenge** | A community competition organized around a creative prompt with a submission deadline and voting period. Winners earn reputation score bonuses and challenge badges on their profile. |
+| **Trend Radar** | Visual trend analysis of collection-wide activity: rising artists, genre momentum, and price velocity. Updated daily from Marketplace data. |
+| **Price Oracle** | Crowdsourced valuation estimate for a specific artwork, aggregated from community submissions and weighted by submitter reputation score. Displayed alongside an algorithm-generated ARC estimate. |
+| **Public Collection** | A curated gallery of artworks assembled by a community member and shared at `/collections`. Each collection has a title, statement, and artwork grid. |
+| **Prediction** | A social binary prediction market where members stake reputation points on a yes/no price question about an artwork. Points flow from incorrect to correct voters on resolution. |
+| **ARC Academy** | Educational content hub at `/academy`. Includes platform guides, art market courses, creator tutorials, and video lessons. Publicly readable; authenticated users can bookmark and track progress. |
+| **Group** | An interest-based sub-community within ARC Community with its own scoped thread feed, member list, and optional public/private visibility. Any authenticated member can create a group. |
+| **Moderation queue** | The moderator-only view of posts that have been flagged by community members or proactively by moderators. Used to review and take action (remove, warn, pin, lock). |
 | **CommunityShell** | The React layout component that renders the three-column community layout (sidebar, feed, trending rail). |
