@@ -1220,6 +1220,180 @@ function chromaStudioOpticalCertSvg() {
 </svg>`;
 }
 
+function cortexAiAgentDispatchSvg() {
+  const fid = `cad${++_flowId}`;
+  return `<svg viewBox="0 0 820 192" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+<defs>
+  <marker id="${fid}n" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#555"/></marker>
+  <marker id="${fid}g" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#34a853"/></marker>
+</defs>
+<text x="410" y="16" text-anchor="middle" fill="#555" font-size="10" font-weight="600">Cortex AI — Agent Dispatch</text>
+<rect x="10" y="22" width="90" height="48" rx="7" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.5"/>
+<text x="55" y="42" text-anchor="middle" fill="#c8dcf7" font-size="11" font-weight="600">Prompt</text>
+<text x="55" y="58" text-anchor="middle" fill="#7a9bbf" font-size="9">Operator input</text>
+<line x1="100" y1="46" x2="120" y2="46" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="120" y="22" width="120" height="48" rx="7" fill="#1a2744" stroke="#00d4ff" stroke-width="1.5"/>
+<text x="180" y="42" text-anchor="middle" fill="#9ff4ff" font-size="11" font-weight="600">Intent Parse</text>
+<text x="180" y="58" text-anchor="middle" fill="#5aa8b8" font-size="9">Classify request</text>
+<line x1="240" y1="46" x2="260" y2="46" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="260" y="22" width="130" height="48" rx="7" fill="#1a2744" stroke="#00d4ff" stroke-width="1.5"/>
+<text x="325" y="42" text-anchor="middle" fill="#9ff4ff" font-size="11" font-weight="600">Agent Selected</text>
+<text x="325" y="58" text-anchor="middle" fill="#5aa8b8" font-size="9">Route to specialist</text>
+<line x1="390" y1="46" x2="410" y2="46" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="410" y="22" width="140" height="48" rx="7" fill="#1a2744" stroke="#00d4ff" stroke-width="1.5"/>
+<text x="480" y="42" text-anchor="middle" fill="#9ff4ff" font-size="11" font-weight="600">Tool Registry</text>
+<text x="480" y="58" text-anchor="middle" fill="#5aa8b8" font-size="9">Look up tool def</text>
+<polyline points="480,70 480,102 65,102 65,120" fill="none" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="10" y="120" width="110" height="48" rx="7" fill="#1a2744" stroke="#00d4ff" stroke-width="1.5"/>
+<text x="65" y="140" text-anchor="middle" fill="#9ff4ff" font-size="11" font-weight="600">Cap Check</text>
+<text x="65" y="156" text-anchor="middle" fill="#5aa8b8" font-size="9">CBAC gate</text>
+<line x1="120" y1="144" x2="150" y2="144" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="150" y="120" width="110" height="48" rx="7" fill="#1a3d1a" stroke="#34a853" stroke-width="1.5"/>
+<text x="205" y="140" text-anchor="middle" fill="#b8e0b8" font-size="11" font-weight="600">Execute</text>
+<text x="205" y="156" text-anchor="middle" fill="#6a9b6a" font-size="9">Tool call runs</text>
+<line x1="260" y1="144" x2="290" y2="144" stroke="#34a853" stroke-width="1.5" marker-end="url(#${fid}g)"/>
+<rect x="290" y="120" width="120" height="48" rx="7" fill="#1a3d1a" stroke="#34a853" stroke-width="1.5"/>
+<text x="350" y="140" text-anchor="middle" fill="#b8e0b8" font-size="11" font-weight="600">Audit Log</text>
+<text x="350" y="156" text-anchor="middle" fill="#6a9b6a" font-size="9">Signed receipt</text>
+<rect x="10" y="178" width="9" height="9" rx="2" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.2"/>
+<text x="23" y="186" fill="#555" font-size="8.5">Operator</text>
+<rect x="95" y="178" width="9" height="9" rx="2" fill="#1a2744" stroke="#00d4ff" stroke-width="1.2"/>
+<text x="108" y="186" fill="#555" font-size="8.5">Cortex AI</text>
+<rect x="192" y="178" width="9" height="9" rx="2" fill="#1a3d1a" stroke="#34a853" stroke-width="1.2"/>
+<text x="205" y="186" fill="#555" font-size="8.5">Execution / audit</text>
+</svg>`;
+}
+
+function artistPortalCertificationRequestSvg() {
+  const fid = `apc${++_flowId}`;
+  return `<svg viewBox="0 0 820 170" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+<defs>
+  <marker id="${fid}n" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#555"/></marker>
+  <marker id="${fid}g" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#34a853"/></marker>
+  <marker id="${fid}r" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#e05252"/></marker>
+</defs>
+<text x="410" y="16" text-anchor="middle" fill="#555" font-size="10" font-weight="600">Artist Portal — Certification Request</text>
+<rect x="10" y="28" width="90" height="48" rx="7" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.5"/>
+<text x="55" y="48" text-anchor="middle" fill="#c8dcf7" font-size="11" font-weight="600">Submit</text>
+<text x="55" y="64" text-anchor="middle" fill="#7a9bbf" font-size="9">Request cert</text>
+<line x1="100" y1="52" x2="130" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="130" y="28" width="120" height="48" rx="7" fill="#1a2744" stroke="#444466" stroke-width="1.5"/>
+<text x="190" y="48" text-anchor="middle" fill="#aaa" font-size="11" font-weight="600">Fingerprint</text>
+<text x="190" y="64" text-anchor="middle" fill="#666" font-size="9">Digital hash verify</text>
+<line x1="250" y1="52" x2="280" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="280" y="28" width="120" height="48" rx="7" fill="#1a2744" stroke="#444466" stroke-width="1.5"/>
+<text x="340" y="48" text-anchor="middle" fill="#aaa" font-size="11" font-weight="600">AIx Score</text>
+<text x="340" y="64" text-anchor="middle" fill="#666" font-size="9">Authenticity score</text>
+<line x1="400" y1="52" x2="430" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="430" y="28" width="130" height="48" rx="7" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.5"/>
+<text x="495" y="48" text-anchor="middle" fill="#c8dcf7" font-size="11" font-weight="600">Operator Review</text>
+<text x="495" y="64" text-anchor="middle" fill="#7a9bbf" font-size="9">Manual approval</text>
+<line x1="560" y1="52" x2="600" y2="52" stroke="#34a853" stroke-width="1.5" marker-end="url(#${fid}g)"/>
+<text x="580" y="45" text-anchor="middle" fill="#34a853" font-size="9">approved</text>
+<rect x="600" y="28" width="140" height="48" rx="7" fill="#1a3d1a" stroke="#34a853" stroke-width="1.5"/>
+<text x="670" y="48" text-anchor="middle" fill="#b8e0b8" font-size="11" font-weight="600">master_assets</text>
+<text x="670" y="64" text-anchor="middle" fill="#6a9b6a" font-size="9">Certified + sealed</text>
+<line x1="495" y1="76" x2="495" y2="118" stroke="#e05252" stroke-width="1.5" marker-end="url(#${fid}r)"/>
+<text x="510" y="101" fill="#e05252" font-size="9">rejected</text>
+<rect x="430" y="118" width="130" height="48" rx="7" fill="#2a1a1a" stroke="#e05252" stroke-width="1.5"/>
+<text x="495" y="138" text-anchor="middle" fill="#e08080" font-size="11" font-weight="600">Rejected</text>
+<text x="495" y="154" text-anchor="middle" fill="#a06060" font-size="9">Feedback to artist</text>
+<rect x="10" y="150" width="9" height="9" rx="2" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.2"/>
+<text x="23" y="158" fill="#555" font-size="8.5">Artist / operator</text>
+<rect x="138" y="150" width="9" height="9" rx="2" fill="#1a2744" stroke="#444466" stroke-width="1.2"/>
+<text x="151" y="158" fill="#555" font-size="8.5">System</text>
+<rect x="210" y="150" width="9" height="9" rx="2" fill="#1a3d1a" stroke="#34a853" stroke-width="1.2"/>
+<text x="223" y="158" fill="#555" font-size="8.5">Certified</text>
+<rect x="290" y="150" width="9" height="9" rx="2" fill="#2a1a1a" stroke="#e05252" stroke-width="1.2"/>
+<text x="303" y="158" fill="#555" font-size="8.5">Rejected</text>
+</svg>`;
+}
+
+function arcExchangeIpoSvg() {
+  const fid = `aei${++_flowId}`;
+  return `<svg viewBox="0 0 820 172" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+<defs>
+  <marker id="${fid}n" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#555"/></marker>
+  <marker id="${fid}g" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#34a853"/></marker>
+  <marker id="${fid}r" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#e05252"/></marker>
+</defs>
+<text x="410" y="16" text-anchor="middle" fill="#555" font-size="10" font-weight="600">Arc Exchange — IPO Participation</text>
+<rect x="10" y="28" width="110" height="48" rx="7" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.5"/>
+<text x="65" y="48" text-anchor="middle" fill="#c8dcf7" font-size="11" font-weight="600">Browse IPOs</text>
+<text x="65" y="64" text-anchor="middle" fill="#7a9bbf" font-size="9">Active rounds</text>
+<line x1="120" y1="52" x2="150" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="150" y="28" width="130" height="48" rx="7" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.5"/>
+<text x="215" y="48" text-anchor="middle" fill="#c8dcf7" font-size="11" font-weight="600">Review Funding</text>
+<text x="215" y="64" text-anchor="middle" fill="#7a9bbf" font-size="9">FundingCard details</text>
+<line x1="280" y1="52" x2="310" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="310" y="28" width="130" height="48" rx="7" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.5"/>
+<text x="375" y="48" text-anchor="middle" fill="#c8dcf7" font-size="11" font-weight="600">Place Buy Order</text>
+<text x="375" y="64" text-anchor="middle" fill="#7a9bbf" font-size="9">Fixed IPO price</text>
+<line x1="440" y1="52" x2="470" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="470" y="28" width="130" height="48" rx="7" fill="#2a2010" stroke="#f4a261" stroke-width="1.5"/>
+<text x="535" y="48" text-anchor="middle" fill="#f4a261" font-size="11" font-weight="600">Funding Period</text>
+<text x="535" y="64" text-anchor="middle" fill="#b88848" font-size="9">Min threshold check</text>
+<line x1="600" y1="52" x2="640" y2="52" stroke="#34a853" stroke-width="1.5" marker-end="url(#${fid}g)"/>
+<text x="620" y="45" text-anchor="middle" fill="#34a853" font-size="9">funded</text>
+<rect x="640" y="28" width="130" height="48" rx="7" fill="#1a3d1a" stroke="#34a853" stroke-width="1.5"/>
+<text x="705" y="48" text-anchor="middle" fill="#b8e0b8" font-size="11" font-weight="600">Shares Issued</text>
+<text x="705" y="64" text-anchor="middle" fill="#6a9b6a" font-size="9">Holdings credited</text>
+<line x1="535" y1="76" x2="535" y2="118" stroke="#e05252" stroke-width="1.5" marker-end="url(#${fid}r)"/>
+<text x="550" y="101" fill="#e05252" font-size="9">failed</text>
+<rect x="470" y="118" width="130" height="48" rx="7" fill="#2a1a1a" stroke="#e05252" stroke-width="1.5"/>
+<text x="535" y="138" text-anchor="middle" fill="#e08080" font-size="11" font-weight="600">Refund</text>
+<text x="535" y="154" text-anchor="middle" fill="#a06060" font-size="9">Investment returned</text>
+<rect x="10" y="154" width="9" height="9" rx="2" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.2"/>
+<text x="23" y="162" fill="#555" font-size="8.5">Investor action</text>
+<rect x="130" y="154" width="9" height="9" rx="2" fill="#2a2010" stroke="#f4a261" stroke-width="1.2"/>
+<text x="143" y="162" fill="#555" font-size="8.5">Hold / pending</text>
+<rect x="255" y="154" width="9" height="9" rx="2" fill="#1a3d1a" stroke="#34a853" stroke-width="1.2"/>
+<text x="268" y="162" fill="#555" font-size="8.5">Funded</text>
+<rect x="328" y="154" width="9" height="9" rx="2" fill="#2a1a1a" stroke="#e05252" stroke-width="1.2"/>
+<text x="341" y="162" fill="#555" font-size="8.5">Failed</text>
+</svg>`;
+}
+
+function licensingPortalDealRoomSvg() {
+  const fid = `ldr${++_flowId}`;
+  return `<svg viewBox="0 0 820 165" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+<defs>
+  <marker id="${fid}n" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#555"/></marker>
+  <marker id="${fid}g" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#34a853"/></marker>
+  <marker id="${fid}a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#f4a261"/></marker>
+</defs>
+<text x="410" y="16" text-anchor="middle" fill="#555" font-size="10" font-weight="600">Licensing Portal — Deal Room</text>
+<rect x="10" y="28" width="140" height="48" rx="7" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.5"/>
+<text x="80" y="48" text-anchor="middle" fill="#c8dcf7" font-size="11" font-weight="600">Open Deal Room</text>
+<text x="80" y="64" text-anchor="middle" fill="#7a9bbf" font-size="9">Select asset + parties</text>
+<line x1="150" y1="52" x2="180" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="180" y="28" width="120" height="48" rx="7" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.5"/>
+<text x="240" y="48" text-anchor="middle" fill="#c8dcf7" font-size="11" font-weight="600">Draft Terms</text>
+<text x="240" y="64" text-anchor="middle" fill="#7a9bbf" font-size="9">License terms + price</text>
+<line x1="300" y1="52" x2="330" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="330" y="28" width="150" height="48" rx="7" fill="#2a2010" stroke="#f4a261" stroke-width="1.5"/>
+<text x="405" y="48" text-anchor="middle" fill="#f4a261" font-size="11" font-weight="600">Counterparty Review</text>
+<text x="405" y="64" text-anchor="middle" fill="#b88848" font-size="9">Accept or request changes</text>
+<polyline points="405,76 405,128 240,128 240,76" fill="none" stroke="#f4a261" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#${fid}a)"/>
+<text x="322" y="143" text-anchor="middle" fill="#b88848" font-size="9">revise — iterate terms</text>
+<line x1="480" y1="52" x2="510" y2="52" stroke="#34a853" stroke-width="1.5" marker-end="url(#${fid}g)"/>
+<text x="495" y="45" text-anchor="middle" fill="#34a853" font-size="9">accept</text>
+<rect x="510" y="28" width="120" height="48" rx="7" fill="#1a3d1a" stroke="#34a853" stroke-width="1.5"/>
+<text x="570" y="48" text-anchor="middle" fill="#b8e0b8" font-size="11" font-weight="600">Agreement</text>
+<text x="570" y="64" text-anchor="middle" fill="#6a9b6a" font-size="9">Terms finalized</text>
+<line x1="630" y1="52" x2="660" y2="52" stroke="#34a853" stroke-width="1.5" marker-end="url(#${fid}g)"/>
+<rect x="660" y="28" width="110" height="48" rx="7" fill="#1a3d1a" stroke="#34a853" stroke-width="1.5"/>
+<text x="715" y="48" text-anchor="middle" fill="#b8e0b8" font-size="11" font-weight="600">E-Sign</text>
+<text x="715" y="64" text-anchor="middle" fill="#6a9b6a" font-size="9">Both parties sign</text>
+<rect x="10" y="150" width="9" height="9" rx="2" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.2"/>
+<text x="23" y="158" fill="#555" font-size="8.5">Negotiating party</text>
+<rect x="150" y="150" width="9" height="9" rx="2" fill="#2a2010" stroke="#f4a261" stroke-width="1.2"/>
+<text x="163" y="158" fill="#555" font-size="8.5">Pending review</text>
+<rect x="285" y="150" width="9" height="9" rx="2" fill="#1a3d1a" stroke="#34a853" stroke-width="1.2"/>
+<text x="298" y="158" fill="#555" font-size="8.5">Agreement / signed</text>
+</svg>`;
+}
+
 // ── Data Flows page ───────────────────────────────────────────────────────────
 
 function renderFlowsPage() {
