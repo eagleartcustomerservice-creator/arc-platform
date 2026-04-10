@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 const SIDECAR = process.env.PERSONAL_AI_URL ?? 'http://localhost:8080';
 
 async function proxy(req: NextRequest, path: string[]) {
-  const url = `${SIDECAR}/personal/${path.join('/')}`;
+  const url = `${SIDECAR}/personal/${path.join('/')}${req.nextUrl.search}`;
   const hasBody = ['POST', 'PUT', 'PATCH'].includes(req.method);
   const body = hasBody ? await req.text() : undefined;
 
