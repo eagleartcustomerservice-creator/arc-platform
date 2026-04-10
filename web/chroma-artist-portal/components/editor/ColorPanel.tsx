@@ -1,7 +1,8 @@
 // web/chroma-artist-portal/components/editor/ColorPanel.tsx
 'use client';
-import { useRef, useEffect, useCallback } from 'react';
+import { useRef, useEffect, useCallback, useState } from 'react';
 import type { HsbColor } from '@/hooks/useEditorState';
+import { ColorManager } from '@arc/chroma-engine';
 
 // ── Color math ────────────────────────────────────────────────────
 export function hsbToRgb(h: number, s: number, b: number): [number, number, number] {
@@ -29,6 +30,20 @@ export function hexToHsb(hex: string): [number, number, number] {
     h *= 60;
   }
   return [Math.round(h), max ? Math.round(d / max * 100) : 0, Math.round(max * 100)];
+}
+
+const _colorManager = new ColorManager();
+
+export function hsbToCmyk(h: number, s: number, b: number): [number, number, number, number] {
+  const [r, g, blue] = hsbToRgb(h, s, b);
+  const { c, m, y, k } = _colorManager.rgbToCmyk({ r, g, b: blue });
+  return [c, m, y, k];
+}
+
+export function cmykToHsb(c: number, m: number, y: number, k: number): [number, number, number] {
+  const { r, g, b } = _colorManager.cmykToRgb({ c, m, y, k });
+  const hex = '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  return hexToHsb(hex);
 }
 
 interface Props {
@@ -149,6 +164,9 @@ export function ColorPanel({ color, swatches, onChange, onAddSwatch, onRemoveSwa
     }
   }, [color, onChange]);
 
+  const [mode, setMode] = useState<'hsb' | 'cmyk'>('hsb');
+  const [cmykC, cmykM, cmykY, cmykK] = hsbToCmyk(h, s, b);
+
   const hueGrad = `linear-gradient(to right, hsl(0,80%,55%), hsl(60,80%,55%), hsl(120,80%,55%), hsl(180,80%,55%), hsl(240,80%,55%), hsl(300,80%,55%), hsl(360,80%,55%))`;
   const satGrad = `linear-gradient(to right, hsl(${h},0%,${b / 2 + 25}%), hsl(${h},80%,${b / 2 + 25}%))`;
   const briGrad = `linear-gradient(to right, #000, hsl(${h},80%,50%))`;
@@ -165,16 +183,53 @@ export function ColorPanel({ color, swatches, onChange, onAddSwatch, onRemoveSwa
         className="w-full aspect-square cursor-crosshair rounded"
       />
 
+      {/* Mode tabs */}
+      <div className="flex border-b border-arc-border-1 mb-1">
+        {(['hsb', 'cmyk'] as const).map(tab => (
+          <button
+            key={tab}
+            onClick={() => setMode(tab)}
+            className={[
+              'flex-1 py-1 text-[0.6rem] uppercase tracking-wide transition-colors',
+              mode === tab
+                ? 'text-[#67e8f9] border-b-2 border-[#67e8f9]'
+                : 'text-arc-text-3 hover:text-arc-text-1',
+            ].join(' ')}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+
       {/* Sliders */}
       <div className="space-y-2">
-        <TrackSlider title="Hue" value={h} min={0} max={360} gradient={hueGrad}
-          onChange={v => onChange({ ...color, h: v })} />
-        <TrackSlider title="Saturation" value={s} min={0} max={100} gradient={satGrad}
-          onChange={v => onChange({ ...color, s: v })} />
-        <TrackSlider title="Brightness" value={b} min={0} max={100} gradient={briGrad}
-          onChange={v => onChange({ ...color, b: v })} />
-        <TrackSlider title="Alpha" value={a} min={0} max={100} gradient={alphaGrad}
-          onChange={v => onChange({ ...color, a: v })} />
+        {mode === 'hsb' ? (
+          <>
+            <TrackSlider title="Hue" value={h} min={0} max={360} gradient={hueGrad}
+              onChange={v => onChange({ ...color, h: v })} />
+            <TrackSlider title="Saturation" value={s} min={0} max={100} gradient={satGrad}
+              onChange={v => onChange({ ...color, s: v })} />
+            <TrackSlider title="Brightness" value={b} min={0} max={100} gradient={briGrad}
+              onChange={v => onChange({ ...color, b: v })} />
+            <TrackSlider title="Alpha" value={a} min={0} max={100} gradient={alphaGrad}
+              onChange={v => onChange({ ...color, a: v })} />
+          </>
+        ) : (
+          <>
+            <TrackSlider title="Cyan" value={cmykC} min={0} max={100}
+              gradient="linear-gradient(to right, #ffffff, #00ffff)"
+              onChange={v => { const [nh,ns,nb] = cmykToHsb(v, cmykM, cmykY, cmykK); onChange({ ...color, h: nh, s: ns, b: nb }); }} />
+            <TrackSlider title="Magenta" value={cmykM} min={0} max={100}
+              gradient="linear-gradient(to right, #ffffff, #ff00ff)"
+              onChange={v => { const [nh,ns,nb] = cmykToHsb(cmykC, v, cmykY, cmykK); onChange({ ...color, h: nh, s: ns, b: nb }); }} />
+            <TrackSlider title="Yellow" value={cmykY} min={0} max={100}
+              gradient="linear-gradient(to right, #ffffff, #ffff00)"
+              onChange={v => { const [nh,ns,nb] = cmykToHsb(cmykC, cmykM, v, cmykK); onChange({ ...color, h: nh, s: ns, b: nb }); }} />
+            <TrackSlider title="Key (Black)" value={cmykK} min={0} max={100}
+              gradient="linear-gradient(to right, #ffffff, #000000)"
+              onChange={v => { const [nh,ns,nb] = cmykToHsb(cmykC, cmykM, cmykY, v); onChange({ ...color, h: nh, s: ns, b: nb }); }} />
+          </>
+        )}
       </div>
 
       {/* Hex input */}

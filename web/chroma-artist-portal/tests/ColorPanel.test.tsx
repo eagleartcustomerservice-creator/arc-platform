@@ -39,3 +39,33 @@ describe('ColorPanel', () => {
     expect(onAddSwatch).toHaveBeenCalledOnce();
   });
 });
+
+// append to tests/ColorPanel.test.tsx
+
+describe('ColorPanel CMYK mode', () => {
+  const color = { h: 0, s: 100, b: 100, a: 100 }; // pure red
+
+  it('renders HSB tab button', () => {
+    render(<ColorPanel color={color} swatches={[]} onChange={vi.fn()} onAddSwatch={vi.fn()} onRemoveSwatch={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /hsb/i })).toBeInTheDocument();
+  });
+
+  it('renders CMYK tab button', () => {
+    render(<ColorPanel color={color} swatches={[]} onChange={vi.fn()} onAddSwatch={vi.fn()} onRemoveSwatch={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /cmyk/i })).toBeInTheDocument();
+  });
+
+  it('switches to CMYK mode and shows C M Y K sliders', () => {
+    render(<ColorPanel color={color} swatches={[]} onChange={vi.fn()} onAddSwatch={vi.fn()} onRemoveSwatch={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /cmyk/i }));
+    expect(screen.getByTitle('Cyan')).toBeInTheDocument();
+    expect(screen.getByTitle('Magenta')).toBeInTheDocument();
+    expect(screen.getByTitle('Yellow')).toBeInTheDocument();
+    expect(screen.getByTitle('Key (Black)')).toBeInTheDocument();
+  });
+
+  it('CMYK sliders are absent in HSB mode', () => {
+    render(<ColorPanel color={color} swatches={[]} onChange={vi.fn()} onAddSwatch={vi.fn()} onRemoveSwatch={vi.fn()} />);
+    expect(screen.queryByTitle('Cyan')).not.toBeInTheDocument();
+  });
+});
