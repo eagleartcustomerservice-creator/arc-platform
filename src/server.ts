@@ -75,6 +75,9 @@ import chromaIntakeRoutes from './routes/chromaIntake.js';
 import chromaMasterStudioRoutes from './routes/chromaMasterStudio.js';
 import chromaMasterArtistRoutes from './routes/chromaMasterArtist.js';
 import chromaMasterArtistLayerRoutes from './routes/chromaMasterArtistLayers.js';
+import { chromaMasterArtistAssetsRoutes } from './routes/chromaMasterArtistAssets.js';
+import { CmaAssetService } from './services/cmaAssetService.js';
+import { CmaDocumentService } from './services/cmaDocumentService.js';
 import segmentationRoutes from './routes/segmentation.js';
 import chromaDevelopRoutes from './routes/chromaDevelop.js';
 import chromaBookingRoutes from './routes/chromaBooking.js';
@@ -381,6 +384,10 @@ export async function buildServer() {
 
   const { ContractToRightsReducer } = await import('./services/contractToRightsReducer.js');
   app.decorate('contractToRightsReducer', new ContractToRightsReducer(db, app.log));
+
+  // CMA Asset + Document services (textures, ICC profiles, color profile patch)
+  app.decorate('cmaAssetService', new CmaAssetService(db));
+  app.decorate('cmaDocumentService', new CmaDocumentService(db, app.log));
 
   // Chroma Booking services (root-scoped for cross-plugin visibility)
   const { ChromaAvailabilityService } = await import('./services/chromaAvailability.js');
@@ -709,6 +716,7 @@ export async function buildServer() {
       await v1.register(chromaMasterStudioRoutes);
       await v1.register(chromaMasterArtistRoutes);
       await v1.register(chromaMasterArtistLayerRoutes);
+      await v1.register(chromaMasterArtistAssetsRoutes);
       await v1.register((await import('./routes/cmsMerge.js')).default, { prefix: '/cms' });
       await v1.register(segmentationRoutes);
       await v1.register(chromaDevelopRoutes);
