@@ -144,15 +144,10 @@ function DayColumn({ iso, events, today, onRemove, addingForDay, onAddClick, add
   const adding = addingForDay === iso;
   return (
     <div className={`flex-1 relative border-l-2 ${today ? 'border-arc-gold-1/30 bg-arc-gold-1/[0.04]' : 'border-white/15'}`}>
-      {/* Hour lines — visible */}
-      {HOURS.map((h) => (
+      {/* 3-hour block lines only */}
+      {[0, 3, 6, 9, 12, 15, 18, 21].map((h) => (
         <div key={h} className="absolute left-0 right-0 border-t border-white/20"
           style={{ top: pct(h * 60) }} />
-      ))}
-      {/* Half-hour lines — subtle */}
-      {HOURS.map((h) => (
-        <div key={`hh${h}`} className="absolute left-0 right-0 border-t border-white/[0.06]"
-          style={{ top: pct(h * 60 + 30) }} />
       ))}
       {/* NOW indicator */}
       {today && (
