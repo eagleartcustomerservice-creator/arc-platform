@@ -442,6 +442,9 @@ code, pre { font-family: 'JetBrains Mono', 'Fira Code', monospace; }
 .wf-index-card-desc { font-size: .8rem; color: var(--muted); line-height: 1.55; margin-bottom: 10px; }
 .wf-index-card-count { font-size: .72rem; color: var(--dim); }
 .wf-nav-cluster { padding: 5px 24px 1px; font-size: .6rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.wf-block-context { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 10px 20px 12px; border-bottom: 1px solid var(--border); }
+.wf-context-label { font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); white-space: nowrap; padding-top: 1px; }
+.wf-context-value { font-size: .82rem; color: var(--muted); line-height: 1.55; }
 `;
 
 // ── Sidebar HTML ──────────────────────────────────────────────────────────────
@@ -1797,6 +1800,11 @@ function renderWorkflowPortalPage(id) {
           <span class="wf-block-type">${esc(w.stepCount ?? (w.type === 'linear' ? 'linear flow' : 'node map'))}</span>
         </div>
         <div class="wf-block-desc">${esc(w.desc)}</div>
+        ${w.who || w.when || w.why ? `<div class="wf-block-context">
+          ${w.who  ? `<span class="wf-context-label">Who</span><span class="wf-context-value">${esc(w.who)}</span>`  : ''}
+          ${w.when ? `<span class="wf-context-label">When</span><span class="wf-context-value">${esc(w.when)}</span>` : ''}
+          ${w.why  ? `<span class="wf-context-label">Why</span><span class="wf-context-value">${esc(w.why)}</span>`  : ''}
+        </div>` : ''}
         <div class="wf-block-diagram">${svg}</div>
       </div>`;
   }).join('');
