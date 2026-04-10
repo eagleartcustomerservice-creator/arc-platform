@@ -25,6 +25,7 @@ export default function EditorPage() {
   const engineRef = useRef<EngineCore | null>(null);
   const brushRef  = useRef<BrushEngine | null>(null);
   const isPanningRef = useRef(false);
+  const mergeGradientRef = useRef<((p: Uint8Array) => void) | null>(null);
 
   const load = useCallback(async () => {
     if (!docId) return;
@@ -118,6 +119,9 @@ export default function EditorPage() {
         activeTool={state.activeTool}
         brushSettings={state.brushSettings}
         onBrushChange={state.setBrushSettings}
+        onGradientApply={(px) => mergeGradientRef.current?.(px)}
+        docWidth={doc.canvas_width_px}
+        docHeight={doc.canvas_height_px}
       />
 
       {/* ── Studio Body ────────────────────────────────────────────── */}
@@ -154,6 +158,7 @@ export default function EditorPage() {
             onColorPicked={(color) => state.setForegroundColor(color)}
             onLayersLoaded={(serverLayers) => state.setLayers(serverLayers)}
             onSaveStatusChange={setSaveStatus}
+            onGradientApply={(fn) => { mergeGradientRef.current = fn; }}
           />
         </div>
 
