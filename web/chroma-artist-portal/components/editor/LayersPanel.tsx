@@ -30,6 +30,7 @@ interface Props {
   onVisibilityToggle: (id: string) => void;
   onRename: (id: string, name: string) => void;
   getLayerTexture: (id: string) => WebGLTexture | null;
+  onAddTextureLayer?: () => void;
 }
 
 function LayerRow({ layer, isActive, onSelect, onDelete, onOpacityChange, onBlendModeChange, onVisibilityToggle, onRename, canDelete }: {
@@ -133,14 +134,25 @@ function LayerRow({ layer, isActive, onSelect, onDelete, onOpacityChange, onBlen
   );
 }
 
-export function LayersPanel({ layers, activeLayerId, onSelect, onAdd, onDelete, onReorder, onOpacityChange, onBlendModeChange, onVisibilityToggle, onRename, getLayerTexture }: Props) {
+export function LayersPanel({ layers, activeLayerId, onSelect, onAdd, onDelete, onReorder, onOpacityChange, onBlendModeChange, onVisibilityToggle, onRename, getLayerTexture, onAddTextureLayer }: Props) {
   const dragId = useRef<string | null>(null);
 
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between px-3 py-2 border-b border-arc-border-1">
         <span className="text-[0.6rem] font-semibold text-arc-text-2 uppercase tracking-wide">Layers</span>
-        <button title="Add layer" onClick={onAdd} className="text-[#67e8f9] hover:text-[#a5f3fc] text-sm leading-none">+</button>
+        <div className="flex items-center gap-1.5">
+          {onAddTextureLayer && (
+            <button
+              title="Add texture layer"
+              onClick={onAddTextureLayer}
+              className="text-[0.55rem] text-arc-text-3 hover:text-arc-text-1 border border-arc-border-1 rounded px-1.5 py-0.5 transition-colors"
+            >
+              + Texture
+            </button>
+          )}
+          <button title="Add layer" onClick={onAdd} className="text-[#67e8f9] hover:text-[#a5f3fc] text-sm leading-none">+</button>
+        </div>
       </div>
       <div className="overflow-y-auto">
         {[...layers].reverse().map((layer, reverseIdx) => {
