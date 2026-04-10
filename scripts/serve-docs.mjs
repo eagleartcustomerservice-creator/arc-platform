@@ -1748,6 +1748,77 @@ function renderConnectionsPage() {
     </div>`);
 }
 
+// ── Workflow page renderers ───────────────────────────────────────────────────
+
+const WORKFLOW_NODE_MAP_SVGS = {
+  eaglePortalPrintJobSvg,
+  chromaStudioCaptureSessionSvg,
+  chromaStudioOpticalCertSvg,
+  cortexAiAgentDispatchSvg,
+  artistPortalCertificationRequestSvg,
+  arcExchangeIpoSvg,
+  licensingPortalDealRoomSvg,
+};
+
+function renderWorkflowsIndex() {
+  const sidebar = buildSidebar(null);
+  const cards = PORTALS.map(p => `
+    <a class="wf-index-card" href="/workflows/${p.id}" style="border-top-color:${p.clusterColor}">
+      <div class="wf-index-card-cluster" style="color:${p.clusterColor}">${esc(p.cluster)}</div>
+      <div class="wf-index-card-name">${esc(p.label)}</div>
+      <div class="wf-index-card-port">:${p.port}</div>
+      <div class="wf-index-card-desc">${esc(p.desc)}</div>
+      <div class="wf-index-card-count">${p.workflows.length} workflow${p.workflows.length === 1 ? '' : 's'} →</div>
+    </a>`).join('');
+  return page('Workflows — ARC Guide', sidebar, `
+    <div class="wf-page">
+      <div class="wf-page-hdr">
+        <h1>Portal Workflows</h1>
+        <p>Visual workflow maps for every major ARC portal — how users, operators, and systems move through each interface</p>
+      </div>
+      <div class="wf-index-grid">${cards}</div>
+    </div>`);
+}
+
+function renderWorkflowPortalPage(id) {
+  const portal = PORTALS.find(p => p.id === id);
+  if (!portal) return errorPage(404, `No workflow page for portal: ${id}`);
+  const sidebar = buildSidebar(null);
+  const toc = portal.workflows.map(w =>
+    `<a class="wf-toc-chip" href="#wf-${w.id}">↓ ${esc(w.name)}</a>`).join('');
+  const blocks = portal.workflows.map(w => {
+    const svg = w.type === 'linear'
+      ? linearWorkflowSvg(w.steps)
+      : (WORKFLOW_NODE_MAP_SVGS[w.svgFn]?.() ?? `<svg viewBox="0 0 400 60" xmlns="http://www.w3.org/2000/svg"><text x="10" y="35" fill="#666" font-size="12" font-family="system-ui,sans-serif">Diagram not found: ${esc(w.svgFn)}</text></svg>`);
+    return `
+      <div class="wf-block" id="wf-${w.id}">
+        <div class="wf-block-hdr">
+          <span class="wf-block-name">${esc(w.name)}</span>
+          <span class="wf-block-type">${esc(w.stepCount ?? (w.type === 'linear' ? 'linear flow' : 'node map'))}</span>
+        </div>
+        <div class="wf-block-desc">${esc(w.desc)}</div>
+        <div class="wf-block-diagram">${svg}</div>
+      </div>`;
+  }).join('');
+  return page(`${portal.label} Workflows — ARC Guide`, sidebar, `
+    <div class="wf-page">
+      <div class="breadcrumb">
+        <a href="/">Guide</a>
+        <span>›</span>
+        <a href="/workflows">Workflows</a>
+        <span>›</span>
+        <span style="color:${portal.clusterColor}">${esc(portal.cluster)}</span>
+        <span>›</span>
+        <span style="color:var(--text)">${esc(portal.label)}</span>
+      </div>
+      <div><span class="wf-portal-badge" style="background:${portal.clusterColor}22;color:${portal.clusterColor}">${esc(portal.cluster)} · :${portal.port}</span></div>
+      <h1 class="wf-portal-title">${esc(portal.label)}</h1>
+      <p class="wf-portal-desc">${esc(portal.desc)}</p>
+      <div class="wf-toc">${toc}</div>
+      ${blocks}
+    </div>`);
+}
+
 // ── Server ────────────────────────────────────────────────────────────────────
 
 buildChapterIndex();
@@ -1768,6 +1839,9 @@ const server = createServer((req, res) => {
   if (path === '/flows') { send(200, renderFlowsPage()); return; }
   if (path === '/roles')       { send(200, renderRolesPage()); return; }
   if (path === '/connections') { send(200, renderConnectionsPage()); return; }
+  if (path === '/workflows') { send(200, renderWorkflowsIndex()); return; }
+  const wfMatch = path.match(/^\/workflows\/([a-z0-9-]+)$/);
+  if (wfMatch) { const r = renderWorkflowPortalPage(wfMatch[1]); typeof r === 'object' ? send(r.code, r.body) : send(200, r); return; }
   const sysMatch = path.match(/^\/subsystem\/(cortex|eagle|chroma|trust)$/);
   if (sysMatch) { const r = renderSubsystemPage(sysMatch[1]); typeof r === 'object' ? send(r.code, r.body) : send(200, r); return; }
 
