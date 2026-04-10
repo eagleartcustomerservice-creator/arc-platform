@@ -4,7 +4,7 @@ import { useEffect, useRef, useCallback, useState } from 'react';
 import { EngineCore, BrushEngine, LayerManager, LayerCompositor, AutoSave } from '@arc/chroma-engine';
 import type { SaveStatus } from '@arc/chroma-engine';
 import type { Tool, BrushSettings, HsbColor, Layer, UndoEntry } from '@/hooks/useEditorState';
-import { hsbToRgb } from './editor/ColorPanel';
+import { hsbToRgb, rgbaToHsb } from './editor/ColorPanel';
 import { api } from '@arc/shared/lib/api-client';
 
 interface Props {
@@ -320,6 +320,18 @@ export function CmaCanvas({
           const zoom = engine.viewport.getState().zoom;
           setTextAnchor({ docX: doc.x, docY: doc.y, cssX: e.clientX - rect.left, cssY: e.clientY - rect.top, zoom });
         }
+        return;
+      }
+
+      if (activeTool === 'eyedropper') {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const glX = Math.floor((e.clientX - rect.left) * dpr);
+        const glY = Math.floor((rect.height - (e.clientY - rect.top)) * dpr);
+        const px = new Uint8Array(4);
+        gl.readPixels(glX, glY, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        const [h, s, bv] = rgbaToHsb(px[0], px[1], px[2]);
+        liveRef.current.onColorPicked?.({ h, s, b: bv, a: Math.round(px[3] / 255 * 100) });
         return;
       }
 
