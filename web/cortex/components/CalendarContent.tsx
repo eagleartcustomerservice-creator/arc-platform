@@ -119,7 +119,7 @@ function TimeGrid({ children, onColumnClick, isAdding }: {
   return (
     <div className="flex h-full">
       {/* Hour gutter */}
-      <div className="w-9 shrink-0 relative select-none">
+      <div className="w-9 shrink-0 relative select-none border-r border-white/15">
         {HOURS.map((h) => (
           // Only label every 3 hours to avoid clutter
           h % 3 === 0 ? (
@@ -143,15 +143,15 @@ function DayColumn({ iso, events, today, onRemove, addingForDay, onAddClick, add
 }) {
   const adding = addingForDay === iso;
   return (
-    <div className={`flex-1 relative border-l border-white/5 ${today ? 'bg-arc-gold-1/[0.018]' : ''}`}>
-      {/* Hour lines */}
+    <div className={`flex-1 relative border-l-2 ${today ? 'border-arc-gold-1/30 bg-arc-gold-1/[0.04]' : 'border-white/15'}`}>
+      {/* Hour lines — visible */}
       {HOURS.map((h) => (
-        <div key={h} className="absolute left-0 right-0 border-t border-white/[0.06]"
+        <div key={h} className="absolute left-0 right-0 border-t border-white/20"
           style={{ top: pct(h * 60) }} />
       ))}
-      {/* Half-hour lines */}
+      {/* Half-hour lines — subtle */}
       {HOURS.map((h) => (
-        <div key={`hh${h}`} className="absolute left-0 right-0 border-t border-white/[0.025]"
+        <div key={`hh${h}`} className="absolute left-0 right-0 border-t border-white/[0.06]"
           style={{ top: pct(h * 60 + 30) }} />
       ))}
       {/* NOW indicator */}
@@ -282,8 +282,8 @@ export function CalendarContent() {
       </div>
 
       {/* Day headers */}
-      <div className="flex shrink-0 border-b border-white/10">
-        <div className="w-9 shrink-0" />
+      <div className="flex shrink-0 border-b border-white/20">
+        <div className="w-9 shrink-0 border-r border-white/15" />
         {days.map((day, i) => {
           const today = isToday(day);
           return (
