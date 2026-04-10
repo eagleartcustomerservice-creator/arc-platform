@@ -22,15 +22,25 @@ function makeDb() {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE TABLE cma_layers (
-      layer_id   TEXT PRIMARY KEY,
-      doc_id     TEXT NOT NULL,
-      name       TEXT NOT NULL DEFAULT 'Layer',
-      opacity    INTEGER NOT NULL DEFAULT 100,
-      blend_mode TEXT NOT NULL DEFAULT 'normal',
-      visible    INTEGER NOT NULL DEFAULT 1,
-      sort_order INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL DEFAULT (datetime('now')),
-      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      layer_id          TEXT PRIMARY KEY,
+      doc_id            TEXT NOT NULL,
+      name              TEXT NOT NULL DEFAULT 'Layer',
+      opacity           INTEGER NOT NULL DEFAULT 100,
+      blend_mode        TEXT NOT NULL DEFAULT 'normal',
+      visible           INTEGER NOT NULL DEFAULT 1,
+      sort_order        INTEGER NOT NULL DEFAULT 0,
+      layer_type        TEXT NOT NULL DEFAULT 'raster',
+      vector_objects    TEXT,
+      texture_asset_id  TEXT,
+      texture_scale     REAL NOT NULL DEFAULT 1.0,
+      texture_offset_x  REAL NOT NULL DEFAULT 0,
+      texture_offset_y  REAL NOT NULL DEFAULT 0,
+      adjustment_type   TEXT,
+      adjustment_params TEXT,
+      animation_enabled INTEGER NOT NULL DEFAULT 0,
+      animation_timeline TEXT,
+      created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE TABLE cma_layer_pixels (
       layer_id   TEXT PRIMARY KEY,

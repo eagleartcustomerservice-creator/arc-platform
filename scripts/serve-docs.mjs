@@ -1133,6 +1133,93 @@ function eaglePortalPrintJobSvg() {
 </svg>`;
 }
 
+function chromaStudioCaptureSessionSvg() {
+  const fid = `ccs${++_flowId}`;
+  return `<svg viewBox="0 0 820 165" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+<defs>
+  <marker id="${fid}n" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#555"/></marker>
+  <marker id="${fid}g" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#34a853"/></marker>
+  <marker id="${fid}a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#f4a261"/></marker>
+</defs>
+<text x="410" y="16" text-anchor="middle" fill="#555" font-size="10" font-weight="600">Chroma Studio — Capture Session</text>
+<rect x="10" y="28" width="105" height="48" rx="7" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.5"/>
+<text x="62" y="48" text-anchor="middle" fill="#c8dcf7" font-size="11" font-weight="600">Schedule</text>
+<text x="62" y="64" text-anchor="middle" fill="#7a9bbf" font-size="9">Book session slot</text>
+<line x1="115" y1="52" x2="155" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="155" y="28" width="110" height="48" rx="7" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.5"/>
+<text x="210" y="48" text-anchor="middle" fill="#c8dcf7" font-size="11" font-weight="600">Capture</text>
+<text x="210" y="64" text-anchor="middle" fill="#7a9bbf" font-size="9">High-res camera scan</text>
+<line x1="265" y1="52" x2="305" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="305" y="28" width="120" height="48" rx="7" fill="#1a2744" stroke="#444466" stroke-width="1.5"/>
+<text x="365" y="48" text-anchor="middle" fill="#aaa" font-size="11" font-weight="600">Raw Ingest</text>
+<text x="365" y="64" text-anchor="middle" fill="#666" font-size="9">File linked to session</text>
+<line x1="425" y1="52" x2="465" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="465" y="28" width="110" height="48" rx="7" fill="#2a2010" stroke="#f4a261" stroke-width="1.5"/>
+<text x="520" y="48" text-anchor="middle" fill="#f4a261" font-size="11" font-weight="600">QA Hold</text>
+<text x="520" y="64" text-anchor="middle" fill="#b88848" font-size="9">Review quality gate</text>
+<line x1="575" y1="52" x2="615" y2="52" stroke="#34a853" stroke-width="1.5" marker-end="url(#${fid}g)"/>
+<text x="595" y="45" text-anchor="middle" fill="#34a853" font-size="9">continue</text>
+<rect x="615" y="28" width="120" height="48" rx="7" fill="#1a3d1a" stroke="#34a853" stroke-width="1.5"/>
+<text x="675" y="48" text-anchor="middle" fill="#b8e0b8" font-size="11" font-weight="600">Mastering</text>
+<text x="675" y="64" text-anchor="middle" fill="#6a9b6a" font-size="9">Advanced to master</text>
+<polyline points="520,76 520,115 210,115 210,76" fill="none" stroke="#f4a261" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#${fid}a)"/>
+<text x="365" y="130" text-anchor="middle" fill="#b88848" font-size="9">retry — re-capture required</text>
+<rect x="10" y="148" width="9" height="9" rx="2" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.2"/>
+<text x="23" y="156" fill="#555" font-size="8.5">Operator / user</text>
+<rect x="125" y="148" width="9" height="9" rx="2" fill="#1a2744" stroke="#444466" stroke-width="1.2"/>
+<text x="138" y="156" fill="#555" font-size="8.5">System</text>
+<rect x="195" y="148" width="9" height="9" rx="2" fill="#2a2010" stroke="#f4a261" stroke-width="1.2"/>
+<text x="208" y="156" fill="#555" font-size="8.5">Hold</text>
+<rect x="250" y="148" width="9" height="9" rx="2" fill="#1a3d1a" stroke="#34a853" stroke-width="1.2"/>
+<text x="263" y="156" fill="#555" font-size="8.5">Production</text>
+</svg>`;
+}
+
+function chromaStudioOpticalCertSvg() {
+  const fid = `coc${++_flowId}`;
+  return `<svg viewBox="0 0 820 170" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+<defs>
+  <marker id="${fid}n" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#555"/></marker>
+  <marker id="${fid}g" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#34a853"/></marker>
+  <marker id="${fid}r" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#e05252"/></marker>
+</defs>
+<text x="410" y="16" text-anchor="middle" fill="#555" font-size="10" font-weight="600">Chroma Studio — Optical Certification</text>
+<rect x="10" y="28" width="100" height="48" rx="7" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.5"/>
+<text x="60" y="48" text-anchor="middle" fill="#c8dcf7" font-size="11" font-weight="600">Submit</text>
+<text x="60" y="64" text-anchor="middle" fill="#7a9bbf" font-size="9">Request cert</text>
+<line x1="110" y1="52" x2="150" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="150" y="28" width="135" height="48" rx="7" fill="#1a2744" stroke="#444466" stroke-width="1.5"/>
+<text x="217" y="48" text-anchor="middle" fill="#aaa" font-size="11" font-weight="600">Fingerprint Check</text>
+<text x="217" y="64" text-anchor="middle" fill="#666" font-size="9">Digital fingerprint verify</text>
+<line x1="285" y1="52" x2="325" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="325" y="28" width="120" height="48" rx="7" fill="#1a2744" stroke="#444466" stroke-width="1.5"/>
+<text x="385" y="48" text-anchor="middle" fill="#aaa" font-size="11" font-weight="600">AIx Score</text>
+<text x="385" y="64" text-anchor="middle" fill="#666" font-size="9">Authenticity score</text>
+<line x1="445" y1="52" x2="485" y2="52" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<rect x="485" y="28" width="120" height="48" rx="7" fill="#1a2744" stroke="#444466" stroke-width="1.5"/>
+<text x="545" y="48" text-anchor="middle" fill="#aaa" font-size="11" font-weight="600">Color Lock</text>
+<text x="545" y="64" text-anchor="middle" fill="#666" font-size="9">Seal color transform</text>
+<line x1="605" y1="52" x2="645" y2="52" stroke="#34a853" stroke-width="1.5" marker-end="url(#${fid}g)"/>
+<text x="625" y="45" text-anchor="middle" fill="#34a853" font-size="9">pass</text>
+<rect x="645" y="28" width="160" height="48" rx="7" fill="#1a3d1a" stroke="#34a853" stroke-width="1.5"/>
+<text x="725" y="48" text-anchor="middle" fill="#b8e0b8" font-size="11" font-weight="600">Cert Issued</text>
+<text x="725" y="64" text-anchor="middle" fill="#6a9b6a" font-size="9">→ master_assets</text>
+<line x1="545" y1="76" x2="545" y2="118" stroke="#e05252" stroke-width="1.5" marker-end="url(#${fid}r)"/>
+<text x="560" y="101" fill="#e05252" font-size="9">fail</text>
+<rect x="485" y="118" width="120" height="48" rx="7" fill="#2a1a1a" stroke="#e05252" stroke-width="1.5"/>
+<text x="545" y="138" text-anchor="middle" fill="#e08080" font-size="11" font-weight="600">Cert Failed</text>
+<text x="545" y="154" text-anchor="middle" fill="#a06060" font-size="9">Returned to artist</text>
+<rect x="10" y="152" width="9" height="9" rx="2" fill="#1e3a5f" stroke="#3b7dd8" stroke-width="1.2"/>
+<text x="23" y="160" fill="#555" font-size="8.5">Operator action</text>
+<rect x="128" y="152" width="9" height="9" rx="2" fill="#1a2744" stroke="#444466" stroke-width="1.2"/>
+<text x="141" y="160" fill="#555" font-size="8.5">System</text>
+<rect x="200" y="152" width="9" height="9" rx="2" fill="#1a3d1a" stroke="#34a853" stroke-width="1.2"/>
+<text x="213" y="160" fill="#555" font-size="8.5">Certified</text>
+<rect x="278" y="152" width="9" height="9" rx="2" fill="#2a1a1a" stroke="#e05252" stroke-width="1.2"/>
+<text x="291" y="160" fill="#555" font-size="8.5">Failed</text>
+</svg>`;
+}
+
 // ── Data Flows page ───────────────────────────────────────────────────────────
 
 function renderFlowsPage() {
