@@ -1,7 +1,7 @@
 // web/chroma-artist-portal/components/CmaCanvas.tsx
 'use client';
 import { useEffect, useRef, useCallback, useState } from 'react';
-import { EngineCore, BrushEngine, LayerManager, LayerCompositor, AutoSave } from '@arc/chroma-engine';
+import { EngineCore, BrushEngine, LayerManager, LayerCompositor, AutoSave, TextureManager } from '@arc/chroma-engine';
 import type { SaveStatus } from '@arc/chroma-engine';
 import type { Tool, BrushSettings, HsbColor, Layer, UndoEntry } from '@/hooks/useEditorState';
 import { hsbToRgb, rgbaToHsb } from './editor/ColorPanel';
@@ -44,6 +44,7 @@ interface LiveProps {
   onStrokeEnd?: (entry: UndoEntry) => void;
   onColorPicked?: (color: HsbColor) => void;
   onSaveStatusChange?: (status: SaveStatus) => void;
+  loadGrainTexture?: (assetId: string) => Promise<void>;
 }
 
 const DEFAULT_BRUSH: BrushSettings = {
@@ -156,6 +157,13 @@ export function CmaCanvas({
       isPanningRef, activeLayerId, layers, onStrokeEnd, onColorPicked, onSaveStatusChange,
     };
   });
+
+  // Trigger lazy grain texture load when the selected grain asset changes
+  useEffect(() => {
+    if (brushSettings.grainAssetId) {
+      liveRef.current.loadGrainTexture?.(brushSettings.grainAssetId);
+    }
+  }, [brushSettings.grainAssetId]);
 
   // Commit typed text onto the active layer
   const commitText = useCallback((text: string) => {
@@ -387,6 +395,10 @@ export function CmaCanvas({
       if (!doc) return;
       const [r, g, b] = hsbToRgb(foregroundColor.h, foregroundColor.s, foregroundColor.b);
       const alpha = Math.round(foregroundColor.a / 100 * 255);
+      const grainAssetId = brushSettings.grainAssetId;
+      const grainTex = grainAssetId
+        ? (textureMgr.get(grainAssetId)?.texture ?? null)
+        : null;
       brush.addDab({
         docX: doc.x,
         docY: doc.y,
@@ -398,8 +410,9 @@ export function CmaCanvas({
         tipAspect: brushSettings.tipAspect,
         tipAngle: brushSettings.tipAngle,
         scatter: brushSettings.scatter,
+        grainTexture: grainTex,
         grainScale: brushSettings.grainScale,
-        grainDepth: brushSettings.grainDepth,
+        grainDepth: brushSettings.grainDepth / 100,
       });
     }
 
@@ -438,6 +451,40 @@ export function CmaCanvas({
       engine.drawWithViewport(composited, docWidth, docHeight);
     });
 
+    // ─── Grain texture loading ─────────────────────────────────────────────────
+    const textureMgr = new TextureManager(engine.gl);
+    const grainLoading = new Map<string, Promise<void>>();
+    let assetMetaCache: { asset_id: string; file_path: string }[] | null = null;
+
+    async function loadGrainTexture(assetId: string): Promise<void> {
+      if (textureMgr.get(assetId)) return;
+      if (grainLoading.has(assetId)) return;
+
+      const p = (async () => {
+        if (!assetMetaCache) {
+          const res = await fetch('/v1/chroma-artist/assets/textures');
+          const json = await res.json();
+          assetMetaCache = (json.data ?? []) as { asset_id: string; file_path: string }[];
+        }
+        const url = resolveGrainUrl(assetMetaCache, assetId);
+        if (!url) return;
+        await new Promise<void>((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => { textureMgr.loadImage(assetId, img); resolve(); };
+          img.onerror = () => reject(new Error(`grain texture load failed: ${url}`));
+          img.src = url;
+        });
+      })();
+
+      grainLoading.set(assetId, p);
+      try { await p; } catch (err) {
+        console.warn('[CmaCanvas] grain texture error:', err);
+      }
+    }
+
+    liveRef.current.loadGrainTexture = loadGrainTexture;
+    // ───────────────────────────────────────────────────────────────────────────
+
     onReadyRef.current?.(engine, brush);
 
     function mergeGradient(pixels: Uint8Array) {
@@ -460,6 +507,7 @@ export function CmaCanvas({
       engine.viewport.detach(canvas);
       autoSave.destroy();
       compositor.destroy();
+      textureMgr.destroy();
       layerMgr.destroy(engine.gl);
       brush.destroy();
       engine.destroy();
