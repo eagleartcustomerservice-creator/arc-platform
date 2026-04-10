@@ -7,6 +7,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@arc/shared': resolve(__dirname, 'shared'),
+      '@': resolve(__dirname, 'cortex'),
     },
   },
   test: {
