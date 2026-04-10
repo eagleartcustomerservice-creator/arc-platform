@@ -7,6 +7,15 @@ import type { Tool, BrushSettings, HsbColor, Layer, UndoEntry } from '@/hooks/us
 import { hsbToRgb, rgbaToHsb } from './editor/ColorPanel';
 import { api } from '@arc/shared/lib/api-client';
 
+/** Maps a grain asset ID to its browser URL. Exported for unit testing. */
+export function resolveGrainUrl(
+  assetList: { asset_id: string; file_path: string }[],
+  assetId: string,
+): string | null {
+  const asset = assetList.find(a => a.asset_id === assetId);
+  return asset ? `/${asset.file_path}` : null;
+}
+
 interface Props {
   docId: string;
   docWidth: number;
