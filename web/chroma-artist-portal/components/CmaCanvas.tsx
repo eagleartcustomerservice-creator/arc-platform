@@ -156,6 +156,12 @@ export function blendRegionInto(
   }
 }
 
+function shiftSelection(sel: SelectionShape, dx: number, dy: number): SelectionShape {
+  if (!sel) return null;
+  if (sel.kind === 'rect') return { ...sel, x: sel.x + dx, y: sel.y + dy };
+  return { ...sel, points: sel.points.map(([px, py]) => [px + dx, py + dy] as [number, number]) };
+}
+
 export interface SelectionOps {
   deleteContents: () => void;
   fillContents: () => void;
@@ -499,6 +505,7 @@ export function CmaCanvas({
     let lassoPoints: [number, number][] = [];
     let lassoLastDoc: { x: number; y: number } | null = null;
     const LASSO_MIN_DIST = 4;
+    let moveHandle: ReturnType<SelectionOps['moveContents']> | null = null;
 
     function pointerDown(e: PointerEvent) {
       const { activeTool, isPanningRef } = liveRef.current;
@@ -506,6 +513,13 @@ export function CmaCanvas({
 
       // Move tool: manually drive viewport pan for left-button drag
       if (activeTool === 'move') {
+        const { selection } = liveRef.current;
+        const doc = engine.screenToDoc(e.clientX, e.clientY);
+        if (selection && doc) {
+          moveHandle = selectionOps.moveContents(doc.x, doc.y);
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
         movePanning = true;
         moveLastX = e.clientX;
         moveLastY = e.clientY;
@@ -587,6 +601,12 @@ export function CmaCanvas({
         return;
       }
 
+      if (moveHandle) {
+        const doc = engine.screenToDoc(e.clientX, e.clientY);
+        if (doc) moveHandle.onMove(doc.x, doc.y);
+        return;
+      }
+
       if (movePanning) {
         engine.viewport.panBy(e.clientX - moveLastX, e.clientY - moveLastY);
         moveLastX = e.clientX;
@@ -616,6 +636,14 @@ export function CmaCanvas({
         return;
       }
 
+      if (moveHandle) {
+        const doc = engine.screenToDoc(e.clientX, e.clientY);
+        if (doc) moveHandle.onCommit(doc.x, doc.y);
+        else moveHandle.onCancel();
+        moveHandle = null;
+        return;
+      }
+
       if (movePanning) { movePanning = false; return; }
       if (!painting) return;
       painting = false;
@@ -624,6 +652,7 @@ export function CmaCanvas({
     }
 
     function pointerCancel() {
+      if (moveHandle) { moveHandle.onCancel(); moveHandle = null; }
       movePanning = false;
       if (!painting) return;
       painting = false;
@@ -658,8 +687,11 @@ export function CmaCanvas({
     }
 
     function commitStroke() {
-      const { activeLayerId, activeTool, onStrokeEnd, onSaveStatusChange } = liveRef.current;
+      const { activeLayerId, activeTool, selection, onStrokeEnd, onSaveStatusChange } = liveRef.current;
       const scratchPixels = brush.endStroke();
+      if (selection) {
+        applySelectionMask(scratchPixels, selection, docWidth, docHeight);
+      }
       layerMgr.mergeStroke(activeLayerId, scratchPixels, activeTool === 'eraser', engine.gl);
       // Undo snapshot: copy of the merged cpuPixels
       const snapshot = layerMgr.serialize(activeLayerId);
@@ -798,6 +830,107 @@ export function CmaCanvas({
       }
     }, 60);
     // ───────────────────────────────────────────────────────────────────────────────
+
+    // ─── SelectionOps ─────────────────────────────────────────────────────────────
+    const selectionOps: SelectionOps = {
+      deleteContents() {
+        const { selection, activeLayerId, onStrokeEnd, onSaveStatusChange } = liveRef.current;
+        if (!selection || !activeLayerId) return;
+        const before = layerMgr.serialize(activeLayerId);
+        const pixels = new Uint8Array(before);
+        applySelectionMask(pixels, selection, docWidth, docHeight);
+        layerMgr.loadLayer(activeLayerId, pixels, engine.gl);
+        onStrokeEnd?.({ layerId: activeLayerId, pixels: before });
+        autoSave.markDirty(activeLayerId);
+        onSaveStatusChange?.(autoSave.getStatus());
+      },
+
+      fillContents() {
+        const { selection, activeLayerId, foregroundColor, onStrokeEnd, onSaveStatusChange } = liveRef.current;
+        if (!selection || !activeLayerId) return;
+        const [r, g, b] = hsbToRgb(foregroundColor.h, foregroundColor.s, foregroundColor.b);
+        const a = Math.round(foregroundColor.a / 100 * 255);
+        const before = layerMgr.serialize(activeLayerId);
+        const pixels = new Uint8Array(before);
+        fillSelectionPixels(pixels, selection, r, g, b, a, docWidth, docHeight);
+        layerMgr.loadLayer(activeLayerId, pixels, engine.gl);
+        onStrokeEnd?.({ layerId: activeLayerId, pixels: before });
+        autoSave.markDirty(activeLayerId);
+        onSaveStatusChange?.(autoSave.getStatus());
+      },
+
+      copyContents() {
+        const { selection, activeLayerId } = liveRef.current;
+        if (!selection || !activeLayerId) return;
+        const pixels = layerMgr.serialize(activeLayerId);
+        const clip = extractRegionPixels(pixels, selection, docWidth, docHeight);
+        liveRef.current.onClipboardChange?.(clip);
+      },
+
+      cutContents() {
+        selectionOps.copyContents();
+        selectionOps.deleteContents();
+      },
+
+      pasteContents() {
+        const { clipboard, activeLayerId, onStrokeEnd, onSaveStatusChange } = liveRef.current;
+        if (!clipboard || !activeLayerId) return;
+        const before = layerMgr.serialize(activeLayerId);
+        const pixels = new Uint8Array(before);
+        blendRegionInto(pixels, clipboard, docWidth, docHeight);
+        layerMgr.loadLayer(activeLayerId, pixels, engine.gl);
+        onStrokeEnd?.({ layerId: activeLayerId, pixels: before });
+        autoSave.markDirty(activeLayerId);
+        onSaveStatusChange?.(autoSave.getStatus());
+      },
+
+      invertSelection() {
+        const { selection, onSelectionChange } = liveRef.current;
+        if (!selection) {
+          onSelectionChange?.({ kind: 'rect', x: 0, y: 0, w: docWidth, h: docHeight });
+          return;
+        }
+        onSelectionChange?.({ ...selection, inverted: !selection.inverted });
+      },
+
+      moveContents(startDocX, startDocY) {
+        const { selection, activeLayerId, onStrokeEnd, onSaveStatusChange } = liveRef.current;
+        if (!selection || !activeLayerId) {
+          return { onMove: () => {}, onCommit: () => {}, onCancel: () => {} };
+        }
+        const before = layerMgr.serialize(activeLayerId);
+        const moveBuffer = extractRegionPixels(before, selection, docWidth, docHeight);
+        const cutPixels = new Uint8Array(before);
+        applySelectionMask(cutPixels, selection, docWidth, docHeight);
+        layerMgr.loadLayer(activeLayerId, cutPixels, engine.gl);
+
+        return {
+          onMove(docX, docY) {
+            drawMovePreview(moveBuffer, docX - startDocX, docY - startDocY);
+          },
+          onCommit(docX, docY) {
+            const dx = Math.round(docX - startDocX);
+            const dy = Math.round(docY - startDocY);
+            const movedClip = { ...moveBuffer, originX: moveBuffer.originX + dx, originY: moveBuffer.originY + dy };
+            const result = new Uint8Array(cutPixels);
+            blendRegionInto(result, movedClip, docWidth, docHeight);
+            layerMgr.loadLayer(activeLayerId, result, engine.gl);
+            onStrokeEnd?.({ layerId: activeLayerId, pixels: before });
+            autoSave.markDirty(activeLayerId);
+            onSaveStatusChange?.(autoSave.getStatus());
+            clearMovePreview();
+            liveRef.current.onSelectionChange?.(shiftSelection(selection, dx, dy));
+          },
+          onCancel() {
+            layerMgr.loadLayer(activeLayerId, before, engine.gl);
+            clearMovePreview();
+          },
+        };
+      },
+    };
+
+    onSelectionOpsReadyRef.current?.(selectionOps);
+    // ─────────────────────────────────────────────────────────────────────────────
 
     onReadyRef.current?.(engine, brush);
 
