@@ -4,6 +4,7 @@ import { ColorPanel, hsbToHex } from './ColorPanel';
 import { LayersPanel } from './LayersPanel';
 import { AdjustmentPanel } from './AdjustmentPanel';
 import type { HsbColor, Layer, BlendMode } from '@/hooks/useEditorState';
+import type { AdjustmentType } from '@arc/chroma-engine';
 
 interface Props {
   // Color
@@ -27,6 +28,7 @@ interface Props {
   // Adjustment
   selectedLayer?: Layer | null;
   onUpdateAdjustmentParams?: (layerId: string, params: Record<string, unknown>) => void;
+  onAddAdjustment?: (type: AdjustmentType) => void;
 }
 
 export function RightPanel(props: Props) {
@@ -35,7 +37,7 @@ export function RightPanel(props: Props) {
     layers, activeLayerId, onLayerSelect, onLayerAdd, onLayerDelete,
     onLayerReorder, onLayerOpacity, onLayerBlendMode, onLayerVisibility,
     onLayerRename, getLayerTexture,
-    selectedLayer, onUpdateAdjustmentParams,
+    selectedLayer, onUpdateAdjustmentParams, onAddAdjustment,
   } = props;
 
   const [activeTab, setActiveTab] = useState<'layers' | 'adjust'>('layers');
@@ -105,6 +107,7 @@ export function RightPanel(props: Props) {
             activeLayerId={activeLayerId}
             onSelect={onLayerSelect}
             onAdd={onLayerAdd}
+            onAddAdjustment={onAddAdjustment}
             onDelete={onLayerDelete}
             onReorder={onLayerReorder}
             onOpacityChange={onLayerOpacity}
