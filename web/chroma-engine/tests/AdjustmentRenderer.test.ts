@@ -68,7 +68,7 @@ describe('AdjustmentRenderer CPU fallbacks', () => {
 
 describe('ADJUSTMENT_DEFAULTS', () => {
   it('has an identity entry for every AdjustmentType', () => {
-    expect(ADJUSTMENT_DEFAULTS.levels).toEqual({ blackPoint: 0, whitePoint: 255, gamma: 1.0 });
+    expect(ADJUSTMENT_DEFAULTS.levels).toEqual({ blackPoint: 0, whitePoint: 255, gamma: 1.0, outputBlack: 0, outputWhite: 255 });
     expect(ADJUSTMENT_DEFAULTS.hue_sat).toEqual({ hue: 0, saturation: 0, lightness: 0 });
     expect(ADJUSTMENT_DEFAULTS.brightness_contrast).toEqual({ brightness: 0, contrast: 0 });
     expect(ADJUSTMENT_DEFAULTS.color_balance).toEqual({
