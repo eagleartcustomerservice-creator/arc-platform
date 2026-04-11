@@ -47,6 +47,19 @@ export interface UndoEntry {
   pixels: Uint8Array;
 }
 
+export type SelectionShape =
+  | { kind: 'rect'; x: number; y: number; w: number; h: number; inverted?: boolean }
+  | { kind: 'polygon'; points: [number, number][]; inverted?: boolean }
+  | null;
+
+export interface ClipboardData {
+  pixels: Uint8Array;
+  w: number;
+  h: number;
+  originX: number; // doc-space X where pixels were copied from
+  originY: number; // doc-space Y where pixels were copied from
+}
+
 const DEFAULT_SWATCHES = [
   '#000000', '#ffffff', '#e8825a', '#4a7fc1',
   '#5ab87a', '#c8a87a', '#8b5cf6', '#f0d060',
@@ -94,6 +107,8 @@ export function useEditorState(docWidth: number, docHeight: number) {
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
   const [redoStack, setRedoStack] = useState<UndoEntry[]>([]);
   const [softProof, setSoftProof] = useState(false);
+  const [selection, setSelection] = useState<SelectionShape>(null);
+  const [clipboard, setClipboard] = useState<ClipboardData | null>(null);
   // Undo/redo stacks are maintained in both useState (for UI re-renders) and useRef
   // (for synchronous return values — React 19 concurrent rendering does not guarantee
   // that a value captured inside a setState updater is the committed state by the time
@@ -226,5 +241,7 @@ export function useEditorState(docWidth: number, docHeight: number) {
     undoStack, redoStack,
     pushUndo, undo, redo,
     softProof, setSoftProof,
+    selection, setSelection,
+    clipboard, setClipboard,
   };
 }
