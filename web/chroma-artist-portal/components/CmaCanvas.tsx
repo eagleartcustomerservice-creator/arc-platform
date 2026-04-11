@@ -667,10 +667,21 @@ export function CmaCanvas({
       return { x: docX * zoom + panX, y: docY * zoom + panY };
     }
 
-    let currentMovePreview: { clip: ClipboardData; dx: number; dy: number } | null = null;
+    let currentMovePreview: { clip: ClipboardData; dx: number; dy: number; canvas: OffscreenCanvas } | null = null;
 
     function drawMovePreview(clip: ClipboardData, dx: number, dy: number): void {
-      currentMovePreview = { clip, dx, dy };
+      if (!currentMovePreview || currentMovePreview.clip !== clip) {
+        // Clip changed (new move started) — create canvas once
+        const canvas = new OffscreenCanvas(clip.w, clip.h);
+        const tmpCtx = canvas.getContext('2d')!;
+        tmpCtx.putImageData(
+          new ImageData(new Uint8ClampedArray(clip.pixels), clip.w, clip.h),
+          0, 0,
+        );
+        currentMovePreview = { clip, dx, dy, canvas };
+      } else {
+        currentMovePreview = { ...currentMovePreview, dx, dy };
+      }
     }
 
     function clearMovePreview(): void {
@@ -713,21 +724,11 @@ export function CmaCanvas({
       }
 
       if (currentMovePreview) {
-        const { clip, dx, dy } = currentMovePreview;
+        const { clip, dx, dy, canvas } = currentMovePreview;
         const { zoom, panX, panY } = engine.viewport.getState();
         const sx = (clip.originX + dx) * zoom + panX;
         const sy = (clip.originY + dy) * zoom + panY;
-        const buf = clip.pixels.buffer instanceof ArrayBuffer
-          ? clip.pixels.buffer
-          : (clip.pixels.buffer.slice(0) as unknown as ArrayBuffer);
-        const imgData = new ImageData(
-          new Uint8ClampedArray(buf, clip.pixels.byteOffset, clip.pixels.byteLength),
-          clip.w, clip.h,
-        );
-        const tmpCanvas = new OffscreenCanvas(clip.w, clip.h);
-        const tmpCtx = tmpCanvas.getContext('2d')!;
-        tmpCtx.putImageData(imgData, 0, 0);
-        ctx.drawImage(tmpCanvas, sx, sy, clip.w * zoom, clip.h * zoom);
+        ctx.drawImage(canvas, sx, sy, clip.w * zoom, clip.h * zoom);
       }
     }, 60);
     // ───────────────────────────────────────────────────────────────────────────────
