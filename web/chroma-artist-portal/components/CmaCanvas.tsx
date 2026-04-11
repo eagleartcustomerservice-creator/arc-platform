@@ -3,7 +3,7 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { EngineCore, BrushEngine, LayerManager, LayerCompositor, AutoSave, TextureManager } from '@arc/chroma-engine';
 import type { SaveStatus } from '@arc/chroma-engine';
-import type { Tool, BrushSettings, HsbColor, Layer, UndoEntry } from '@/hooks/useEditorState';
+import type { Tool, BrushSettings, HsbColor, Layer, UndoEntry, SelectionShape, ClipboardData } from '@/hooks/useEditorState';
 import { hsbToRgb, rgbaToHsb } from './editor/ColorPanel';
 import { api } from '@arc/shared/lib/api-client';
 
@@ -16,6 +16,140 @@ export function resolveGrainUrl(
   if (!asset) return null;
   const fp = asset.file_path;
   return fp.startsWith('/') ? fp : `/${fp}`;
+}
+
+// ─── Internal helpers ─────────────────────────────────────────────────────────
+
+/** Even-odd ray casting — returns true if (px, py) is inside the polygon. */
+function pointInPolygon(px: number, py: number, points: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [xi, yi] = points[i];
+    const [xj, yj] = points[j];
+    if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function isInsideSel(px: number, py: number, sel: NonNullable<SelectionShape>): boolean {
+  let inside: boolean;
+  if (sel.kind === 'rect') {
+    inside = px >= sel.x && px < sel.x + sel.w && py >= sel.y && py < sel.y + sel.h;
+  } else {
+    inside = pointInPolygon(px, py, sel.points);
+  }
+  return sel.inverted ? !inside : inside;
+}
+
+// ─── Pure pixel helpers (exported for unit testing) ───────────────────────────
+
+/** Zero alpha of pixels outside the selection. Mutates in place. No-op when selection is null. */
+export function applySelectionMask(
+  pixels: Uint8Array,
+  selection: SelectionShape,
+  w: number,
+  h: number,
+): void {
+  if (!selection) return;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!isInsideSel(x, y, selection)) {
+        pixels[(y * w + x) * 4 + 3] = 0;
+      }
+    }
+  }
+}
+
+/** Fill pixels inside the selection with (r, g, b, a). Mutates in place. */
+export function fillSelectionPixels(
+  pixels: Uint8Array,
+  selection: SelectionShape,
+  r: number, g: number, b: number, a: number,
+  w: number,
+  h: number,
+): void {
+  if (!selection) return;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (isInsideSel(x, y, selection)) {
+        const i = (y * w + x) * 4;
+        pixels[i] = r; pixels[i + 1] = g; pixels[i + 2] = b; pixels[i + 3] = a;
+      }
+    }
+  }
+}
+
+/**
+ * Extract pixels inside the selection bounding box.
+ * For polygon selections, pixels outside the polygon (but inside the bounding box) have alpha=0.
+ */
+export function extractRegionPixels(
+  pixels: Uint8Array,
+  selection: SelectionShape,
+  w: number,
+  h: number,
+): ClipboardData {
+  if (!selection) {
+    return { pixels: new Uint8Array(pixels), w, h, originX: 0, originY: 0 };
+  }
+  let minX: number, minY: number, maxX: number, maxY: number;
+  if (selection.kind === 'rect') {
+    minX = Math.max(0, Math.floor(selection.x));
+    minY = Math.max(0, Math.floor(selection.y));
+    maxX = Math.min(w - 1, Math.floor(selection.x + selection.w - 1));
+    maxY = Math.min(h - 1, Math.floor(selection.y + selection.h - 1));
+  } else {
+    const xs = selection.points.map(p => p[0]);
+    const ys = selection.points.map(p => p[1]);
+    minX = Math.max(0, Math.floor(Math.min(...xs)));
+    minY = Math.max(0, Math.floor(Math.min(...ys)));
+    maxX = Math.min(w - 1, Math.floor(Math.max(...xs)));
+    maxY = Math.min(h - 1, Math.floor(Math.max(...ys)));
+  }
+  const clipW = Math.max(0, maxX - minX + 1);
+  const clipH = Math.max(0, maxY - minY + 1);
+  const out = new Uint8Array(clipW * clipH * 4);
+  for (let cy = 0; cy < clipH; cy++) {
+    for (let cx = 0; cx < clipW; cx++) {
+      const docX = minX + cx;
+      const docY = minY + cy;
+      if (!isInsideSel(docX, docY, selection)) continue;
+      const srcI = (docY * w + docX) * 4;
+      const dstI = (cy * clipW + cx) * 4;
+      out[dstI] = pixels[srcI]; out[dstI + 1] = pixels[srcI + 1];
+      out[dstI + 2] = pixels[srcI + 2]; out[dstI + 3] = pixels[srcI + 3];
+    }
+  }
+  return { pixels: out, w: clipW, h: clipH, originX: minX, originY: minY };
+}
+
+/** Alpha-composite clip.pixels into dst at (clip.originX, clip.originY). Clips at canvas bounds. */
+export function blendRegionInto(
+  dst: Uint8Array,
+  clip: ClipboardData,
+  dstW: number,
+  dstH: number,
+): void {
+  for (let cy = 0; cy < clip.h; cy++) {
+    for (let cx = 0; cx < clip.w; cx++) {
+      const docX = clip.originX + cx;
+      const docY = clip.originY + cy;
+      if (docX < 0 || docX >= dstW || docY < 0 || docY >= dstH) continue;
+      const srcI = (cy * clip.w + cx) * 4;
+      const dstI = (docY * dstW + docX) * 4;
+      const sA = clip.pixels[srcI + 3] / 255;
+      if (sA === 0) continue;
+      const dA = dst[dstI + 3] / 255;
+      const outA = sA + dA * (1 - sA);
+      if (outA === 0) { dst[dstI + 3] = 0; continue; }
+      dst[dstI]     = Math.round((clip.pixels[srcI]     * sA + dst[dstI]     * dA * (1 - sA)) / outA);
+      dst[dstI + 1] = Math.round((clip.pixels[srcI + 1] * sA + dst[dstI + 1] * dA * (1 - sA)) / outA);
+      dst[dstI + 2] = Math.round((clip.pixels[srcI + 2] * sA + dst[dstI + 2] * dA * (1 - sA)) / outA);
+      dst[dstI + 3] = Math.round(outA * 255);
+    }
+  }
 }
 
 interface Props {
