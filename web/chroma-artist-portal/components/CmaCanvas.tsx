@@ -156,6 +156,20 @@ export function blendRegionInto(
   }
 }
 
+export interface SelectionOps {
+  deleteContents: () => void;
+  fillContents: () => void;
+  copyContents: () => void;
+  cutContents: () => void;
+  pasteContents: () => void;
+  invertSelection: () => void;
+  moveContents: (startDocX: number, startDocY: number) => {
+    onMove: (docX: number, docY: number) => void;
+    onCommit: (docX: number, docY: number) => void;
+    onCancel: () => void;
+  };
+}
+
 interface Props {
   docId: string;
   docWidth: number;
@@ -172,6 +186,11 @@ interface Props {
   onLayersLoaded?: (layers: Layer[]) => void;
   onSaveStatusChange?: (status: SaveStatus) => void;
   onGradientApply?: (registerMerge: (pixels: Uint8Array) => void) => void;
+  selection?: SelectionShape;
+  onSelectionChange?: (s: SelectionShape) => void;
+  onSelectionOpsReady?: (ops: SelectionOps) => void;
+  clipboard?: ClipboardData | null;
+  onClipboardChange?: (c: ClipboardData) => void;
 }
 
 interface LiveProps {
@@ -185,6 +204,10 @@ interface LiveProps {
   onColorPicked?: (color: HsbColor) => void;
   onSaveStatusChange?: (status: SaveStatus) => void;
   loadGrainTexture?: (assetId: string) => Promise<void>;
+  selection: SelectionShape;
+  clipboard: ClipboardData | null;
+  onSelectionChange?: (s: SelectionShape) => void;
+  onClipboardChange?: (c: ClipboardData) => void;
 }
 
 const DEFAULT_BRUSH: BrushSettings = {
@@ -267,10 +290,13 @@ export function CmaCanvas({
   isPanningRef = DEFAULT_PANNING_REF,
   layers = [],
   activeLayerId = '',
+  selection = null,
+  clipboard = null,
   onReady, onStrokeEnd, onColorPicked, onLayersLoaded, onSaveStatusChange,
-  onGradientApply,
+  onGradientApply, onSelectionChange, onSelectionOpsReady, onClipboardChange,
 }: Props) {
   const canvasRef    = useRef<HTMLCanvasElement>(null);
+  const overlayRef   = useRef<HTMLCanvasElement>(null);
   const engineRef    = useRef<EngineCore | null>(null);
   const brushRef     = useRef<BrushEngine | null>(null);
   const layerMgrRef  = useRef<LayerManager | null>(null);
@@ -279,10 +305,12 @@ export function CmaCanvas({
   const liveRef      = useRef<LiveProps>({
     activeTool, brushSettings, foregroundColor,
     isPanningRef, activeLayerId, layers, onStrokeEnd, onColorPicked, onSaveStatusChange,
+    selection, clipboard, onSelectionChange, onClipboardChange,
   });
   const onReadyRef        = useRef(onReady);
   const onLayersLoadedRef = useRef(onLayersLoaded);
   const onGradientApplyRef = useRef(onGradientApply);
+  const onSelectionOpsReadyRef = useRef(onSelectionOpsReady);
 
   // Text tool state
   const [textAnchor, setTextAnchor] = useState<TextAnchorState | null>(null);
@@ -291,10 +319,12 @@ export function CmaCanvas({
   useEffect(() => { onReadyRef.current = onReady; });
   useEffect(() => { onLayersLoadedRef.current = onLayersLoaded; });
   useEffect(() => { onGradientApplyRef.current = onGradientApply; });
+  useEffect(() => { onSelectionOpsReadyRef.current = onSelectionOpsReady; });
   useEffect(() => {
     liveRef.current = {
       activeTool, brushSettings, foregroundColor,
       isPanningRef, activeLayerId, layers, onStrokeEnd, onColorPicked, onSaveStatusChange,
+      selection, clipboard, onSelectionChange, onClipboardChange,
     };
   });
 
@@ -396,6 +426,11 @@ export function CmaCanvas({
       const { width, height } = entries[0]?.contentRect ?? {};
       if (!width || !height) return;
       engine.resize(width, height);
+      const overlay = overlayRef.current;
+      if (overlay) {
+        overlay.width = Math.round(width);
+        overlay.height = Math.round(height);
+      }
       if (!fitted) { engine.viewport.fit(); fitted = true; }
     });
     ro.observe(canvas.parentElement ?? canvas);
@@ -626,6 +661,77 @@ export function CmaCanvas({
     liveRef.current.loadGrainTexture = loadGrainTexture;
     // ───────────────────────────────────────────────────────────────────────────
 
+    // ─── Overlay canvas + marching ants ───────────────────────────────────────────
+    function docToOverlay(docX: number, docY: number): { x: number; y: number } {
+      const { zoom, panX, panY } = engine.viewport.getState();
+      return { x: docX * zoom + panX, y: docY * zoom + panY };
+    }
+
+    let currentMovePreview: { clip: ClipboardData; dx: number; dy: number } | null = null;
+
+    function drawMovePreview(clip: ClipboardData, dx: number, dy: number): void {
+      currentMovePreview = { clip, dx, dy };
+    }
+
+    function clearMovePreview(): void {
+      currentMovePreview = null;
+      const overlay = overlayRef.current;
+      if (!overlay) return;
+      overlay.getContext('2d')?.clearRect(0, 0, overlay.width, overlay.height);
+    }
+
+    let dashOffset = 0;
+    const antsInterval = setInterval(() => {
+      const overlay = overlayRef.current;
+      if (!overlay) return;
+      const ctx = overlay.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+      const sel = liveRef.current.selection;
+      if (sel) {
+        for (const [color, offset] of [['black', 0], ['white', 6]] as [string, number][]) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([6, 4]);
+          ctx.lineDashOffset = -(dashOffset + offset);
+          if (sel.kind === 'rect') {
+            const tl = docToOverlay(sel.x, sel.y);
+            const br = docToOverlay(sel.x + sel.w, sel.y + sel.h);
+            ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+          } else {
+            ctx.beginPath();
+            sel.points.forEach(([px, py], i) => {
+              const { x, y } = docToOverlay(px, py);
+              i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            });
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+        dashOffset = (dashOffset + 1) % 10;
+      }
+
+      if (currentMovePreview) {
+        const { clip, dx, dy } = currentMovePreview;
+        const { zoom, panX, panY } = engine.viewport.getState();
+        const sx = (clip.originX + dx) * zoom + panX;
+        const sy = (clip.originY + dy) * zoom + panY;
+        const buf = clip.pixels.buffer instanceof ArrayBuffer
+          ? clip.pixels.buffer
+          : (clip.pixels.buffer.slice(0) as unknown as ArrayBuffer);
+        const imgData = new ImageData(
+          new Uint8ClampedArray(buf, clip.pixels.byteOffset, clip.pixels.byteLength),
+          clip.w, clip.h,
+        );
+        const tmpCanvas = new OffscreenCanvas(clip.w, clip.h);
+        const tmpCtx = tmpCanvas.getContext('2d')!;
+        tmpCtx.putImageData(imgData, 0, 0);
+        ctx.drawImage(tmpCanvas, sx, sy, clip.w * zoom, clip.h * zoom);
+      }
+    }, 60);
+    // ───────────────────────────────────────────────────────────────────────────────
+
     onReadyRef.current?.(engine, brush);
 
     function mergeGradient(pixels: Uint8Array) {
@@ -645,6 +751,7 @@ export function CmaCanvas({
       canvas.removeEventListener('pointerup', pointerUp);
       canvas.removeEventListener('pointercancel', pointerCancel);
       ro.disconnect();
+      clearInterval(antsInterval);
       engine.viewport.detach(canvas);
       autoSave.destroy();
       compositor.destroy();
@@ -666,8 +773,13 @@ export function CmaCanvas({
           display: 'block',
           cursor: activeTool === 'text' ? 'text'
             : activeTool === 'brush' || activeTool === 'eraser' ? 'crosshair'
+            : activeTool === 'marquee' || activeTool === 'lasso' ? 'crosshair'
             : 'default',
         }}
+      />
+      <canvas
+        ref={overlayRef}
+        className="absolute inset-0 w-full h-full pointer-events-none"
       />
       {textAnchor && (
         <TextOverlay
