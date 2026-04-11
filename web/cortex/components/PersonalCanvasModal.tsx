@@ -7,9 +7,10 @@ import { StoryboardContent } from './StoryboardContent';
 import { CalendarContent } from './CalendarContent';
 import { RoutineContent } from './RoutineContent';
 import { FinanceContent } from './FinanceContent';
+import { ContactsContent } from './ContactsContent';
 import { AIChatSidebar } from './AIChatSidebar';
 
-type Tab = 'canvas' | 'calendar' | 'storyboard' | 'finance' | 'routine';
+type Tab = 'canvas' | 'calendar' | 'storyboard' | 'finance' | 'routine' | 'contacts';
 
 const TABS: { id: Tab; label: string; warn?: boolean }[] = [
   { id: 'canvas',     label: 'Canvas'     },
@@ -17,6 +18,7 @@ const TABS: { id: Tab; label: string; warn?: boolean }[] = [
   { id: 'calendar',   label: 'Calendar'   },
   { id: 'routine',    label: 'Routine'    },
   { id: 'finance',    label: 'Finance' },
+  { id: 'contacts',   label: 'Contacts' },
 ];
 
 function StubTab({ name }: { name: string }) {
@@ -117,6 +119,7 @@ export function PersonalCanvasModal() {
           {activeTab === 'storyboard' && <StoryboardContent entries={storyboard} />}
           {activeTab === 'finance'    && <FinanceContent />}
           {activeTab === 'routine'    && <RoutineContent />}
+          {activeTab === 'contacts'   && <ContactsContent />}
         </div>
         {sidebarOpen && <AIChatSidebar />}
       </div>
