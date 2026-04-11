@@ -28,6 +28,7 @@ export function FinanceTransactions({ finance, addingOpen, setAddingOpen }: Prop
   const [addCategory, setAddCategory] = useState('');
   const [addDescription, setAddDescription] = useState('');
   const [addType, setAddType] = useState<'income' | 'expense'>('expense');
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (addingOpen) {
@@ -39,17 +40,22 @@ export function FinanceTransactions({ finance, addingOpen, setAddingOpen }: Prop
 
   const handleAdd = async () => {
     const amount = parseFloat(addAmount);
-    if (amount <= 0 || isNaN(amount) || !addCategory || !addDescription) return;
-    await addTransaction({
-      date: addDate, amount, category: addCategory,
-      description: addDescription, type: addType, recurring_id: null,
-    });
-    setAddAmount('');
-    setAddCategory('');
-    setAddDescription('');
-    setAddDate(localToday());
-    setAddType('expense');
-    setAddingOpen(false);
+    if (isNaN(amount) || amount <= 0 || !addCategory || !addDescription) return;
+    setSubmitting(true);
+    try {
+      await addTransaction({
+        date: addDate, amount, category: addCategory,
+        description: addDescription, type: addType, recurring_id: null,
+      });
+      setAddAmount('');
+      setAddCategory('');
+      setAddDescription('');
+      setAddDate(localToday());
+      setAddType('expense');
+      setAddingOpen(false);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // Group by date descending
@@ -108,7 +114,8 @@ export function FinanceTransactions({ finance, addingOpen, setAddingOpen }: Prop
           />
           <button
             onClick={handleAdd}
-            className="px-3 py-1 bg-arc-gold/20 text-arc-gold text-[11px] rounded hover:bg-arc-gold/30 transition-colors"
+            disabled={submitting}
+            className="px-3 py-1 bg-arc-gold/20 text-arc-gold text-[11px] rounded hover:bg-arc-gold/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Save
           </button>

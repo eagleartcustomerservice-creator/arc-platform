@@ -63,7 +63,7 @@ export const getTransactions = (
   const params = new URLSearchParams();
   if (month) params.set('month', month);
   if (category) params.set('category', category);
-  const qs = params.size ? `?${params.toString()}` : '';
+  const qs = params.toString() ? `?${params.toString()}` : '';
   return fetch(`${BASE}/transactions${qs}`).then(json);
 };
 

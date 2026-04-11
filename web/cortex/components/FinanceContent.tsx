@@ -107,20 +107,26 @@ export function FinanceContent() {
   const [addCategory, setAddCategory] = useState('');
   const [addDescription, setAddDescription] = useState('');
   const [addType, setAddType] = useState<'income' | 'expense'>('expense');
+  const [addSubmitting, setAddSubmitting] = useState(false);
 
   const handleAddTransaction = async () => {
     const amount = parseFloat(addAmount);
-    if (!amount || !addCategory || !addDescription) return;
-    await addTransaction({
-      date: addDate, amount, category: addCategory,
-      description: addDescription, type: addType, recurring_id: null,
-    });
-    setAddAmount('');
-    setAddCategory('');
-    setAddDescription('');
-    setAddDate(localToday());
-    setAddType('expense');
-    setAddingOpen(false);
+    if (isNaN(amount) || amount <= 0 || !addCategory || !addDescription) return;
+    setAddSubmitting(true);
+    try {
+      await addTransaction({
+        date: addDate, amount, category: addCategory,
+        description: addDescription, type: addType, recurring_id: null,
+      });
+      setAddAmount('');
+      setAddCategory('');
+      setAddDescription('');
+      setAddDate(localToday());
+      setAddType('expense');
+      setAddingOpen(false);
+    } finally {
+      setAddSubmitting(false);
+    }
   };
 
   // Compute budget spending from current month transactions
@@ -255,7 +261,8 @@ export function FinanceContent() {
               />
               <button
                 onClick={handleAddTransaction}
-                className="px-3 py-1 bg-arc-gold/20 text-arc-gold text-[11px] rounded hover:bg-arc-gold/30 transition-colors"
+                disabled={addSubmitting}
+                className="px-3 py-1 bg-arc-gold/20 text-arc-gold text-[11px] rounded hover:bg-arc-gold/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Save
               </button>
