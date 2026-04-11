@@ -4,7 +4,9 @@ import { useState } from 'react';
 import type { UseFinanceReturn } from '@/lib/personalAI/useFinance';
 
 const COLORS = ['blue', 'gold', 'green', 'purple', 'orange'] as const;
-const COLOR_HEX: Record<string, string> = {
+type ColorKey = typeof COLORS[number];
+
+const COLOR_HEX: Record<ColorKey, string> = {
   blue: '#3b82f6', gold: '#e8c97a', green: '#22c55e',
   purple: '#a855f7', orange: '#f97316',
 };
@@ -24,11 +26,11 @@ export function FinanceBudget({ finance, addingOpen, setAddingOpen }: Props) {
 
   const [addCategory, setAddCategory] = useState('');
   const [addLimit, setAddLimit] = useState('');
-  const [addColor, setAddColor] = useState<typeof COLORS[number]>('blue');
+  const [addColor, setAddColor] = useState<ColorKey>('blue');
 
   const handleAdd = async () => {
     const monthly_limit = parseFloat(addLimit);
-    if (!addCategory || !monthly_limit) return;
+    if (monthly_limit <= 0 || isNaN(monthly_limit) || !addCategory) return;
     await addBudget({ category: addCategory, monthly_limit, color: addColor });
     setAddCategory('');
     setAddLimit('');
@@ -101,13 +103,13 @@ export function FinanceBudget({ finance, addingOpen, setAddingOpen }: Props) {
           ? Math.min((spent / budget.monthly_limit) * 100, 100)
           : 0;
         const over = spent > budget.monthly_limit;
-        const barColor = over ? '#ef4444' : COLOR_HEX[budget.color] ?? '#3b82f6';
+        const barColor = over ? '#ef4444' : COLOR_HEX[budget.color];
 
         return (
           <div key={budget.id} className="group bg-white/5 rounded-lg p-3">
             <div className="flex justify-between items-start mb-2">
               <div>
-                <div className={`text-[12px] font-medium ${over ? 'text-red-400' : 'text-white/85'}`}>
+                <div className={`text-[12px] font-medium ${over ? 'text-red-400' : 'text-white/80'}`}>
                   {budget.category}
                   {over && <span className="ml-1 text-[10px]">⚠ over budget</span>}
                 </div>
