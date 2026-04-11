@@ -47,12 +47,14 @@ export function AdjustmentPanel({ type, params, onChange }: Props) {
   }
 
   if (type === 'levels') {
-    const p = params as { blackPoint: number; whitePoint: number; gamma: number };
+    const p = params as { blackPoint: number; whitePoint: number; gamma: number; outputBlack: number; outputWhite: number };
     return (
       <div className="flex flex-col gap-3 p-3">
         <Slider label="Black Point" value={p.blackPoint} min={0} max={253} onChange={v => set('blackPoint', v)} />
         <Slider label="White Point" value={p.whitePoint} min={2} max={255} onChange={v => set('whitePoint', v)} />
         <Slider label="Gamma" value={p.gamma} min={0.1} max={10} step={0.01} onChange={v => set('gamma', v)} />
+        <Slider label="Output Black" value={p.outputBlack} min={0} max={255} onChange={v => set('outputBlack', v)} />
+        <Slider label="Output White" value={p.outputWhite} min={0} max={255} onChange={v => set('outputWhite', v)} />
       </div>
     );
   }

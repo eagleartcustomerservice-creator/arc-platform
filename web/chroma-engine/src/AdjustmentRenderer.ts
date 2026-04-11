@@ -4,7 +4,7 @@ import type { EngineCore, FBO } from './EngineCore';
 export type AdjustmentType =
   | 'levels' | 'hue_sat' | 'color_balance' | 'brightness_contrast' | 'vibrance' | 'curves';
 
-export interface LevelsParams           { blackPoint: number; whitePoint: number; gamma: number; }
+export interface LevelsParams           { blackPoint: number; whitePoint: number; gamma: number; outputBlack: number; outputWhite: number; }
 export interface HueSatParams           { hue: number; saturation: number; lightness: number; }
 export interface BrightnessContrastParams { brightness: number; contrast: number; }
 export interface VibranceParams         { vibrance: number; saturation: number; }
@@ -20,7 +20,7 @@ export interface CurvesParams {
 }
 
 export const ADJUSTMENT_DEFAULTS: Record<AdjustmentType, Record<string, unknown>> = {
-  levels:              { blackPoint: 0, whitePoint: 255, gamma: 1.0 },
+  levels:              { blackPoint: 0, whitePoint: 255, gamma: 1.0, outputBlack: 0, outputWhite: 255 },
   hue_sat:             { hue: 0, saturation: 0, lightness: 0 },
   brightness_contrast: { brightness: 0, contrast: 0 },
   color_balance:       { shadows: [0, 0, 0], midtones: [0, 0, 0], highlights: [0, 0, 0] },

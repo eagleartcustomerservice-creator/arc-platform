@@ -18,12 +18,14 @@ describe('AdjustmentPanel', () => {
   it('renders Black Point and White Point for levels type', () => {
     render(<AdjustmentPanel
       type="levels"
-      params={{ blackPoint: 0, whitePoint: 255, gamma: 1.0 }}
+      params={{ blackPoint: 0, whitePoint: 255, gamma: 1.0, outputBlack: 0, outputWhite: 255 }}
       onChange={vi.fn()}
     />);
     expect(screen.getByText('Black Point')).toBeInTheDocument();
     expect(screen.getByText('White Point')).toBeInTheDocument();
     expect(screen.getByText('Gamma')).toBeInTheDocument();
+    expect(screen.getByText('Output Black')).toBeInTheDocument();
+    expect(screen.getByText('Output White')).toBeInTheDocument();
   });
 
   it('renders Brightness and Contrast for brightness_contrast type', () => {
@@ -55,6 +57,31 @@ describe('AdjustmentPanel', () => {
     />);
     const sliders = screen.getAllByRole('slider');
     fireEvent.change(sliders[0], { target: { value: '45' } });
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ hue: 45 }));
+    expect(onChange).toHaveBeenCalledWith({ hue: 45, saturation: 0, lightness: 0 });
+  });
+
+  it('renders Shadows, Midtones, Highlights for color_balance type', () => {
+    render(<AdjustmentPanel
+      type="color_balance"
+      params={{ shadows: [0, 0, 0], midtones: [0, 0, 0], highlights: [0, 0, 0] }}
+      onChange={vi.fn()}
+    />);
+    expect(screen.getByText('shadows')).toBeInTheDocument();
+    expect(screen.getByText('midtones')).toBeInTheDocument();
+    expect(screen.getByText('highlights')).toBeInTheDocument();
+  });
+
+  it('renders curves-editor for curves type', () => {
+    render(<AdjustmentPanel
+      type="curves"
+      params={{
+        composite: [[0, 0], [255, 255]],
+        r: [[0, 0], [255, 255]],
+        g: [[0, 0], [255, 255]],
+        b: [[0, 0], [255, 255]],
+      }}
+      onChange={vi.fn()}
+    />);
+    expect(screen.getByTestId('curves-editor')).toBeInTheDocument();
   });
 });
