@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import type { UseFinanceReturn } from '@/lib/personalAI/useFinance';
 
 const COLORS = ['blue', 'gold', 'green', 'purple', 'orange'] as const;
