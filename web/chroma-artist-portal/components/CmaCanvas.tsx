@@ -495,6 +495,10 @@ export function CmaCanvas({
     let movePanning = false;
     let moveLastX = 0;
     let moveLastY = 0;
+    let selectionDragStart: { x: number; y: number } | null = null;
+    let lassoPoints: [number, number][] = [];
+    let lassoLastDoc: { x: number; y: number } | null = null;
+    const LASSO_MIN_DIST = 4;
 
     function pointerDown(e: PointerEvent) {
       const { activeTool, isPanningRef } = liveRef.current;
@@ -531,6 +535,23 @@ export function CmaCanvas({
         return;
       }
 
+      if (activeTool === 'marquee') {
+        const doc = engine.screenToDoc(e.clientX, e.clientY);
+        if (!doc) return;
+        selectionDragStart = { x: doc.x, y: doc.y };
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      if (activeTool === 'lasso') {
+        const doc = engine.screenToDoc(e.clientX, e.clientY);
+        if (!doc) return;
+        lassoPoints = [[doc.x, doc.y]];
+        lassoLastDoc = { x: doc.x, y: doc.y };
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+
       if (activeTool !== 'brush' && activeTool !== 'eraser') return;
       painting = true;
       canvas.setPointerCapture(e.pointerId);
@@ -539,6 +560,32 @@ export function CmaCanvas({
     }
 
     function pointerMove(e: PointerEvent) {
+      const { activeTool: currentTool } = liveRef.current;
+
+      if (selectionDragStart && currentTool === 'marquee') {
+        const doc = engine.screenToDoc(e.clientX, e.clientY);
+        if (!doc) return;
+        const x = Math.min(selectionDragStart.x, doc.x);
+        const y = Math.min(selectionDragStart.y, doc.y);
+        const w = Math.abs(doc.x - selectionDragStart.x);
+        const h = Math.abs(doc.y - selectionDragStart.y);
+        liveRef.current.onSelectionChange?.({ kind: 'rect', x, y, w, h });
+        return;
+      }
+
+      if (lassoPoints.length > 0 && currentTool === 'lasso') {
+        const doc = engine.screenToDoc(e.clientX, e.clientY);
+        if (!doc) return;
+        const dx = doc.x - lassoLastDoc!.x;
+        const dy = doc.y - lassoLastDoc!.y;
+        if (Math.sqrt(dx * dx + dy * dy) >= LASSO_MIN_DIST) {
+          lassoPoints.push([doc.x, doc.y]);
+          lassoLastDoc = { x: doc.x, y: doc.y };
+          liveRef.current.onSelectionChange?.({ kind: 'polygon', points: [...lassoPoints] });
+        }
+        return;
+      }
+
       if (movePanning) {
         engine.viewport.panBy(e.clientX - moveLastX, e.clientY - moveLastY);
         moveLastX = e.clientX;
@@ -550,6 +597,24 @@ export function CmaCanvas({
     }
 
     function pointerUp(e: PointerEvent) {
+      const { activeTool: currentTool } = liveRef.current;
+
+      if (selectionDragStart && currentTool === 'marquee') {
+        const doc = engine.screenToDoc(e.clientX, e.clientY);
+        const moved = doc &&
+          (Math.abs(doc.x - selectionDragStart.x) > 2 || Math.abs(doc.y - selectionDragStart.y) > 2);
+        if (!moved) liveRef.current.onSelectionChange?.(null); // click without drag → clear
+        selectionDragStart = null;
+        return;
+      }
+
+      if (lassoPoints.length > 0 && currentTool === 'lasso') {
+        if (lassoPoints.length < 3) liveRef.current.onSelectionChange?.(null);
+        lassoPoints = [];
+        lassoLastDoc = null;
+        return;
+      }
+
       if (movePanning) { movePanning = false; return; }
       if (!painting) return;
       painting = false;
