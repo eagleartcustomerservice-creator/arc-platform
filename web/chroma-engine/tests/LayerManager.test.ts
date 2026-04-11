@@ -94,3 +94,19 @@ describe('LayerManager.setAdjustmentParams', () => {
     expect(() => mgr.setAdjustmentParams('nonexistent', {})).not.toThrow();
   });
 });
+
+describe('LayerManager adjustment layer setup', () => {
+  it('addLayerCPU with layerType adjustment stores adjustmentType and adjustmentParams', () => {
+    const mgr = new LayerManager(null as any, 2, 2);
+    mgr.addLayerCPU({
+      id: 'adj1', name: 'Curves 1', opacity: 100,
+      blendMode: 'normal', visible: true,
+      layerType: 'adjustment', adjustmentType: 'curves',
+      adjustmentParams: { composite: [[0,0],[255,255]], r: [[0,0],[255,255]], g: [[0,0],[255,255]], b: [[0,0],[255,255]] },
+    });
+    const layers = mgr.getLayers();
+    expect(layers[0].layerType).toBe('adjustment');
+    expect(layers[0].adjustmentType).toBe('curves');
+    expect(layers[0].adjustmentParams).toBeTruthy();
+  });
+});
