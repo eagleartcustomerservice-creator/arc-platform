@@ -22,7 +22,7 @@ export interface Budget {
   id: string;
   category: string;
   monthly_limit: number;
-  color: string;
+  color: 'blue' | 'gold' | 'green' | 'purple' | 'orange';
 }
 
 export interface Goal {
@@ -30,7 +30,7 @@ export interface Goal {
   title: string;
   target_amount: number;
   current_amount: number;
-  color: string;
+  color: 'blue' | 'gold' | 'green' | 'purple' | 'orange';
   deposits: { amount: number; date: string }[];
 }
 

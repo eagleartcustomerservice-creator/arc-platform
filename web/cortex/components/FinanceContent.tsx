@@ -177,7 +177,17 @@ export function FinanceContent() {
           </button>
         </div>
         <button
-          onClick={() => setAddingOpen((o) => !o)}
+          onClick={() => {
+            setAddingOpen((prev) => {
+              if (!prev) {
+                // Opening: reset addDate to a date in selectedMonth
+                const today = localToday();
+                const currentMonth = today.slice(0, 7);
+                setAddDate(currentMonth === selectedMonth ? today : `${selectedMonth}-01`);
+              }
+              return !prev;
+            });
+          }}
           className="ml-2 text-[10px] px-3 py-1 rounded border border-arc-gold/30 text-arc-gold hover:bg-arc-gold/10 transition-colors"
         >
           + Add
@@ -303,7 +313,7 @@ export function FinanceContent() {
                   className="flex justify-between items-center bg-black/20 rounded px-2 py-1.5"
                 >
                   <div>
-                    <div className="text-[10px] text-white/85">
+                    <div className="text-[10px] text-white/80">
                       {txn.description}
                       {txn.recurring_id && <span className="ml-1 text-[8px] text-white/40">↻</span>}
                     </div>
