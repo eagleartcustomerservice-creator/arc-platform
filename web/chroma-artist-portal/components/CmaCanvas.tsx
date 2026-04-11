@@ -560,9 +560,9 @@ export function CmaCanvas({
     }
 
     function pointerMove(e: PointerEvent) {
-      const { activeTool: currentTool } = liveRef.current;
+      const { activeTool } = liveRef.current;
 
-      if (selectionDragStart && currentTool === 'marquee') {
+      if (selectionDragStart && activeTool === 'marquee') {
         const doc = engine.screenToDoc(e.clientX, e.clientY);
         if (!doc) return;
         const x = Math.min(selectionDragStart.x, doc.x);
@@ -573,11 +573,12 @@ export function CmaCanvas({
         return;
       }
 
-      if (lassoPoints.length > 0 && currentTool === 'lasso') {
+      if (lassoPoints.length > 0 && activeTool === 'lasso') {
         const doc = engine.screenToDoc(e.clientX, e.clientY);
         if (!doc) return;
-        const dx = doc.x - lassoLastDoc!.x;
-        const dy = doc.y - lassoLastDoc!.y;
+        if (!lassoLastDoc) return;
+        const dx = doc.x - lassoLastDoc.x;
+        const dy = doc.y - lassoLastDoc.y;
         if (Math.sqrt(dx * dx + dy * dy) >= LASSO_MIN_DIST) {
           lassoPoints.push([doc.x, doc.y]);
           lassoLastDoc = { x: doc.x, y: doc.y };
@@ -597,9 +598,9 @@ export function CmaCanvas({
     }
 
     function pointerUp(e: PointerEvent) {
-      const { activeTool: currentTool } = liveRef.current;
+      const { activeTool } = liveRef.current;
 
-      if (selectionDragStart && currentTool === 'marquee') {
+      if (selectionDragStart && activeTool === 'marquee') {
         const doc = engine.screenToDoc(e.clientX, e.clientY);
         const moved = doc &&
           (Math.abs(doc.x - selectionDragStart.x) > 2 || Math.abs(doc.y - selectionDragStart.y) > 2);
@@ -608,7 +609,7 @@ export function CmaCanvas({
         return;
       }
 
-      if (lassoPoints.length > 0 && currentTool === 'lasso') {
+      if (lassoPoints.length > 0 && activeTool === 'lasso') {
         if (lassoPoints.length < 3) liveRef.current.onSelectionChange?.(null);
         lassoPoints = [];
         lassoLastDoc = null;
