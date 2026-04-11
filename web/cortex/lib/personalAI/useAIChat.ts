@@ -39,7 +39,7 @@ export function useAIChat(): UseAIChatReturn {
     try {
       setAlerts(await getAlerts());
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof Error ? e.message : String(e));
     }
   }, []);
 
@@ -51,8 +51,8 @@ export function useAIChat(): UseAIChatReturn {
     async (text: string) => {
       if (!sessionId || !text.trim()) return;
       setError(null);
-      setMessages((prev) => [...prev, { role: 'user', content: text }]);
       setSending(true);
+      setMessages((prev) => [...prev, { role: 'user', content: text }]);
       try {
         const resp = await apiSendMessage(sessionId, text);
         setMessages((prev) => [
@@ -65,7 +65,7 @@ export function useAIChat(): UseAIChatReturn {
         ]);
         await fetchAlerts();
       } catch (e) {
-        setError(String(e));
+        setError(e instanceof Error ? e.message : String(e));
         setMessages((prev) => prev.slice(0, -1));
       } finally {
         setSending(false);
@@ -80,7 +80,7 @@ export function useAIChat(): UseAIChatReturn {
       await apiDismissAlert(id);
       setAlerts((prev) => prev.filter((a) => a.id !== id));
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof Error ? e.message : String(e));
     }
   }, []);
 
@@ -90,7 +90,7 @@ export function useAIChat(): UseAIChatReturn {
       await apiTriggerScan();
       await fetchAlerts();
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof Error ? e.message : String(e));
     }
   }, [fetchAlerts]);
 
@@ -101,7 +101,7 @@ export function useAIChat(): UseAIChatReturn {
       await apiClearConversation(sessionId);
       setMessages([]);
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof Error ? e.message : String(e));
     }
   }, [sessionId]);
 
