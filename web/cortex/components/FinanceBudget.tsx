@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { UseFinanceReturn } from '@/lib/personalAI/useFinance';
 
 const COLORS = ['blue', 'gold', 'green', 'purple', 'orange'] as const;
@@ -22,29 +22,38 @@ interface Props {
 }
 
 export function FinanceBudget({ finance, addingOpen, setAddingOpen }: Props) {
-  const { budgets, transactions, addBudget, removeBudget } = finance;
+  const { budgets, transactions, addBudget, removeBudget, selectedMonth } = finance;
 
   const [addCategory, setAddCategory] = useState('');
   const [addLimit, setAddLimit] = useState('');
   const [addColor, setAddColor] = useState<ColorKey>('blue');
+  const [submitting, setSubmitting] = useState(false);
 
   const handleAdd = async () => {
     const monthly_limit = parseFloat(addLimit);
-    if (monthly_limit <= 0 || isNaN(monthly_limit) || !addCategory) return;
-    await addBudget({ category: addCategory, monthly_limit, color: addColor });
-    setAddCategory('');
-    setAddLimit('');
-    setAddColor('blue');
-    setAddingOpen(false);
+    if (isNaN(monthly_limit) || monthly_limit <= 0 || !addCategory) return;
+    setSubmitting(true);
+    try {
+      await addBudget({ category: addCategory, monthly_limit, color: addColor });
+      setAddCategory('');
+      setAddLimit('');
+      setAddColor('blue');
+      setAddingOpen(false);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // Compute spending per category from this month's expense transactions
-  const spending: Record<string, number> = {};
-  for (const txn of transactions) {
-    if (txn.type === 'expense') {
-      spending[txn.category] = (spending[txn.category] ?? 0) + txn.amount;
+  const spending = useMemo(() => {
+    const result: Record<string, number> = {};
+    for (const txn of transactions) {
+      if (txn.type === 'expense') {
+        result[txn.category] = (result[txn.category] ?? 0) + txn.amount;
+      }
     }
-  }
+    return result;
+  }, [transactions]);
 
   return (
     <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
@@ -80,7 +89,8 @@ export function FinanceBudget({ finance, addingOpen, setAddingOpen }: Props) {
           </div>
           <button
             onClick={handleAdd}
-            className="px-3 py-1 bg-arc-gold/20 text-arc-gold text-[11px] rounded hover:bg-arc-gold/30 transition-colors"
+            disabled={submitting}
+            className="px-3 py-1 bg-arc-gold/20 text-arc-gold text-[11px] rounded hover:bg-arc-gold/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Save
           </button>
@@ -120,7 +130,7 @@ export function FinanceBudget({ finance, addingOpen, setAddingOpen }: Props) {
               <button
                 onClick={() => removeBudget(budget.id)}
                 className="opacity-0 group-hover:opacity-100 text-white/20 hover:text-red-400 text-[12px] transition-all"
-                aria-label={`delete budget ${budget.id}`}
+                aria-label={`Remove ${budget.category} budget`}
               >
                 ×
               </button>
