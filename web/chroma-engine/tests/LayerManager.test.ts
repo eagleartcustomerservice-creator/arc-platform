@@ -107,6 +107,11 @@ describe('LayerManager adjustment layer setup', () => {
     const layers = mgr.getLayers();
     expect(layers[0].layerType).toBe('adjustment');
     expect(layers[0].adjustmentType).toBe('curves');
-    expect(layers[0].adjustmentParams).toBeTruthy();
+    expect(layers[0].adjustmentParams).toEqual({
+      composite: [[0,0],[255,255]],
+      r: [[0,0],[255,255]],
+      g: [[0,0],[255,255]],
+      b: [[0,0],[255,255]],
+    });
   });
 });

@@ -189,8 +189,6 @@ export class LayerCompositor {
 
       // Adjustment layer: transform accumulated result in-place, no texture needed
       if (layer.layerType === 'adjustment' && layer.adjustmentType) {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
-        gl.viewport(0, 0, this.docWidth, this.docHeight);
         this.adjustmentRenderer.applyGpu(
           current, target,
           layer.adjustmentType,
