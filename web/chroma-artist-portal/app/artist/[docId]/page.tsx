@@ -7,7 +7,7 @@ import type { CmaDocument } from '@arc/shared/lib/types';
 import type { EngineCore } from '@arc/chroma-engine';
 import type { BrushEngine } from '@arc/chroma-engine';
 import type { SaveStatus } from '@arc/chroma-engine';
-import { CmaCanvas } from '@/components/CmaCanvas';
+import { CmaCanvas, type SelectionOps } from '@/components/CmaCanvas';
 import { LeftToolbar } from '@/components/editor/LeftToolbar';
 import { ToolOptionsBar } from '@/components/editor/ToolOptionsBar';
 import { RightPanel } from '@/components/editor/RightPanel';
@@ -26,6 +26,7 @@ export default function EditorPage() {
   const brushRef  = useRef<BrushEngine | null>(null);
   const isPanningRef = useRef(false);
   const mergeGradientRef = useRef<((p: Uint8Array) => void) | null>(null);
+  const selectionOpsRef = useRef<SelectionOps | null>(null);
 
   const load = useCallback(async () => {
     if (!docId) return;
@@ -62,6 +63,40 @@ export default function EditorPage() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [state]);
+
+  // Selection / clipboard keyboard shortcuts
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (!doc) return; // doc may not be loaded yet
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable) return;
+
+      if (e.key === 'Escape') {
+        state.setSelection(null);
+        return;
+      }
+      const meta = e.ctrlKey || e.metaKey;
+      if (meta && e.key === 'a') {
+        e.preventDefault();
+        state.setSelection({ kind: 'rect', x: 0, y: 0, w: doc.canvas_width_px, h: doc.canvas_height_px });
+        return;
+      }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (state.selection) { selectionOpsRef.current?.deleteContents(); }
+        return;
+      }
+      if (meta && !e.shiftKey && e.key === 'c') { selectionOpsRef.current?.copyContents(); return; }
+      if (meta && !e.shiftKey && e.key === 'x') { selectionOpsRef.current?.cutContents(); return; }
+      if (meta && !e.shiftKey && e.key === 'v') { selectionOpsRef.current?.pasteContents(); return; }
+      if (meta && e.shiftKey && (e.key === 'I' || e.key === 'i')) {
+        e.preventDefault();
+        selectionOpsRef.current?.invertSelection();
+        return;
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [doc, state, selectionOpsRef]);
 
   if (loading) {
     return (
@@ -159,6 +194,11 @@ export default function EditorPage() {
             onLayersLoaded={(serverLayers) => state.setLayers(serverLayers)}
             onSaveStatusChange={setSaveStatus}
             onGradientApply={(fn) => { mergeGradientRef.current = fn; }}
+            selection={state.selection}
+            onSelectionChange={state.setSelection}
+            onSelectionOpsReady={(ops) => { selectionOpsRef.current = ops; }}
+            clipboard={state.clipboard}
+            onClipboardChange={state.setClipboard}
           />
         </div>
 
