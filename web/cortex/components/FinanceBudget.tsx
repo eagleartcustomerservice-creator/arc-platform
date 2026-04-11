@@ -90,7 +90,7 @@ export function FinanceBudget({ finance, addingOpen, setAddingOpen }: Props) {
           <button
             onClick={handleAdd}
             disabled={submitting}
-            className="px-3 py-1 bg-arc-gold/20 text-arc-gold text-[11px] rounded hover:bg-arc-gold/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 py-1 bg-arc-gold-1/20 text-arc-gold-1 text-[11px] rounded hover:bg-arc-gold-1/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Save
           </button>

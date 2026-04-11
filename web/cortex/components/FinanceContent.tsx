@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useFinance } from '@/lib/personalAI/useFinance';
 import type { Transaction, Budget, Goal } from '@/lib/personalAI/financeClient';
 import { FinanceTransactions } from './FinanceTransactions';
@@ -109,6 +109,13 @@ export function FinanceContent() {
   const [addType, setAddType] = useState<'income' | 'expense'>('expense');
   const [addSubmitting, setAddSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (addingOpen) {
+      const today = localToday();
+      setAddDate(today.slice(0, 7) === selectedMonth ? today : `${selectedMonth}-01`);
+    }
+  }, [addingOpen, selectedMonth]);
+
   const handleAddTransaction = async () => {
     const amount = parseFloat(addAmount);
     if (isNaN(amount) || amount <= 0 || !addCategory || !addDescription) return;
@@ -159,7 +166,7 @@ export function FinanceContent() {
             onClick={() => { setActiveSubTab(tab.id); setAddingOpen(false); }}
             className={`px-3 h-full text-[11px] border-b-2 transition-colors ${
               activeSubTab === tab.id
-                ? 'text-arc-gold border-arc-gold'
+                ? 'text-arc-gold-1 border-arc-gold-1'
                 : 'text-white/40 border-transparent hover:text-white/70'
             }`}
           >
@@ -183,18 +190,8 @@ export function FinanceContent() {
           </button>
         </div>
         <button
-          onClick={() => {
-            setAddingOpen((prev) => {
-              if (!prev) {
-                // Opening: reset addDate to a date in selectedMonth
-                const today = localToday();
-                const currentMonth = today.slice(0, 7);
-                setAddDate(currentMonth === selectedMonth ? today : `${selectedMonth}-01`);
-              }
-              return !prev;
-            });
-          }}
-          className="ml-2 text-[10px] px-3 py-1 rounded border border-arc-gold/30 text-arc-gold hover:bg-arc-gold/10 transition-colors"
+          onClick={() => setAddingOpen((o) => !o)}
+          className="ml-2 text-[10px] px-3 py-1 rounded border border-arc-gold-1/30 text-arc-gold-1 hover:bg-arc-gold-1/10 transition-colors"
         >
           + Add
         </button>
@@ -262,7 +259,7 @@ export function FinanceContent() {
               <button
                 onClick={handleAddTransaction}
                 disabled={addSubmitting}
-                className="px-3 py-1 bg-arc-gold/20 text-arc-gold text-[11px] rounded hover:bg-arc-gold/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="px-3 py-1 bg-arc-gold-1/20 text-arc-gold-1 text-[11px] rounded hover:bg-arc-gold-1/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Save
               </button>
