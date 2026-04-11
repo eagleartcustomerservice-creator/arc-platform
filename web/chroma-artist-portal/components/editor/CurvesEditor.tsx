@@ -8,6 +8,7 @@ type Channel = 'composite' | 'r' | 'g' | 'b';
 interface Props {
   params: CurvesParams;
   onChange: (p: CurvesParams) => void;
+  histogram?: number[]; // 256 normalized heights, optional
 }
 
 const CHANNEL_COLORS: Record<Channel, string> = {
@@ -51,10 +52,11 @@ function sortedPoints(points: CurvePoint[]): CurvePoint[] {
   return [...points].sort((a, b) => a[0] - b[0]);
 }
 
-export function CurvesEditor({ params, onChange }: Props) {
+export function CurvesEditor({ params, onChange, histogram }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [activeChannel, setActiveChannel] = useState<Channel>('composite');
   const [activePointIdx, setActivePointIdx] = useState<number | null>(null);
+  const [hoverPointIdx, setHoverPointIdx] = useState<number | null>(null);
   const dragRef = useRef<{ pointIdx: number } | null>(null);
 
   const getCanvasSize = useCallback((): number => {
@@ -78,6 +80,16 @@ export function CurvesEditor({ params, onChange }: Props) {
     // 1. Clear
     ctx.fillStyle = '#111';
     ctx.fillRect(0, 0, size, size);
+
+    // 1b. Histogram (optional)
+    if (histogram) {
+      ctx.fillStyle = 'rgba(255,255,255,0.15)';
+      const barW = size / 256;
+      for (let i = 0; i < 256; i++) {
+        const h = (histogram[i] ?? 0) * size;
+        ctx.fillRect(i * barW, size - h, barW + 0.5, h);
+      }
+    }
 
     // 2. Grid lines
     ctx.strokeStyle = '#222';
@@ -135,7 +147,7 @@ export function CurvesEditor({ params, onChange }: Props) {
       ctx.lineWidth = 1.5;
       ctx.stroke();
     });
-  }, [params, activeChannel, activePointIdx, getCanvasSize]);
+  }, [params, activeChannel, activePointIdx, getCanvasSize, histogram]);
 
   const getPixelCoords = (e: React.MouseEvent<HTMLCanvasElement>): { px: number; py: number; size: number } => {
     const canvas = canvasRef.current!;
@@ -189,28 +201,47 @@ export function CurvesEditor({ params, onChange }: Props) {
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!dragRef.current) return;
     const { px, py, size } = getPixelCoords(e);
     const points = params[activeChannel];
-    const pointIdx = dragRef.current.pointIdx;
 
-    // Find the actual point by its current index in the array
-    // Since we sorted, the dragRef stores the index in the *original* params array
-    const newOutput = Math.max(0, Math.min(255, Math.round(((size - py) / size) * 255)));
-    const newPoints = points.map((p, i): CurvePoint =>
-      i === pointIdx ? [p[0], newOutput] : p,
-    );
-    // Re-sort and update active index
-    const draggedInput = points[pointIdx][0];
-    const sorted = sortedPoints(newPoints);
-    const newActiveIdx = newPoints.findIndex((p, i) => i === pointIdx);
-    onChange({ ...params, [activeChannel]: newPoints });
-    // Keep activePointIdx in sync — point input doesn't change during drag
-    void (px + draggedInput + sorted.length); // suppress unused
+    if (dragRef.current) {
+      const pointIdx = dragRef.current.pointIdx;
+
+      // Find the actual point by its current index in the array
+      // Since we sorted, the dragRef stores the index in the *original* params array
+      const newOutput = Math.max(0, Math.min(255, Math.round(((size - py) / size) * 255)));
+      const newPoints = points.map((p, i): CurvePoint =>
+        i === pointIdx ? [p[0], newOutput] : p,
+      );
+      // Re-sort and update active index
+      const draggedInput = points[pointIdx][0];
+      const sorted = sortedPoints(newPoints);
+      const newActiveIdx = newPoints.findIndex((p, i) => i === pointIdx);
+      onChange({ ...params, [activeChannel]: newPoints });
+      // Keep activePointIdx in sync — point input doesn't change during drag
+      void (px + draggedInput + sorted.length + newActiveIdx); // suppress unused
+    } else {
+      // Update hover when not dragging
+      const sorted = sortedPoints(points);
+      const poly = buildPolyline(sorted, size);
+      const nearSortedIdx = poly.findIndex(({ x, y }) => dist(px, py, x, y) < 8);
+      if (nearSortedIdx >= 0) {
+        const sp = sorted[nearSortedIdx];
+        const origIdx = points.findIndex(p => p[0] === sp[0] && p[1] === sp[1]);
+        setHoverPointIdx(origIdx >= 0 ? origIdx : null);
+      } else {
+        setHoverPointIdx(null);
+      }
+    }
   };
 
   const handleMouseUp = () => {
     dragRef.current = null;
+  };
+
+  const handleMouseLeave = () => {
+    dragRef.current = null;
+    setHoverPointIdx(null);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -232,8 +263,9 @@ export function CurvesEditor({ params, onChange }: Props) {
     setActivePointIdx(null);
   };
 
-  // Readout for selected point
-  const activePoint = activePointIdx !== null ? params[activeChannel][activePointIdx] : null;
+  // Readout for selected or hovered point
+  const readoutIdx = activePointIdx ?? hoverPointIdx;
+  const readoutPoint = readoutIdx !== null ? params[activeChannel][readoutIdx] : null;
 
   return (
     <div
@@ -273,13 +305,13 @@ export function CurvesEditor({ params, onChange }: Props) {
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
+        onMouseLeave={handleMouseLeave}
       />
 
       {/* In/Out readout */}
       <div style={{ fontSize: '10px', color: '#aaa', minHeight: '14px' }}>
-        {activePoint != null && (
-          <>In: {activePoint[0]}{'    '}Out: {activePoint[1]}</>
+        {readoutPoint != null && (
+          <><span>In: {readoutPoint[0]}</span>{'    '}<span>Out: {readoutPoint[1]}</span></>
         )}
       </div>
 

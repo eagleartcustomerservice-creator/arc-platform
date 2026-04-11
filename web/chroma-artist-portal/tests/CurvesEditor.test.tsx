@@ -94,6 +94,14 @@ describe('CurvesEditor', () => {
     expect(called.composite).toEqual([[0, 0], [255, 255]]);
   });
 
+  it('renders histogram bars when histogram prop provided', () => {
+    // We can't assert canvas drawing in jsdom, but we can verify the component
+    // accepts and renders without error when histogram prop is provided
+    const uniform = new Array(256).fill(0.5);
+    render(<CurvesEditor params={defaultParams} onChange={vi.fn()} histogram={uniform} />);
+    expect(screen.getByTestId('curves-canvas')).toBeInTheDocument();
+  });
+
   it('delete point — select a non-endpoint point then press Delete removes it', () => {
     const onChange = vi.fn();
     // Params with an extra mid-point at input=128
