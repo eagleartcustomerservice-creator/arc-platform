@@ -15,21 +15,21 @@ export { LayerCompositor } from './LayerCompositor';
 export { AutoSave } from './AutoSave';
 export type { SaveStatus, PutPixelsFn } from './AutoSave';
 
-export { ColorManager }              from './ColorManager.js';
-export type { CmykColor, RgbColor, ColorProfile } from './ColorManager.js';
+export { ColorManager }              from './ColorManager';
+export type { CmykColor, RgbColor, ColorProfile } from './ColorManager';
 
-export { VectorRenderer }            from './VectorRenderer.js';
-export type { VectorObject, VectorObjectType } from './VectorRenderer.js';
+export { VectorRenderer }            from './VectorRenderer';
+export type { VectorObject, VectorObjectType } from './VectorRenderer';
 
-export { TextureLayerRenderer }      from './TextureLayerRenderer.js';
-export type { TextureLayerConfig }   from './TextureLayerRenderer.js';
+export { TextureLayerRenderer }      from './TextureLayerRenderer';
+export type { TextureLayerConfig }   from './TextureLayerRenderer';
 
-export { AdjustmentRenderer, applyLevelsCpu, applyHueSatCpu, applyBrightnessContrastCpu, ADJUSTMENT_DEFAULTS, interpolateCurveLUT } from './AdjustmentRenderer.js';
+export { AdjustmentRenderer, applyLevelsCpu, applyHueSatCpu, applyBrightnessContrastCpu, ADJUSTMENT_DEFAULTS, interpolateCurveLUT } from './AdjustmentRenderer';
 export type {
   AdjustmentType, LevelsParams, HueSatParams,
   BrightnessContrastParams, VibranceParams, CurvesParams,
   ColorBalanceParams, CurvePoint,
-} from './AdjustmentRenderer.js';
+} from './AdjustmentRenderer';
 
 // Re-export LayerType from LayerManager:
-export type { LayerType } from './LayerManager.js';
+export type { LayerType } from './LayerManager';

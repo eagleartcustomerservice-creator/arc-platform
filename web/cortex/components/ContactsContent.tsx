@@ -65,7 +65,9 @@ export function ContactsContent() {
   const [searchValue, setSearchValue] = useState('');
   const [activeTag, setActiveTagLocal] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const mountedRef = useRef(true);
 
   // Derive all unique tags for the tag chips
   const allTags = useMemo(() => {
@@ -118,7 +120,7 @@ export function ContactsContent() {
         pollRef.current = setInterval(async () => {
           try {
             const status = await fetch('/api/personal/contacts/auth/status').then(r => r.json());
-            if (status.authenticated) {
+            if (status.authenticated && mountedRef.current) {
               clearInterval(pollRef.current!);
               pollRef.current = null;
               setShowSync(true);
@@ -132,7 +134,11 @@ export function ContactsContent() {
   };
 
   useEffect(() => {
-    return () => { if (pollRef.current) clearInterval(pollRef.current); };
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
   }, []);
 
   const handleSave = async () => {
@@ -158,8 +164,13 @@ export function ContactsContent() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this contact?')) return;
-    await deleteContact(id);
+    setConfirmDeleteId(id);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!confirmDeleteId) return;
+    await deleteContact(confirmDeleteId);
+    setConfirmDeleteId(null);
     setSelectedId(null);
   };
 
@@ -269,18 +280,38 @@ export function ContactsContent() {
                 </div>
                 {!editMode && !isNew && (
                   <div className="flex gap-2 shrink-0">
-                    <button
-                      onClick={() => setEditMode(true)}
-                      className="text-xs px-3 py-1.5 bg-white/5 border border-white/10 text-white/50 rounded-lg hover:text-white/70 transition-colors"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(selectedContact!.id)}
-                      className="text-xs px-3 py-1.5 bg-rose-500/8 border border-rose-500/20 text-rose-400 rounded-lg hover:bg-rose-500/15 transition-colors"
-                    >
-                      Delete
-                    </button>
+                    {confirmDeleteId === selectedContact?.id ? (
+                      <>
+                        <span className="text-xs text-white/50 self-center">Delete?</span>
+                        <button
+                          onClick={handleDeleteConfirm}
+                          className="text-xs px-3 py-1.5 bg-rose-500/15 border border-rose-500/30 text-rose-400 rounded-lg hover:bg-rose-500/25 transition-colors"
+                        >
+                          Yes
+                        </button>
+                        <button
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="text-xs px-3 py-1.5 bg-white/5 border border-white/10 text-white/50 rounded-lg hover:text-white/70 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => setEditMode(true)}
+                          className="text-xs px-3 py-1.5 bg-white/5 border border-white/10 text-white/50 rounded-lg hover:text-white/70 transition-colors"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDelete(selectedContact!.id)}
+                          className="text-xs px-3 py-1.5 bg-rose-500/8 border border-rose-500/20 text-rose-400 rounded-lg hover:bg-rose-500/15 transition-colors"
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
@@ -349,11 +380,11 @@ export function ContactsContent() {
                 </div>
               ) : selectedContact && (
                 <div className="space-y-2 text-sm text-white/60">
-                  {selectedContact.emails.map((e, i) => (
-                    <p key={i}>✉ {e.value} <span className="text-white/30">({e.type})</span></p>
+                  {selectedContact.emails.map((e) => (
+                    <p key={e.value}>✉ {e.value} <span className="text-white/30">({e.type})</span></p>
                   ))}
-                  {selectedContact.phones.map((p, i) => (
-                    <p key={i}>📱 {p.value} <span className="text-white/30">({p.type})</span></p>
+                  {selectedContact.phones.map((p) => (
+                    <p key={p.value}>📱 {p.value} <span className="text-white/30">({p.type})</span></p>
                   ))}
                   {selectedContact.company && <p>🏢 {selectedContact.company}</p>}
                   {selectedContact.address && <p>📍 {selectedContact.address}</p>}
