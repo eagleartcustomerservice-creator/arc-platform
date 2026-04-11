@@ -688,14 +688,13 @@ export function CmaCanvas({
 
     function commitStroke() {
       const { activeLayerId, activeTool, selection, onStrokeEnd, onSaveStatusChange } = liveRef.current;
+      const before = layerMgr.serialize(activeLayerId);   // capture BEFORE merge
       const scratchPixels = brush.endStroke();
       if (selection) {
         applySelectionMask(scratchPixels, selection, docWidth, docHeight);
       }
       layerMgr.mergeStroke(activeLayerId, scratchPixels, activeTool === 'eraser', engine.gl);
-      // Undo snapshot: copy of the merged cpuPixels
-      const snapshot = layerMgr.serialize(activeLayerId);
-      onStrokeEnd?.({ layerId: activeLayerId, pixels: snapshot });
+      onStrokeEnd?.({ layerId: activeLayerId, pixels: before });  // push BEFORE snapshot
       autoSave.markDirty(activeLayerId);
       onSaveStatusChange?.(autoSave.getStatus());
     }
