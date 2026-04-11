@@ -54,6 +54,7 @@ export function ContactsContent() {
     getAuthUrl,
     getSyncPreview,
     applySync,
+    refreshAuthStatus,
     search,
     filterByTag,
   } = useContacts();
@@ -66,6 +67,7 @@ export function ContactsContent() {
   const [activeTag, setActiveTagLocal] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [polling, setPolling] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const mountedRef = useRef(true);
 
@@ -116,15 +118,11 @@ export function ContactsContent() {
       try {
         const url = await getAuthUrl();
         window.open(url, '_blank');
-        // Poll every 2s for auth completion
+        // Poll every 2s for auth completion via hook's refreshAuthStatus
+        setPolling(true);
         pollRef.current = setInterval(async () => {
           try {
-            const status = await fetch('/api/personal/contacts/auth/status').then(r => r.json());
-            if (status.authenticated && mountedRef.current) {
-              clearInterval(pollRef.current!);
-              pollRef.current = null;
-              setShowSync(true);
-            }
+            await refreshAuthStatus();
           } catch { /* ignore poll errors */ }
         }, 2000);
       } catch (e) {
@@ -140,6 +138,18 @@ export function ContactsContent() {
       if (pollRef.current) clearInterval(pollRef.current);
     };
   }, []);
+
+  // Stop polling and open sync modal when auth completes
+  useEffect(() => {
+    if (polling && authStatus?.authenticated) {
+      if (pollRef.current) {
+        clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
+      setPolling(false);
+      setShowSync(true);
+    }
+  }, [polling, authStatus]);
 
   const handleSave = async () => {
     setSaving(true);

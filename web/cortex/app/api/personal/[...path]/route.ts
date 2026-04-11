@@ -14,8 +14,11 @@ async function proxy(req: NextRequest, path: string[]) {
       body,
       cache: 'no-store',
     });
-    const data = await res.json();
-    return NextResponse.json(data, { status: res.status });
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : null;
+    return data !== null
+      ? NextResponse.json(data, { status: res.status })
+      : new NextResponse(null, { status: res.status });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 502 });
   }

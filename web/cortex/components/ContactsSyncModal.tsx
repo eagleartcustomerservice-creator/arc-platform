@@ -36,7 +36,8 @@ export function ContactsSyncModal({ getSyncPreview, applySync, onClose }: Props)
     try {
       const mergeIds: [string, string][] = preview.duplicates
         .filter(d => mergeDecisions[d.local.id] === 'merge')
-        .map(d => [d.local.id, d.google.google_resource_name ?? '']);
+        .filter(d => d.google.google_resource_name)
+        .map(d => [d.local.id, d.google.google_resource_name!]);
       const res = await applySync({ import_new: importNew, apply_updates: applyUpdates, merge_ids: mergeIds });
       setResult(res);
     } catch (e) {
