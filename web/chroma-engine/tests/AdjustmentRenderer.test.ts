@@ -6,6 +6,7 @@ import {
   applyLevelsCpu,
   applyHueSatCpu,
   applyBrightnessContrastCpu,
+  ADJUSTMENT_DEFAULTS,
   type LevelsParams,
   type HueSatParams,
   type BrightnessContrastParams,
@@ -61,5 +62,21 @@ describe('AdjustmentRenderer CPU fallbacks', () => {
     const r = new AdjustmentRenderer();
     expect(r.getAvailableTypes()).toContain('levels');
     expect(r.getAvailableTypes()).toContain('hue_sat');
+  });
+});
+
+describe('ADJUSTMENT_DEFAULTS', () => {
+  it('has an identity entry for every AdjustmentType', () => {
+    expect(ADJUSTMENT_DEFAULTS.levels).toEqual({ blackPoint: 0, whitePoint: 255, gamma: 1.0 });
+    expect(ADJUSTMENT_DEFAULTS.hue_sat).toEqual({ hue: 0, saturation: 0, lightness: 0 });
+    expect(ADJUSTMENT_DEFAULTS.brightness_contrast).toEqual({ brightness: 0, contrast: 0 });
+    expect(ADJUSTMENT_DEFAULTS.color_balance).toEqual({
+      shadows: [0, 0, 0], midtones: [0, 0, 0], highlights: [0, 0, 0],
+    });
+    expect(ADJUSTMENT_DEFAULTS.vibrance).toEqual({ vibrance: 0, saturation: 0 });
+    expect(ADJUSTMENT_DEFAULTS.curves).toEqual({
+      composite: [[0,0],[255,255]], r: [[0,0],[255,255]],
+      g: [[0,0],[255,255]], b: [[0,0],[255,255]],
+    });
   });
 });

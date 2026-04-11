@@ -18,6 +18,20 @@ export interface CurvesParams {
   r: CurvePoint[]; g: CurvePoint[]; b: CurvePoint[];
 }
 
+export const ADJUSTMENT_DEFAULTS: Record<AdjustmentType, Record<string, unknown>> = {
+  levels:              { blackPoint: 0, whitePoint: 255, gamma: 1.0 },
+  hue_sat:             { hue: 0, saturation: 0, lightness: 0 },
+  brightness_contrast: { brightness: 0, contrast: 0 },
+  color_balance:       { shadows: [0, 0, 0], midtones: [0, 0, 0], highlights: [0, 0, 0] },
+  vibrance:            { vibrance: 0, saturation: 0 },
+  curves: {
+    composite: [[0, 0], [255, 255]],
+    r:         [[0, 0], [255, 255]],
+    g:         [[0, 0], [255, 255]],
+    b:         [[0, 0], [255, 255]],
+  },
+};
+
 const AVAILABLE_TYPES: AdjustmentType[] = [
   'levels', 'hue_sat', 'color_balance', 'brightness_contrast', 'vibrance', 'curves',
 ];

@@ -165,6 +165,11 @@ export class LayerManager {
     if (s) s.visible = visible;
   }
 
+  setAdjustmentParams(layerId: string, params: Record<string, unknown>): void {
+    const s = this.layers.get(layerId);
+    if (s) s.adjustmentParams = params;
+  }
+
   reorderLayers(orderedIds: string[]): void {
     this.order = orderedIds.filter(id => this.layers.has(id));
   }
