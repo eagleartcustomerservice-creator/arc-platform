@@ -12,6 +12,7 @@ import {
 } from './aiChatClient';
 
 export interface AIChatMessage {
+  id: string;
   role: 'user' | 'assistant';
   content: string;
   actions?: ActionTaken[];
@@ -52,12 +53,13 @@ export function useAIChat(): UseAIChatReturn {
       if (!sessionId || !text.trim()) return;
       setError(null);
       setSending(true);
-      setMessages((prev) => [...prev, { role: 'user', content: text }]);
+      setMessages((prev) => [...prev, { id: `${Date.now()}-user`, role: 'user', content: text }]);
       try {
         const resp = await apiSendMessage(sessionId, text);
         setMessages((prev) => [
           ...prev,
           {
+            id: `${Date.now()}-assistant`,
             role: 'assistant',
             content: resp.reply,
             actions: resp.actions_taken.length > 0 ? resp.actions_taken : undefined,

@@ -19,7 +19,11 @@ export function AIChatSidebar() {
     const text = draft.trim();
     if (!text || sending) return;
     setDraft('');
-    await sendMessage(text);
+    try {
+      await sendMessage(text);
+    } catch {
+      // error is surfaced via the hook's error state
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -87,9 +91,9 @@ export function AIChatSidebar() {
             Ask about your finances, calendar, or routine.
           </p>
         )}
-        {messages.map((msg, i) => (
+        {messages.map((msg) => (
           <div
-            key={i}
+            key={msg.id}
             className={['flex flex-col gap-0.5', msg.role === 'user' ? 'items-end' : 'items-start'].join(' ')}
           >
             <div
@@ -132,6 +136,7 @@ export function AIChatSidebar() {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={handleKeyDown}
+          aria-label="Message Cortex AI"
           placeholder="Ask anything…"
           rows={2}
           disabled={sending}
