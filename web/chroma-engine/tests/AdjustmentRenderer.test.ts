@@ -80,3 +80,13 @@ describe('ADJUSTMENT_DEFAULTS', () => {
     });
   });
 });
+
+describe('AdjustmentRenderer.applyGpu', () => {
+  it('does not throw when called without an engine (test env)', () => {
+    const r = new AdjustmentRenderer(); // no engine
+    expect(() => r.applyGpu(
+      null as any, null as any,
+      'hue_sat', { hue: 0, saturation: 0, lightness: 0 },
+    )).not.toThrow();
+  });
+});

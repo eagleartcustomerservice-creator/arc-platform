@@ -1,4 +1,5 @@
 // web/chroma-engine/src/AdjustmentRenderer.ts
+import type { EngineCore, FBO } from './EngineCore';
 
 export type AdjustmentType =
   | 'levels' | 'hue_sat' | 'color_balance' | 'brightness_contrast' | 'vibrance' | 'curves';
@@ -109,18 +110,348 @@ export function applyBrightnessContrastCpu(px: Uint8ClampedArray, p: BrightnessC
 }
 
 // ---------------------------------------------------------------------------
-// AdjustmentRenderer — manages GPU shader programs for WebGL adjustment passes.
-// In Phase 1 the GPU path is scaffolded; the CPU fallbacks are complete.
+// LUT interpolation for Curves
+// ---------------------------------------------------------------------------
+
+/**
+ * Interpolate sparse CurvePoint[] (each point is [input0-255, output0-255])
+ * into a 256-entry Uint8Array (values 0-255) suitable for GPU upload.
+ * Uses linear interpolation between control points (clamped at endpoints).
+ */
+export function interpolateCurveLUT(points: CurvePoint[]): Uint8Array {
+  const lut = new Uint8Array(256);
+  if (points.length === 0) {
+    for (let i = 0; i < 256; i++) lut[i] = i;
+    return lut;
+  }
+  const sorted = [...points].sort((a, b) => a[0] - b[0]);
+  for (let i = 0; i < 256; i++) {
+    const x = i;
+    if (x <= sorted[0][0]) {
+      lut[i] = Math.max(0, Math.min(255, Math.round(sorted[0][1])));
+    } else if (x >= sorted[sorted.length - 1][0]) {
+      lut[i] = Math.max(0, Math.min(255, Math.round(sorted[sorted.length - 1][1])));
+    } else {
+      // Find bracketing segment
+      let lo = sorted[0], hi = sorted[1];
+      for (let j = 1; j < sorted.length - 1; j++) {
+        if (sorted[j][0] <= x) { lo = sorted[j]; hi = sorted[j + 1]; }
+      }
+      const span = hi[0] - lo[0];
+      const t = span === 0 ? 0 : (x - lo[0]) / span;
+      lut[i] = Math.max(0, Math.min(255, Math.round(lo[1] + t * (hi[1] - lo[1]))));
+    }
+  }
+  return lut;
+}
+
+// ---------------------------------------------------------------------------
+// GLSL shader sources
+// ---------------------------------------------------------------------------
+
+const ADJ_VERT = `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 a_position;
+out vec2 v_uv;
+void main() {
+  v_uv = a_position * 0.5 + 0.5;
+  gl_Position = vec4(a_position, 0.0, 1.0);
+}`;
+
+const FRAG_LEVELS = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 fragColor;
+uniform sampler2D u_input;
+uniform float u_blackPoint;
+uniform float u_whitePoint;
+uniform float u_gamma;
+void main() {
+  vec4 c = texture(u_input, v_uv);
+  float range = max(u_whitePoint - u_blackPoint, 0.001);
+  c.rgb = clamp((c.rgb - u_blackPoint) / range, 0.0, 1.0);
+  c.rgb = pow(c.rgb, vec3(1.0 / u_gamma));
+  fragColor = c;
+}`;
+
+const FRAG_HUE_SAT = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 fragColor;
+uniform sampler2D u_input;
+uniform float u_hue;
+uniform float u_saturation;
+uniform float u_lightness;
+
+float hue2rgb(float p, float q, float t) {
+  if (t < 0.0) t += 1.0; if (t > 1.0) t -= 1.0;
+  if (t < 1.0/6.0) return p + (q - p) * 6.0 * t;
+  if (t < 0.5) return q;
+  if (t < 2.0/3.0) return p + (q - p) * (2.0/3.0 - t) * 6.0;
+  return p;
+}
+vec3 hsl2rgb(float h, float s, float l) {
+  if (s == 0.0) return vec3(l);
+  float q = l < 0.5 ? l * (1.0 + s) : l + s - l * s;
+  float p = 2.0 * l - q;
+  return vec3(hue2rgb(p, q, h + 1.0/3.0), hue2rgb(p, q, h), hue2rgb(p, q, h - 1.0/3.0));
+}
+vec3 rgb2hsl(vec3 c) {
+  float mx = max(max(c.r, c.g), c.b);
+  float mn = min(min(c.r, c.g), c.b);
+  float l = (mx + mn) * 0.5;
+  if (mx == mn) return vec3(0.0, 0.0, l);
+  float d = mx - mn;
+  float s = l > 0.5 ? d / (2.0 - mx - mn) : d / (mx + mn);
+  float h;
+  if (mx == c.r) h = (c.g - c.b) / d + (c.g < c.b ? 6.0 : 0.0);
+  else if (mx == c.g) h = (c.b - c.r) / d + 2.0;
+  else h = (c.r - c.g) / d + 4.0;
+  return vec3(h / 6.0, s, l);
+}
+void main() {
+  vec4 c = texture(u_input, v_uv);
+  vec3 hsl = rgb2hsl(c.rgb);
+  hsl.x = fract(hsl.x + u_hue / 360.0);
+  hsl.y = clamp(hsl.y + u_saturation / 100.0, 0.0, 1.0);
+  hsl.z = clamp(hsl.z + u_lightness / 100.0, 0.0, 1.0);
+  fragColor = vec4(hsl2rgb(hsl.x, hsl.y, hsl.z), c.a);
+}`;
+
+const FRAG_BRIGHTNESS_CONTRAST = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 fragColor;
+uniform sampler2D u_input;
+uniform float u_brightness;
+uniform float u_contrast;
+void main() {
+  vec4 c = texture(u_input, v_uv);
+  c.rgb = clamp(c.rgb + u_brightness / 100.0, 0.0, 1.0);
+  float con = u_contrast / 100.0 + 1.0;
+  c.rgb = clamp((c.rgb - 0.5) * con + 0.5, 0.0, 1.0);
+  fragColor = c;
+}`;
+
+const FRAG_COLOR_BALANCE = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 fragColor;
+uniform sampler2D u_input;
+uniform vec3 u_shadows;
+uniform vec3 u_midtones;
+uniform vec3 u_highlights;
+void main() {
+  vec4 c = texture(u_input, v_uv);
+  float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+  float sm = clamp(1.0 - lum * 2.0, 0.0, 1.0);
+  float hm = clamp(lum * 2.0 - 1.0, 0.0, 1.0);
+  float mm = 1.0 - sm - hm;
+  c.rgb += u_shadows * sm / 100.0 + u_midtones * mm / 100.0 + u_highlights * hm / 100.0;
+  c.rgb = clamp(c.rgb, 0.0, 1.0);
+  fragColor = c;
+}`;
+
+const FRAG_VIBRANCE = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 fragColor;
+uniform sampler2D u_input;
+uniform float u_vibrance;
+uniform float u_saturation;
+void main() {
+  vec4 c = texture(u_input, v_uv);
+  float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+  c.rgb = mix(vec3(lum), c.rgb, 1.0 + u_saturation / 100.0);
+  float mx = max(max(c.r, c.g), c.b);
+  float mn = min(min(c.r, c.g), c.b);
+  float sat = mx - mn;
+  c.rgb = mix(vec3(dot(c.rgb, vec3(0.2126, 0.7152, 0.0722))), c.rgb, 1.0 + (1.0 - sat) * u_vibrance / 100.0);
+  c.rgb = clamp(c.rgb, 0.0, 1.0);
+  fragColor = c;
+}`;
+
+const FRAG_CURVES = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 fragColor;
+uniform sampler2D u_input;
+uniform sampler2D u_lut_r;
+uniform sampler2D u_lut_g;
+uniform sampler2D u_lut_b;
+uniform sampler2D u_lut_c;
+float sampleLut(sampler2D lut, float v) {
+  return texture(lut, vec2(clamp(v, 0.0, 1.0), 0.5)).r;
+}
+void main() {
+  vec4 c = texture(u_input, v_uv);
+  c.r = sampleLut(u_lut_r, c.r);
+  c.g = sampleLut(u_lut_g, c.g);
+  c.b = sampleLut(u_lut_b, c.b);
+  c.r = sampleLut(u_lut_c, c.r);
+  c.g = sampleLut(u_lut_c, c.g);
+  c.b = sampleLut(u_lut_c, c.b);
+  fragColor = c;
+}`;
+
+// ---------------------------------------------------------------------------
+// AdjustmentRenderer
 // ---------------------------------------------------------------------------
 
 export class AdjustmentRenderer {
+  private engine: EngineCore | null;
+  private programs = new Map<AdjustmentType, WebGLProgram>();
+  private vao: WebGLVertexArrayObject | null = null;
+  private vbo: WebGLBuffer | null = null;
+  // Curves LUT textures: composite, r, g, b
+  private lutTextures: [WebGLTexture, WebGLTexture, WebGLTexture, WebGLTexture] | null = null;
+
+  constructor(engine?: EngineCore) {
+    this.engine = engine ?? null;
+    if (engine) {
+      const { gl } = engine;
+      const positions = new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]);
+      this.vao = gl.createVertexArray()!;
+      this.vbo = gl.createBuffer()!;
+      gl.bindVertexArray(this.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindVertexArray(null);
+    }
+  }
+
   getAvailableTypes(): AdjustmentType[] {
     return [...AVAILABLE_TYPES];
   }
 
-  // GPU implementation wired in Phase 2 when AdjustmentLayer UI is built.
-  // Stub here so the class is importable and testable.
-  applyGpu(_gl: WebGL2RenderingContext, _type: AdjustmentType, _params: unknown): void {
-    // Phase 2: compile and run the matching GLSL shader pass
+  applyGpu(
+    inputFbo: FBO,
+    outputFbo: FBO,
+    type: AdjustmentType,
+    params: Record<string, unknown>,
+  ): void {
+    if (!this.engine || !this.vao) return;
+    const { gl } = this.engine;
+
+    const prog = this._getProgram(type);
+    gl.useProgram(prog);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, outputFbo.framebuffer);
+    gl.viewport(0, 0, outputFbo.width, outputFbo.height);
+    gl.disable(gl.BLEND);
+
+    // Bind input texture to unit 0
+    gl.uniform1i(gl.getUniformLocation(prog, 'u_input'), 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, inputFbo.texture);
+
+    // Set type-specific uniforms
+    if (type === 'levels') {
+      const p = params as unknown as LevelsParams;
+      gl.uniform1f(gl.getUniformLocation(prog, 'u_blackPoint'), p.blackPoint / 255);
+      gl.uniform1f(gl.getUniformLocation(prog, 'u_whitePoint'), p.whitePoint / 255);
+      gl.uniform1f(gl.getUniformLocation(prog, 'u_gamma'), Math.max(0.01, p.gamma));
+    } else if (type === 'hue_sat') {
+      const p = params as unknown as HueSatParams;
+      gl.uniform1f(gl.getUniformLocation(prog, 'u_hue'), p.hue);
+      gl.uniform1f(gl.getUniformLocation(prog, 'u_saturation'), p.saturation);
+      gl.uniform1f(gl.getUniformLocation(prog, 'u_lightness'), p.lightness);
+    } else if (type === 'brightness_contrast') {
+      const p = params as unknown as BrightnessContrastParams;
+      gl.uniform1f(gl.getUniformLocation(prog, 'u_brightness'), p.brightness);
+      gl.uniform1f(gl.getUniformLocation(prog, 'u_contrast'), p.contrast);
+    } else if (type === 'color_balance') {
+      const p = params as unknown as ColorBalanceParams;
+      gl.uniform3fv(gl.getUniformLocation(prog, 'u_shadows'), p.shadows);
+      gl.uniform3fv(gl.getUniformLocation(prog, 'u_midtones'), p.midtones);
+      gl.uniform3fv(gl.getUniformLocation(prog, 'u_highlights'), p.highlights);
+    } else if (type === 'vibrance') {
+      const p = params as unknown as VibranceParams;
+      gl.uniform1f(gl.getUniformLocation(prog, 'u_vibrance'), p.vibrance);
+      gl.uniform1f(gl.getUniformLocation(prog, 'u_saturation'), p.saturation);
+    } else if (type === 'curves') {
+      const p = params as unknown as CurvesParams;
+      const [tc, tr, tg, tb] = this._getLutTextures(p);
+      gl.uniform1i(gl.getUniformLocation(prog, 'u_lut_c'), 1);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, tc);
+      gl.uniform1i(gl.getUniformLocation(prog, 'u_lut_r'), 2);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, tr);
+      gl.uniform1i(gl.getUniformLocation(prog, 'u_lut_g'), 3);
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, tg);
+      gl.uniform1i(gl.getUniformLocation(prog, 'u_lut_b'), 4);
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, tb);
+    }
+
+    gl.bindVertexArray(this.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.bindVertexArray(null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  private _getProgram(type: AdjustmentType): WebGLProgram {
+    const cached = this.programs.get(type);
+    if (cached) return cached;
+    const frags: Record<AdjustmentType, string> = {
+      levels: FRAG_LEVELS,
+      hue_sat: FRAG_HUE_SAT,
+      brightness_contrast: FRAG_BRIGHTNESS_CONTRAST,
+      color_balance: FRAG_COLOR_BALANCE,
+      vibrance: FRAG_VIBRANCE,
+      curves: FRAG_CURVES,
+    };
+    const prog = this.engine!.createProgram(ADJ_VERT, frags[type]);
+    this.programs.set(type, prog);
+    return prog;
+  }
+
+  private _getLutTextures(
+    p: CurvesParams,
+  ): [WebGLTexture, WebGLTexture, WebGLTexture, WebGLTexture] {
+    if (!this.lutTextures) {
+      const { gl } = this.engine!;
+      this.lutTextures = [
+        this._makeLutTex(gl),
+        this._makeLutTex(gl),
+        this._makeLutTex(gl),
+        this._makeLutTex(gl),
+      ];
+    }
+    const { gl } = this.engine!;
+    const channels: CurvePoint[][] = [p.composite, p.r, p.g, p.b];
+    for (let i = 0; i < 4; i++) {
+      const lut = interpolateCurveLUT(channels[i]);
+      gl.bindTexture(gl.TEXTURE_2D, this.lutTextures[i]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 1, 0, gl.RED, gl.UNSIGNED_BYTE, lut);
+    }
+    return this.lutTextures;
+  }
+
+  private _makeLutTex(gl: WebGL2RenderingContext): WebGLTexture {
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return tex;
+  }
+
+  destroy(): void {
+    if (!this.engine) return;
+    const { gl } = this.engine;
+    for (const prog of this.programs.values()) gl.deleteProgram(prog);
+    this.programs.clear();
+    if (this.lutTextures) {
+      for (const t of this.lutTextures) gl.deleteTexture(t);
+      this.lutTextures = null;
+    }
+    if (this.vao) gl.deleteVertexArray(this.vao);
+    if (this.vbo) gl.deleteBuffer(this.vbo);
   }
 }
