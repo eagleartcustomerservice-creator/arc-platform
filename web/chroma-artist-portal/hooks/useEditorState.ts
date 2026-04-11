@@ -40,6 +40,9 @@ export interface Layer {
   opacity: number;
   blendMode: BlendMode;
   visible: boolean;
+  layerType?: 'raster' | 'adjustment';
+  adjustmentType?: import('@arc/chroma-engine').AdjustmentType;
+  adjustmentParams?: Record<string, unknown>;
 }
 
 export interface UndoEntry {
@@ -143,6 +146,28 @@ export function useEditorState(docWidth: number, docHeight: number) {
     setActiveLayerIdState(layer.id);
   }, []);
 
+  const addAdjustmentLayer = useCallback((
+    type: import('@arc/chroma-engine').AdjustmentType,
+    params: Record<string, unknown>,
+  ) => {
+    const layer: Layer = {
+      id: `adj-${Date.now()}-${layerCounter++}`,
+      name: type.replace('_', '/').replace(/\b\w/g, c => c.toUpperCase()),
+      opacity: 100,
+      blendMode: 'normal',
+      visible: true,
+      layerType: 'adjustment',
+      adjustmentType: type,
+      adjustmentParams: params,
+    };
+    setLayers_state(prev => [...prev, layer]);
+    setActiveLayerIdState(layer.id);
+  }, []);
+
+  const updateAdjustmentParams = useCallback((id: string, params: Record<string, unknown>) => {
+    setLayers_state(prev => prev.map(l => l.id === id ? { ...l, adjustmentParams: params } : l));
+  }, []);
+
   const setLayers = useCallback((incoming: Layer[]) => {
     setLayers_state(incoming);
     if (incoming.length > 0) {
@@ -235,7 +260,8 @@ export function useEditorState(docWidth: number, docHeight: number) {
     foregroundColor, setForegroundColor,
     swatches, addSwatch, removeSwatch,
     layers, activeLayerId,
-    addLayer, setLayers, deleteLayer, setActiveLayerId,
+    addLayer, addAdjustmentLayer, setLayers, deleteLayer, setActiveLayerId,
+    updateAdjustmentParams,
     reorderLayer, setLayerOpacity, setLayerBlendMode,
     toggleLayerVisibility, renameLayer,
     undoStack, redoStack,
