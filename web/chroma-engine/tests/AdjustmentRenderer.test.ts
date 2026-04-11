@@ -7,6 +7,7 @@ import {
   applyHueSatCpu,
   applyBrightnessContrastCpu,
   ADJUSTMENT_DEFAULTS,
+  interpolateCurveLUT,
   type LevelsParams,
   type HueSatParams,
   type BrightnessContrastParams,
@@ -88,5 +89,50 @@ describe('AdjustmentRenderer.applyGpu', () => {
       null as any, null as any,
       'hue_sat', { hue: 0, saturation: 0, lightness: 0 },
     )).not.toThrow();
+  });
+});
+
+describe('interpolateCurveLUT', () => {
+  it('identity curve: [[0,0],[255,255]] produces lut[i] === i for all i', () => {
+    const lut = interpolateCurveLUT([[0, 0], [255, 255]]);
+    expect(lut.length).toBe(256);
+    for (let i = 0; i < 256; i++) {
+      expect(lut[i]).toBe(i);
+    }
+  });
+
+  it('empty points: produces identity lut', () => {
+    const lut = interpolateCurveLUT([]);
+    for (let i = 0; i < 256; i++) expect(lut[i]).toBe(i);
+  });
+
+  it('single point at 128,0 clamps below and extrapolates', () => {
+    const lut = interpolateCurveLUT([[128, 0]]);
+    // Only one point — all values clamp to that output
+    for (let i = 0; i < 256; i++) expect(lut[i]).toBe(0);
+  });
+
+  it('two-point invert curve [[0,255],[255,0]] produces lut[i] === 255-i', () => {
+    const lut = interpolateCurveLUT([[0, 255], [255, 0]]);
+    expect(lut[0]).toBe(255);
+    expect(lut[255]).toBe(0);
+    expect(lut[128]).toBeCloseTo(127, 0);
+  });
+
+  it('midpoint boost [[0,0],[128,200],[255,255]] brightens midtones', () => {
+    const lut = interpolateCurveLUT([[0, 0], [128, 200], [255, 255]]);
+    expect(lut[0]).toBe(0);
+    expect(lut[128]).toBe(200);
+    expect(lut[255]).toBe(255);
+    // Midtone (64) should be brighter than identity
+    expect(lut[64]).toBeGreaterThan(64);
+  });
+
+  it('all values clamped to 0-255 range', () => {
+    const lut = interpolateCurveLUT([[0, 0], [255, 255]]);
+    for (const v of lut) {
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(255);
+    }
   });
 });
