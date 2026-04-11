@@ -838,7 +838,7 @@ export function CmaCanvas({
         if (!selection || !activeLayerId) return;
         const before = layerMgr.serialize(activeLayerId);
         const pixels = new Uint8Array(before);
-        applySelectionMask(pixels, selection, docWidth, docHeight);
+        fillSelectionPixels(pixels, selection, 0, 0, 0, 0, docWidth, docHeight);
         layerMgr.loadLayer(activeLayerId, pixels, engine.gl);
         onStrokeEnd?.({ layerId: activeLayerId, pixels: before });
         autoSave.markDirty(activeLayerId);
@@ -901,7 +901,7 @@ export function CmaCanvas({
         const before = layerMgr.serialize(activeLayerId);
         const moveBuffer = extractRegionPixels(before, selection, docWidth, docHeight);
         const cutPixels = new Uint8Array(before);
-        applySelectionMask(cutPixels, selection, docWidth, docHeight);
+        fillSelectionPixels(cutPixels, selection, 0, 0, 0, 0, docWidth, docHeight);
         layerMgr.loadLayer(activeLayerId, cutPixels, engine.gl);
 
         return {
