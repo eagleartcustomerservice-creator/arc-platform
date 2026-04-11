@@ -66,7 +66,7 @@ export function FinanceGoals({ finance, addingOpen, setAddingOpen }: Props) {
 
   const handleDeposit = async (id: string) => {
     const amount = parseFloat(depositAmount);
-    if (isNaN(amount) || amount <= 0) return;
+    if (isNaN(amount) || amount <= 0 || !depositDate) return;
     setDepositSubmitting(true);
     try {
       await depositToGoal(id, amount, depositDate);
