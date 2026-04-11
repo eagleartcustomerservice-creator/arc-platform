@@ -266,7 +266,7 @@ void main() {
   float mx = max(max(c.r, c.g), c.b);
   float mn = min(min(c.r, c.g), c.b);
   float sat = mx - mn;
-  c.rgb = mix(vec3(dot(c.rgb, vec3(0.2126, 0.7152, 0.0722))), c.rgb, 1.0 + (1.0 - sat) * u_vibrance / 100.0);
+  c.rgb = mix(vec3(lum), c.rgb, 1.0 + (1.0 - sat) * u_vibrance / 100.0);
   c.rgb = clamp(c.rgb, 0.0, 1.0);
   fragColor = c;
 }`;
@@ -285,12 +285,12 @@ float sampleLut(sampler2D lut, float v) {
 }
 void main() {
   vec4 c = texture(u_input, v_uv);
-  c.r = sampleLut(u_lut_r, c.r);
-  c.g = sampleLut(u_lut_g, c.g);
-  c.b = sampleLut(u_lut_b, c.b);
   c.r = sampleLut(u_lut_c, c.r);
   c.g = sampleLut(u_lut_c, c.g);
   c.b = sampleLut(u_lut_c, c.b);
+  c.r = sampleLut(u_lut_r, c.r);
+  c.g = sampleLut(u_lut_g, c.g);
+  c.b = sampleLut(u_lut_b, c.b);
   fragColor = c;
 }`;
 
@@ -451,7 +451,7 @@ export class AdjustmentRenderer {
       for (const t of this.lutTextures) gl.deleteTexture(t);
       this.lutTextures = null;
     }
-    if (this.vao) gl.deleteVertexArray(this.vao);
-    if (this.vbo) gl.deleteBuffer(this.vbo);
+    if (this.vao) { gl.deleteVertexArray(this.vao); this.vao = null; }
+    if (this.vbo) { gl.deleteBuffer(this.vbo); this.vbo = null; }
   }
 }
