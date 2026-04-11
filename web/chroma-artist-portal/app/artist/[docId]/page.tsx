@@ -85,9 +85,9 @@ export default function EditorPage() {
         if (state.selection) { selectionOpsRef.current?.deleteContents(); }
         return;
       }
-      if (meta && !e.shiftKey && e.key === 'c') { selectionOpsRef.current?.copyContents(); return; }
-      if (meta && !e.shiftKey && e.key === 'x') { selectionOpsRef.current?.cutContents(); return; }
-      if (meta && !e.shiftKey && e.key === 'v') { selectionOpsRef.current?.pasteContents(); return; }
+      if (meta && !e.shiftKey && e.key === 'c') { e.preventDefault(); selectionOpsRef.current?.copyContents(); return; }
+      if (meta && !e.shiftKey && e.key === 'x') { e.preventDefault(); selectionOpsRef.current?.cutContents(); return; }
+      if (meta && !e.shiftKey && e.key === 'v') { e.preventDefault(); selectionOpsRef.current?.pasteContents(); return; }
       if (meta && e.shiftKey && (e.key === 'I' || e.key === 'i')) {
         e.preventDefault();
         selectionOpsRef.current?.invertSelection();
@@ -96,7 +96,7 @@ export default function EditorPage() {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [doc, state, selectionOpsRef]);
+  }, [doc, state]);
 
   if (loading) {
     return (
