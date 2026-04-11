@@ -31,7 +31,7 @@ export function FinanceBudget({ finance, addingOpen, setAddingOpen }: Props) {
 
   const handleAdd = async () => {
     const monthly_limit = parseFloat(addLimit);
-    if (isNaN(monthly_limit) || monthly_limit <= 0 || !addCategory) return;
+    if (isNaN(monthly_limit) || monthly_limit <= 0 || !addCategory.trim()) return;
     setSubmitting(true);
     try {
       await addBudget({ category: addCategory, monthly_limit, color: addColor });
@@ -48,12 +48,12 @@ export function FinanceBudget({ finance, addingOpen, setAddingOpen }: Props) {
   const spending = useMemo(() => {
     const result: Record<string, number> = {};
     for (const txn of transactions) {
-      if (txn.type === 'expense') {
+      if (txn.type === 'expense' && txn.date.startsWith(selectedMonth)) {
         result[txn.category] = (result[txn.category] ?? 0) + txn.amount;
       }
     }
     return result;
-  }, [transactions]);
+  }, [transactions, selectedMonth]);
 
   return (
     <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
@@ -113,7 +113,7 @@ export function FinanceBudget({ finance, addingOpen, setAddingOpen }: Props) {
           ? Math.min((spent / budget.monthly_limit) * 100, 100)
           : 0;
         const over = spent > budget.monthly_limit;
-        const barColor = over ? '#ef4444' : COLOR_HEX[budget.color];
+        const barColor = over ? '#ef4444' : (COLOR_HEX[budget.color] ?? '#3b82f6');
 
         return (
           <div key={budget.id} className="group bg-white/5 rounded-lg p-3">
@@ -130,7 +130,7 @@ export function FinanceBudget({ finance, addingOpen, setAddingOpen }: Props) {
               <button
                 onClick={() => removeBudget(budget.id)}
                 className="opacity-0 group-hover:opacity-100 text-white/20 hover:text-red-400 text-[12px] transition-all"
-                aria-label={`Remove ${budget.category} budget`}
+                aria-label={`delete ${budget.category} budget`}
               >
                 ×
               </button>
