@@ -6,6 +6,7 @@ import { PersonalCanvasContent } from './PersonalCanvasContent';
 import { StoryboardContent } from './StoryboardContent';
 import { CalendarContent } from './CalendarContent';
 import { RoutineContent } from './RoutineContent';
+import { FinanceContent } from './FinanceContent';
 
 type Tab = 'canvas' | 'calendar' | 'storyboard' | 'finance' | 'routine';
 
@@ -14,7 +15,7 @@ const TABS: { id: Tab; label: string; warn?: boolean }[] = [
   { id: 'storyboard', label: 'Storyboard' },
   { id: 'calendar',   label: 'Calendar'   },
   { id: 'routine',    label: 'Routine',   warn: true },
-  { id: 'finance',    label: 'Finance',   warn: true },
+  { id: 'finance',    label: 'Finance' },
 ];
 
 function StubTab({ name }: { name: string }) {
@@ -105,7 +106,7 @@ export function PersonalCanvasModal() {
         {activeTab === 'canvas'     && <PersonalCanvasContent />}
         {activeTab === 'calendar'   && <CalendarContent />}
         {activeTab === 'storyboard' && <StoryboardContent entries={storyboard} />}
-        {activeTab === 'finance'    && <StubTab name="Finance"    />}
+        {activeTab === 'finance'    && <FinanceContent />}
         {activeTab === 'routine'    && <RoutineContent />}
       </div>
     </div>
