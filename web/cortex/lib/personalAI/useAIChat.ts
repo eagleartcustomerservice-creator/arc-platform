@@ -50,7 +50,11 @@ export function useAIChat(): UseAIChatReturn {
 
   const sendMessage = useCallback(
     async (text: string) => {
-      if (!sessionId || !text.trim()) return;
+      if (!sessionId) {
+        setError('Session not ready — please interact with the canvas first.');
+        return;
+      }
+      if (!text.trim()) return;
       setError(null);
       setSending(true);
       setMessages((prev) => [...prev, { id: `${Date.now()}-user`, role: 'user', content: text }]);
