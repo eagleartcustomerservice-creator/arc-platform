@@ -89,60 +89,105 @@ export function useFinance(): UseFinanceReturn {
   const setMonth = useCallback((m: string) => setSelectedMonth(m), []);
 
   const addTransaction = useCallback(async (data: Omit<Transaction, 'id'>) => {
-    const txn = await createTransaction(data);
-    setTransactions((prev) => [txn, ...prev]);
-    const sum = await getSummary(selectedMonth);
-    setSummary(sum);
+    setError(null);
+    try {
+      const txn = await createTransaction(data);
+      setTransactions((prev) => [txn, ...prev]);
+      const sum = await getSummary(selectedMonth);
+      setSummary(sum);
+    } catch (e) {
+      setError(String(e));
+    }
   }, [selectedMonth]);
 
   const removeTransaction = useCallback(async (id: string) => {
-    await deleteTransaction(id);
-    setTransactions((prev) => prev.filter((t) => t.id !== id));
-    const sum = await getSummary(selectedMonth);
-    setSummary(sum);
+    setError(null);
+    try {
+      await deleteTransaction(id);
+      setTransactions((prev) => prev.filter((t) => t.id !== id));
+      const sum = await getSummary(selectedMonth);
+      setSummary(sum);
+    } catch (e) {
+      setError(String(e));
+    }
   }, [selectedMonth]);
 
   const addBudget = useCallback(async (data: Omit<Budget, 'id'>) => {
-    const b = await createBudget(data);
-    setBudgets((prev) => [...prev, b]);
+    setError(null);
+    try {
+      const b = await createBudget(data);
+      setBudgets((prev) => [...prev, b]);
+    } catch (e) {
+      setError(String(e));
+    }
   }, []);
 
   const removeBudget = useCallback(async (id: string) => {
-    await deleteBudget(id);
-    setBudgets((prev) => prev.filter((b) => b.id !== id));
+    setError(null);
+    try {
+      await deleteBudget(id);
+      setBudgets((prev) => prev.filter((b) => b.id !== id));
+    } catch (e) {
+      setError(String(e));
+    }
   }, []);
 
   const addGoal = useCallback(
     async (data: Pick<Goal, 'title' | 'target_amount' | 'color'>) => {
-      const g = await createGoal(data);
-      setGoals((prev) => [...prev, g]);
+      setError(null);
+      try {
+        const g = await createGoal(data);
+        setGoals((prev) => [...prev, g]);
+      } catch (e) {
+        setError(String(e));
+      }
     },
     [],
   );
 
   const depositToGoal = useCallback(
     async (id: string, amount: number, date: string) => {
-      const updated = await apiDepositGoal(id, amount, date);
-      setGoals((prev) => prev.map((g) => (g.id === id ? updated : g)));
-      const sum = await getSummary(selectedMonth);
-      setSummary(sum);
+      setError(null);
+      try {
+        const updated = await apiDepositGoal(id, amount, date);
+        setGoals((prev) => prev.map((g) => (g.id === id ? updated : g)));
+        const sum = await getSummary(selectedMonth);
+        setSummary(sum);
+      } catch (e) {
+        setError(String(e));
+      }
     },
     [selectedMonth],
   );
 
   const removeGoal = useCallback(async (id: string) => {
-    await deleteGoal(id);
-    setGoals((prev) => prev.filter((g) => g.id !== id));
+    setError(null);
+    try {
+      await deleteGoal(id);
+      setGoals((prev) => prev.filter((g) => g.id !== id));
+    } catch (e) {
+      setError(String(e));
+    }
   }, []);
 
   const addRecurring = useCallback(async (data: Omit<RecurringTemplate, 'id'>) => {
-    const r = await createRecurring(data);
-    setRecurring((prev) => [...prev, r]);
+    setError(null);
+    try {
+      const r = await createRecurring(data);
+      setRecurring((prev) => [...prev, r]);
+    } catch (e) {
+      setError(String(e));
+    }
   }, []);
 
   const removeRecurring = useCallback(async (id: string) => {
-    await deleteRecurring(id);
-    setRecurring((prev) => prev.filter((r) => r.id !== id));
+    setError(null);
+    try {
+      await deleteRecurring(id);
+      setRecurring((prev) => prev.filter((r) => r.id !== id));
+    } catch (e) {
+      setError(String(e));
+    }
   }, []);
 
   return {
