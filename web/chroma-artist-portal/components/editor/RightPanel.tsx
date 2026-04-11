@@ -1,6 +1,8 @@
 'use client';
+import { useState, useEffect } from 'react';
 import { ColorPanel, hsbToHex } from './ColorPanel';
 import { LayersPanel } from './LayersPanel';
+import { AdjustmentPanel } from './AdjustmentPanel';
 import type { HsbColor, Layer, BlendMode } from '@/hooks/useEditorState';
 
 interface Props {
@@ -22,6 +24,9 @@ interface Props {
   onLayerVisibility: (id: string) => void;
   onLayerRename: (id: string, name: string) => void;
   getLayerTexture: (id: string) => WebGLTexture | null;
+  // Adjustment
+  selectedLayer?: Layer | null;
+  onUpdateAdjustmentParams?: (layerId: string, params: Record<string, unknown>) => void;
 }
 
 export function RightPanel(props: Props) {
@@ -30,7 +35,17 @@ export function RightPanel(props: Props) {
     layers, activeLayerId, onLayerSelect, onLayerAdd, onLayerDelete,
     onLayerReorder, onLayerOpacity, onLayerBlendMode, onLayerVisibility,
     onLayerRename, getLayerTexture,
+    selectedLayer, onUpdateAdjustmentParams,
   } = props;
+
+  const [activeTab, setActiveTab] = useState<'layers' | 'adjust'>('layers');
+
+  useEffect(() => {
+    if (selectedLayer?.layerType === 'adjustment') setActiveTab('adjust');
+  }, [selectedLayer]);
+
+  const isAdjustmentSelected = selectedLayer?.layerType === 'adjustment';
+  const adjustDisabled = !isAdjustmentSelected;
 
   return (
     <div className="w-56 bg-arc-bg-1 border-l border-arc-border-1 shrink-0 flex flex-col overflow-hidden">
@@ -48,21 +63,71 @@ export function RightPanel(props: Props) {
         />
       </div>
 
-      {/* Layers section */}
+      {/* Layers/Adjust section */}
       <div className="h-56 overflow-hidden flex flex-col">
-        <LayersPanel
-          layers={layers}
-          activeLayerId={activeLayerId}
-          onSelect={onLayerSelect}
-          onAdd={onLayerAdd}
-          onDelete={onLayerDelete}
-          onReorder={onLayerReorder}
-          onOpacityChange={onLayerOpacity}
-          onBlendModeChange={onLayerBlendMode}
-          onVisibilityToggle={onLayerVisibility}
-          onRename={onLayerRename}
-          getLayerTexture={getLayerTexture}
-        />
+        {/* Tab bar */}
+        <div
+          className="flex shrink-0 border-b border-arc-border-1"
+          style={{ background: '#1a1a1a' }}
+        >
+          <button
+            className="flex-1 py-1.5 text-[0.6rem] font-semibold uppercase tracking-wide transition-colors"
+            style={
+              activeTab === 'layers'
+                ? { borderBottom: '2px solid #67e8f9', background: '#222', color: '#67e8f9' }
+                : { borderBottom: '2px solid transparent', color: '#888' }
+            }
+            onClick={() => setActiveTab('layers')}
+          >
+            Layers
+          </button>
+          <button
+            className="flex-1 py-1.5 text-[0.6rem] font-semibold uppercase tracking-wide transition-colors"
+            style={
+              adjustDisabled
+                ? { borderBottom: '2px solid transparent', color: '#555', cursor: 'not-allowed' }
+                : activeTab === 'adjust'
+                ? { borderBottom: '2px solid #67e8f9', background: '#222', color: '#67e8f9' }
+                : { borderBottom: '2px solid transparent', color: '#888' }
+            }
+            disabled={adjustDisabled}
+            data-disabled={adjustDisabled ? 'true' : undefined}
+            onClick={() => { if (!adjustDisabled) setActiveTab('adjust'); }}
+          >
+            Adjust
+          </button>
+        </div>
+
+        {/* Tab content */}
+        {activeTab === 'layers' ? (
+          <LayersPanel
+            layers={layers}
+            activeLayerId={activeLayerId}
+            onSelect={onLayerSelect}
+            onAdd={onLayerAdd}
+            onDelete={onLayerDelete}
+            onReorder={onLayerReorder}
+            onOpacityChange={onLayerOpacity}
+            onBlendModeChange={onLayerBlendMode}
+            onVisibilityToggle={onLayerVisibility}
+            onRename={onLayerRename}
+            getLayerTexture={getLayerTexture}
+          />
+        ) : (
+          <div className="flex-1 overflow-y-auto">
+            {selectedLayer?.adjustmentType && selectedLayer?.adjustmentParams != null ? (
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (AdjustmentPanel as any)({
+                type: selectedLayer.adjustmentType,
+                params: selectedLayer.adjustmentParams,
+                onChange: (newParams: Record<string, unknown>) =>
+                  onUpdateAdjustmentParams?.(selectedLayer.id, newParams),
+              })
+            ) : (
+              <p className="text-[0.65rem] text-arc-text-3 px-3 py-4">Select an adjustment layer</p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
