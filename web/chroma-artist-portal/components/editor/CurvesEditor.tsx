@@ -48,8 +48,19 @@ function distToSegment(
   return dist(px, py, ax + t * dx, ay + t * dy);
 }
 
-function sortedPoints(points: CurvePoint[]): CurvePoint[] {
-  return [...points].sort((a, b) => a[0] - b[0]);
+/**
+ * Sort points by input value and return both the sorted array and a mapping
+ * from sorted index → original index (stable, no value-equality lookup).
+ */
+function sortedWithPermutation(points: CurvePoint[]): {
+  sorted: CurvePoint[];
+  origIdxOf: (sortedIdx: number) => number;
+} {
+  const indexed = points.map((p, i) => [i, p] as [number, CurvePoint]);
+  indexed.sort((a, b) => a[1][0] - b[1][0]);
+  const sorted = indexed.map(([, p]) => p);
+  const origIdxOf = (sortedIdx: number) => indexed[sortedIdx][0];
+  return { sorted, origIdxOf };
 }
 
 export function CurvesEditor({ params, onChange, histogram }: Props) {
@@ -117,8 +128,8 @@ export function CurvesEditor({ params, onChange, histogram }: Props) {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // 4. Curve polyline
-    const sorted = sortedPoints(points);
+    // 4. Curve polyline — sort using permutation for stable index mapping
+    const { sorted, origIdxOf } = sortedWithPermutation(points);
     const poly = buildPolyline(sorted, size);
     if (poly.length >= 2) {
       ctx.strokeStyle = color;
@@ -131,13 +142,9 @@ export function CurvesEditor({ params, onChange, histogram }: Props) {
       ctx.stroke();
     }
 
-    // 5. Control points
-    const sortedOriginalIdxMap: number[] = sorted.map(sp =>
-      points.findIndex(p => p[0] === sp[0] && p[1] === sp[1]),
-    );
-
+    // 5. Control points — use permutation mapping for active highlight
     poly.forEach(({ x, y }, si) => {
-      const origIdx = sortedOriginalIdxMap[si];
+      const origIdx = origIdxOf(si);
       const isActive = origIdx === activePointIdx;
       ctx.beginPath();
       ctx.arc(x, y, 4, 0, Math.PI * 2);
@@ -149,7 +156,7 @@ export function CurvesEditor({ params, onChange, histogram }: Props) {
     });
   }, [params, activeChannel, activePointIdx, getCanvasSize, histogram]);
 
-  const getPixelCoords = (e: React.MouseEvent<HTMLCanvasElement>): { px: number; py: number; size: number } => {
+  const getPixelCoords = (e: React.PointerEvent<HTMLCanvasElement>): { px: number; py: number; size: number } => {
     const canvas = canvasRef.current!;
     const rect = canvas.getBoundingClientRect();
     const size = getCanvasSize();
@@ -158,18 +165,17 @@ export function CurvesEditor({ params, onChange, histogram }: Props) {
     return { px, py, size };
   };
 
-  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    try { canvasRef.current?.setPointerCapture(e.pointerId); } catch { /* jsdom: not implemented */ }
     const { px, py, size } = getPixelCoords(e);
     const points = params[activeChannel];
-    const sorted = sortedPoints(points);
+    const { sorted, origIdxOf } = sortedWithPermutation(points);
     const poly = buildPolyline(sorted, size);
 
     // Check if near an existing point
     for (let i = 0; i < poly.length; i++) {
       if (dist(px, py, poly[i].x, poly[i].y) <= 8) {
-        // Find original index
-        const sp = sorted[i];
-        const origIdx = points.findIndex(p => p[0] === sp[0] && p[1] === sp[1]);
+        const origIdx = origIdxOf(i);
         setActivePointIdx(origIdx);
         dragRef.current = { pointIdx: origIdx };
         return;
@@ -192,54 +198,57 @@ export function CurvesEditor({ params, onChange, histogram }: Props) {
         Math.max(0, Math.min(255, inputVal)),
         Math.max(0, Math.min(255, outputVal)),
       ];
-      const newPoints = sortedPoints([...points, newPoint]);
-      const newIdx = newPoints.findIndex(p => p[0] === newPoint[0] && p[1] === newPoint[1]);
+      // After adding the new point, sort to find the new point's index in the original array
+      // We append and then sort; the new point lands at index `points.length` before sort
+      const newPoints = [...points, newPoint];
+      const { sorted: newSorted, origIdxOf: newOrigIdxOf } = sortedWithPermutation(newPoints);
+      // Find the sorted position of the new point (last appended, original index = points.length)
+      const newOrigIdx = points.length;
+      let newSortedIdx = 0;
+      for (let i = 0; i < newSorted.length; i++) {
+        if (newOrigIdxOf(i) === newOrigIdx) {
+          newSortedIdx = i;
+          break;
+        }
+      }
       onChange({ ...params, [activeChannel]: newPoints });
-      setActivePointIdx(newIdx);
-      dragRef.current = { pointIdx: newIdx };
+      setActivePointIdx(newOrigIdx);
+      dragRef.current = { pointIdx: newOrigIdx };
+      void newSortedIdx; // used only for position reference, drag uses original index
     }
   };
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const { px, py, size } = getPixelCoords(e);
     const points = params[activeChannel];
 
     if (dragRef.current) {
       const pointIdx = dragRef.current.pointIdx;
-
-      // Find the actual point by its current index in the array
-      // Since we sorted, the dragRef stores the index in the *original* params array
+      // Drag only changes output (y-axis), not input — sort order is preserved.
+      // activePointIdx remains valid (original array index doesn't change).
       const newOutput = Math.max(0, Math.min(255, Math.round(((size - py) / size) * 255)));
       const newPoints = points.map((p, i): CurvePoint =>
         i === pointIdx ? [p[0], newOutput] : p,
       );
-      // Re-sort and update active index
-      const draggedInput = points[pointIdx][0];
-      const sorted = sortedPoints(newPoints);
-      const newActiveIdx = newPoints.findIndex((p, i) => i === pointIdx);
       onChange({ ...params, [activeChannel]: newPoints });
-      // Keep activePointIdx in sync — point input doesn't change during drag
-      void (px + draggedInput + sorted.length + newActiveIdx); // suppress unused
     } else {
       // Update hover when not dragging
-      const sorted = sortedPoints(points);
+      const { sorted, origIdxOf } = sortedWithPermutation(points);
       const poly = buildPolyline(sorted, size);
       const nearSortedIdx = poly.findIndex(({ x, y }) => dist(px, py, x, y) < 8);
       if (nearSortedIdx >= 0) {
-        const sp = sorted[nearSortedIdx];
-        const origIdx = points.findIndex(p => p[0] === sp[0] && p[1] === sp[1]);
-        setHoverPointIdx(origIdx >= 0 ? origIdx : null);
+        setHoverPointIdx(origIdxOf(nearSortedIdx));
       } else {
         setHoverPointIdx(null);
       }
     }
   };
 
-  const handleMouseUp = () => {
+  const handlePointerUp = () => {
     dragRef.current = null;
   };
 
-  const handleMouseLeave = () => {
+  const handlePointerLeave = () => {
     dragRef.current = null;
     setHoverPointIdx(null);
   };
@@ -302,10 +311,10 @@ export function CurvesEditor({ params, onChange, histogram }: Props) {
         ref={canvasRef}
         data-testid="curves-canvas"
         style={{ width: '100%', aspectRatio: '1', display: 'block', cursor: 'crosshair' }}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseLeave}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerLeave={handlePointerLeave}
       />
 
       {/* In/Out readout */}

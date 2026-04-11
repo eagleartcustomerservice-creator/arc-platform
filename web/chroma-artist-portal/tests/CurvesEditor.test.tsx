@@ -26,6 +26,21 @@ describe('CurvesEditor', () => {
     mockCanvasBCR();
     // Stub getContext to avoid errors in jsdom
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    // jsdom doesn't implement PointerEvent — polyfill with MouseEvent so clientX/Y are preserved
+    if (typeof window.PointerEvent === 'undefined') {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (window as any).PointerEvent = class extends MouseEvent {
+        pointerId: number;
+        constructor(type: string, init: PointerEventInit & MouseEventInit = {}) {
+          super(type, init);
+          this.pointerId = (init as PointerEventInit).pointerId ?? 0;
+        }
+      };
+    }
+    // jsdom doesn't implement setPointerCapture — define a no-op stub
+    if (!HTMLElement.prototype.setPointerCapture) {
+      HTMLElement.prototype.setPointerCapture = () => {};
+    }
   });
 
   it('renders channel tabs RGB, R, G, B', () => {
@@ -57,19 +72,18 @@ describe('CurvesEditor', () => {
     expect(rgbTab).toHaveAttribute('data-active', 'false');
   });
 
-  it('add point on click — mousedown near polyline calls onChange with extra point', () => {
+  it('add point on click — pointerdown near polyline calls onChange with extra point', () => {
     const onChange = vi.fn();
     render(<CurvesEditor params={defaultParams} onChange={onChange} />);
     const canvas = screen.getByTestId('curves-canvas');
 
     // The default curve goes from (0, 200) to (200, 0) in pixel space (size=200).
     // Click in the middle area, near the diagonal polyline.
-    // offsetX=100, offsetY=100 is close to the center of the identity line.
-    fireEvent.mouseDown(canvas, {
+    // clientX=100, clientY=100 maps exactly to the center of the identity line.
+    fireEvent.pointerDown(canvas, {
       clientX: 100,
       clientY: 100,
-      offsetX: 100,
-      offsetY: 100,
+      pointerId: 1,
     });
 
     expect(onChange).toHaveBeenCalled();
@@ -114,16 +128,14 @@ describe('CurvesEditor', () => {
 
     // In pixel space (size=200): input=128 → x=100.4, output=180 → y=200-(180/255)*200≈58.8
     // Click near the mid-point to select it
-    fireEvent.mouseDown(canvas, {
+    fireEvent.pointerDown(canvas, {
       clientX: 100,
       clientY: 59,
-      offsetX: 100,
-      offsetY: 59,
+      pointerId: 1,
     });
 
-    // The mouseDown triggers onChange (because it hits near the point and selects it)
-    // but should NOT call onChange for just selecting (no drag happened).
-    // Press Delete key on the container div
+    // pointerDown on an existing point just selects it (no onChange call).
+    // Press Delete key on the container div to delete the selected point.
     const container = canvas.closest('[data-testid="curves-editor"]')!;
     fireEvent.keyDown(container, { key: 'Delete' });
 
