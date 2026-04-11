@@ -1,5 +1,6 @@
 'use client';
 import { useState, useCallback, useRef, useMemo } from 'react';
+import type { AdjustmentType } from '@arc/chroma-engine';
 
 export type Tool =
   | 'brush' | 'eraser' | 'move' | 'eyedropper'
@@ -40,8 +41,9 @@ export interface Layer {
   opacity: number;
   blendMode: BlendMode;
   visible: boolean;
+  // 'vector' and 'texture' from the engine's LayerType are not yet exposed in the portal (Phase 5A).
   layerType?: 'raster' | 'adjustment';
-  adjustmentType?: import('@arc/chroma-engine').AdjustmentType;
+  adjustmentType?: AdjustmentType;
   adjustmentParams?: Record<string, unknown>;
 }
 
@@ -147,12 +149,12 @@ export function useEditorState(docWidth: number, docHeight: number) {
   }, []);
 
   const addAdjustmentLayer = useCallback((
-    type: import('@arc/chroma-engine').AdjustmentType,
+    type: AdjustmentType,
     params: Record<string, unknown>,
   ) => {
     const layer: Layer = {
       id: `adj-${Date.now()}-${layerCounter++}`,
-      name: type.replace('_', '/').replace(/\b\w/g, c => c.toUpperCase()),
+      name: type.replace(/_/g, '/').replace(/\b\w/g, c => c.toUpperCase()),
       opacity: 100,
       blendMode: 'normal',
       visible: true,
