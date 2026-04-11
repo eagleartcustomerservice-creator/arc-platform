@@ -71,6 +71,20 @@ describe('AdjustmentPanel', () => {
     expect(screen.getByText('highlights')).toBeInTheDocument();
   });
 
+  it('calls onChange with updated tuple when color_balance channel changes', () => {
+    const onChange = vi.fn();
+    render(<AdjustmentPanel
+      type="color_balance"
+      params={{ shadows: [0, 0, 0], midtones: [0, 0, 0], highlights: [0, 0, 0] }}
+      onChange={onChange}
+    />);
+    const sliders = screen.getAllByRole('slider');
+    fireEvent.change(sliders[0], { target: { value: '50' } }); // shadows R
+    expect(onChange).toHaveBeenCalledWith({
+      shadows: [50, 0, 0], midtones: [0, 0, 0], highlights: [0, 0, 0],
+    });
+  });
+
   it('renders curves-editor for curves type', () => {
     render(<AdjustmentPanel
       type="curves"
