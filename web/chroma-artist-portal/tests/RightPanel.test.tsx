@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 // web/chroma-artist-portal/tests/RightPanel.test.tsx
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { RightPanel } from '../components/editor/RightPanel';
 import type { Layer, HsbColor } from '../hooks/useEditorState';
@@ -8,12 +8,17 @@ import type { Layer, HsbColor } from '../hooks/useEditorState';
 vi.mock('../components/editor/LayersPanel', () => ({
   LayersPanel: () => <div data-testid="layers-panel" />,
 }));
+
+let capturedProps: any = null;
 vi.mock('../components/editor/AdjustmentPanel', () => ({
-  AdjustmentPanel: ({ onChange }: any) => (
-    <div data-testid="adjustment-panel">
-      <button onClick={() => onChange({ hue: 10 })}>trigger</button>
-    </div>
-  ),
+  AdjustmentPanel: (props: any) => {
+    capturedProps = props;
+    return (
+      <div data-testid="adjustment-panel">
+        <button onClick={() => props.onChange({ hue: 10 })}>trigger</button>
+      </div>
+    );
+  },
 }));
 vi.mock('../components/editor/ColorPanel', () => ({
   ColorPanel: () => <div data-testid="color-panel" />,
@@ -62,6 +67,10 @@ const adjustmentLayer: Layer = {
 };
 
 describe('RightPanel', () => {
+  beforeEach(() => {
+    capturedProps = null;
+  });
+
   it('renders Layers tab by default', () => {
     render(<RightPanel {...baseProps} />);
     expect(screen.getByTestId('layers-panel')).toBeInTheDocument();
@@ -95,6 +104,8 @@ describe('RightPanel', () => {
   it('renders AdjustmentPanel with correct props when on Adjust tab with adjustment layer', () => {
     render(<RightPanel {...baseProps} selectedLayer={adjustmentLayer} />);
     expect(screen.getByTestId('adjustment-panel')).toBeInTheDocument();
+    expect(capturedProps.type).toBe('hue_sat');
+    expect(capturedProps.params).toEqual({ hue: 0, saturation: 0, lightness: 0 });
   });
 
   it('shows placeholder when on Adjust tab but no adjustment layer', () => {

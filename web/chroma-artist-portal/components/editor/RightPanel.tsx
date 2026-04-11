@@ -116,13 +116,13 @@ export function RightPanel(props: Props) {
         ) : (
           <div className="flex-1 overflow-y-auto">
             {selectedLayer?.adjustmentType && selectedLayer?.adjustmentParams != null ? (
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              (AdjustmentPanel as any)({
-                type: selectedLayer.adjustmentType,
-                params: selectedLayer.adjustmentParams,
-                onChange: (newParams: Record<string, unknown>) =>
-                  onUpdateAdjustmentParams?.(selectedLayer.id, newParams),
-              })
+              <AdjustmentPanel
+                type={selectedLayer.adjustmentType}
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                params={selectedLayer.adjustmentParams as any}
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                onChange={(newParams: any) => onUpdateAdjustmentParams?.(selectedLayer.id, newParams)}
+              />
             ) : (
               <p className="text-[0.65rem] text-arc-text-3 px-3 py-4">Select an adjustment layer</p>
             )}
