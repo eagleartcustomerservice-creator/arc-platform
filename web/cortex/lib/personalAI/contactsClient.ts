@@ -50,13 +50,13 @@ export const contactsApi = {
   },
   get: (id: string): Promise<Contact> =>
     fetch(`${BASE}/${id}`).then(ok),
-  create: (data: Partial<Contact>): Promise<Contact> =>
+  create: (data: Omit<Partial<Contact>, 'id' | 'source' | 'created_at' | 'updated_at'>): Promise<Contact> =>
     fetch(BASE, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     }).then(ok),
-  update: (id: string, data: Partial<Contact>): Promise<Contact> =>
+  update: (id: string, data: Omit<Partial<Contact>, 'id' | 'created_at' | 'updated_at'>): Promise<Contact> =>
     fetch(`${BASE}/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },

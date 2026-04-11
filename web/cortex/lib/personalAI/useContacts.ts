@@ -15,8 +15,8 @@ export interface UseContactsReturn {
   loading: boolean;
   error: string | null;
   authStatus: AuthStatus | null;
-  createContact: (data: Partial<Contact>) => Promise<void>;
-  updateContact: (id: string, data: Partial<Contact>) => Promise<void>;
+  createContact: (data: Omit<Partial<Contact>, 'id' | 'source' | 'created_at' | 'updated_at'>) => Promise<void>;
+  updateContact: (id: string, data: Omit<Partial<Contact>, 'id' | 'created_at' | 'updated_at'>) => Promise<void>;
   deleteContact: (id: string) => Promise<void>;
   refreshAuthStatus: () => Promise<void>;
   getAuthUrl: () => Promise<string>;
@@ -77,7 +77,8 @@ export function useContacts(): UseContactsReturn {
   }, [allContacts, query, activeTag]);
 
   const createContact = useCallback(
-    async (data: Partial<Contact>) => {
+    async (data: Omit<Partial<Contact>, 'id' | 'source' | 'created_at' | 'updated_at'>) => {
+      setError(null);
       await contactsApi.create(data);
       await fetchAll();
     },
@@ -85,7 +86,8 @@ export function useContacts(): UseContactsReturn {
   );
 
   const updateContact = useCallback(
-    async (id: string, data: Partial<Contact>) => {
+    async (id: string, data: Omit<Partial<Contact>, 'id' | 'created_at' | 'updated_at'>) => {
+      setError(null);
       await contactsApi.update(id, data);
       await fetchAll();
     },
@@ -94,6 +96,7 @@ export function useContacts(): UseContactsReturn {
 
   const deleteContact = useCallback(
     async (id: string) => {
+      setError(null);
       await contactsApi.delete(id);
       await fetchAll();
     },
