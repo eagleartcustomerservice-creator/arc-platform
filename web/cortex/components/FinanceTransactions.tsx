@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { UseFinanceReturn } from '@/lib/personalAI/useFinance';
 import type { Transaction } from '@/lib/personalAI/financeClient';
 
@@ -21,7 +21,7 @@ interface Props {
 }
 
 export function FinanceTransactions({ finance, addingOpen, setAddingOpen }: Props) {
-  const { transactions, addTransaction, removeTransaction } = finance;
+  const { transactions, addTransaction, removeTransaction, selectedMonth } = finance;
 
   const [addDate, setAddDate] = useState(localToday());
   const [addAmount, setAddAmount] = useState('');
@@ -29,9 +29,17 @@ export function FinanceTransactions({ finance, addingOpen, setAddingOpen }: Prop
   const [addDescription, setAddDescription] = useState('');
   const [addType, setAddType] = useState<'income' | 'expense'>('expense');
 
+  useEffect(() => {
+    if (addingOpen) {
+      const today = localToday();
+      const currentMonth = today.slice(0, 7);
+      setAddDate(currentMonth === selectedMonth ? today : `${selectedMonth}-01`);
+    }
+  }, [addingOpen, selectedMonth]);
+
   const handleAdd = async () => {
     const amount = parseFloat(addAmount);
-    if (!amount || !addCategory || !addDescription) return;
+    if (amount <= 0 || isNaN(amount) || !addCategory || !addDescription) return;
     await addTransaction({
       date: addDate, amount, category: addCategory,
       description: addDescription, type: addType, recurring_id: null,
@@ -124,7 +132,7 @@ export function FinanceTransactions({ finance, addingOpen, setAddingOpen }: Prop
             {grouped[date].map((txn) => (
               <div
                 key={txn.id}
-                className="group flex justify-between items-center bg-white/5 rounded px-3 py-2 hover:bg-white/8 transition-colors"
+                className="group flex justify-between items-center bg-white/5 rounded px-3 py-2 hover:bg-white/10 transition-colors"
               >
                 <div>
                   <div className="text-[11px] text-white/80">
