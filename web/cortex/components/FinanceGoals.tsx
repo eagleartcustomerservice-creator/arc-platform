@@ -4,7 +4,9 @@ import { useState } from 'react';
 import type { UseFinanceReturn } from '@/lib/personalAI/useFinance';
 
 const COLORS = ['blue', 'gold', 'green', 'purple', 'orange'] as const;
-const COLOR_HEX: Record<string, string> = {
+type ColorKey = typeof COLORS[number];
+
+const COLOR_HEX: Record<ColorKey, string> = {
   blue: '#3b82f6', gold: '#e8c97a', green: '#22c55e',
   purple: '#a855f7', orange: '#f97316',
 };
