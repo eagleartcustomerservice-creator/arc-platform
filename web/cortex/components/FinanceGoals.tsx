@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { UseFinanceReturn } from '@/lib/personalAI/useFinance';
 
 const COLORS = ['blue', 'gold', 'green', 'purple', 'orange'] as const;
@@ -28,11 +28,11 @@ interface Props {
 }
 
 export function FinanceGoals({ finance, addingOpen, setAddingOpen }: Props) {
-  const { goals, addGoal, depositToGoal, removeGoal } = finance;
+  const { goals, addGoal, depositToGoal, removeGoal, selectedMonth } = finance;
 
   const [addTitle, setAddTitle] = useState('');
   const [addTarget, setAddTarget] = useState('');
-  const [addColor, setAddColor] = useState<typeof COLORS[number]>('gold');
+  const [addColor, setAddColor] = useState<ColorKey>('gold');
   const [submitting, setSubmitting] = useState(false);
 
   const [depositGoalId, setDepositGoalId] = useState<string | null>(null);
@@ -40,9 +40,18 @@ export function FinanceGoals({ finance, addingOpen, setAddingOpen }: Props) {
   const [depositDate, setDepositDate] = useState(localToday());
   const [depositSubmitting, setDepositSubmitting] = useState(false);
 
+  // Reset deposit date to selectedMonth when form opens
+  useEffect(() => {
+    if (depositGoalId !== null) {
+      const today = localToday();
+      const currentMonth = today.slice(0, 7);
+      setDepositDate(currentMonth === selectedMonth ? today : `${selectedMonth}-01`);
+    }
+  }, [depositGoalId, selectedMonth]);
+
   const handleAddGoal = async () => {
     const target_amount = parseFloat(addTarget);
-    if (isNaN(target_amount) || target_amount <= 0 || !addTitle) return;
+    if (isNaN(target_amount) || target_amount <= 0 || !addTitle.trim()) return;
     setSubmitting(true);
     try {
       await addGoal({ title: addTitle, target_amount, color: addColor });
@@ -91,7 +100,7 @@ export function FinanceGoals({ finance, addingOpen, setAddingOpen }: Props) {
             {COLORS.map((c) => (
               <button
                 key={c}
-                onClick={() => setAddColor(c as typeof COLORS[number])}
+                onClick={() => setAddColor(c)}
                 className="w-5 h-5 rounded-full border-2 transition-all"
                 style={{
                   background: COLOR_HEX[c],
@@ -104,7 +113,7 @@ export function FinanceGoals({ finance, addingOpen, setAddingOpen }: Props) {
           <button
             onClick={handleAddGoal}
             disabled={submitting}
-            className="px-3 py-1 bg-arc-gold/20 text-arc-gold text-[11px] rounded hover:bg-arc-gold/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 py-1 bg-arc-gold/20 text-arc-gold text-[11px] rounded hover:bg-arc-gold/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Save
           </button>
@@ -132,7 +141,7 @@ export function FinanceGoals({ finance, addingOpen, setAddingOpen }: Props) {
           <div key={goal.id} className="group bg-white/5 rounded-lg p-3">
             <div className="flex justify-between items-start mb-2">
               <div>
-                <div className="text-[12px] font-medium text-white/85">{goal.title}</div>
+                <div className="text-[12px] font-medium text-white/80">{goal.title}</div>
                 <div className="text-[9px] text-white/30">
                   ${fmt(goal.current_amount)} saved of ${fmt(goal.target_amount)} target
                 </div>
@@ -142,7 +151,6 @@ export function FinanceGoals({ finance, addingOpen, setAddingOpen }: Props) {
                   onClick={() => {
                     setDepositGoalId(isDepositing ? null : goal.id);
                     setDepositAmount('');
-                    setDepositDate(localToday());
                   }}
                   className="text-[10px] px-2 py-0.5 rounded border border-white/10 text-white/40 hover:text-white/70 hover:border-white/30 transition-colors"
                 >
@@ -151,7 +159,7 @@ export function FinanceGoals({ finance, addingOpen, setAddingOpen }: Props) {
                 <button
                   onClick={() => removeGoal(goal.id)}
                   className="opacity-0 group-hover:opacity-100 text-white/20 hover:text-red-400 text-[12px] transition-all"
-                  aria-label={`Remove ${goal.title} goal`}
+                  aria-label={`delete ${goal.title} goal`}
                 >
                   ×
                 </button>
@@ -186,7 +194,7 @@ export function FinanceGoals({ finance, addingOpen, setAddingOpen }: Props) {
                 <button
                   onClick={() => handleDeposit(goal.id)}
                   disabled={depositSubmitting}
-                  className="px-3 py-1 text-[11px] rounded text-white/80 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-3 py-1 text-[11px] rounded text-white/80 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
                   style={{ background: `${color}22`, border: `1px solid ${color}44` }}
                 >
                   Save
