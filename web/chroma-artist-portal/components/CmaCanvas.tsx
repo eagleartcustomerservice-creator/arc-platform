@@ -98,15 +98,20 @@ export function extractRegionPixels(
   if (selection.kind === 'rect') {
     minX = Math.max(0, Math.floor(selection.x));
     minY = Math.max(0, Math.floor(selection.y));
-    maxX = Math.min(w - 1, Math.floor(selection.x + selection.w - 1));
-    maxY = Math.min(h - 1, Math.floor(selection.y + selection.h - 1));
+    maxX = Math.min(w - 1, Math.ceil(selection.x + selection.w) - 1);
+    maxY = Math.min(h - 1, Math.ceil(selection.y + selection.h) - 1);
   } else {
-    const xs = selection.points.map(p => p[0]);
-    const ys = selection.points.map(p => p[1]);
-    minX = Math.max(0, Math.floor(Math.min(...xs)));
-    minY = Math.max(0, Math.floor(Math.min(...ys)));
-    maxX = Math.min(w - 1, Math.floor(Math.max(...xs)));
-    maxY = Math.min(h - 1, Math.floor(Math.max(...ys)));
+    let pMinX = Infinity, pMinY = Infinity, pMaxX = -Infinity, pMaxY = -Infinity;
+    for (const [px, py] of selection.points) {
+      if (px < pMinX) pMinX = px;
+      if (py < pMinY) pMinY = py;
+      if (px > pMaxX) pMaxX = px;
+      if (py > pMaxY) pMaxY = py;
+    }
+    minX = Math.max(0, Math.floor(pMinX));
+    minY = Math.max(0, Math.floor(pMinY));
+    maxX = Math.min(w - 1, Math.floor(pMaxX));
+    maxY = Math.min(h - 1, Math.floor(pMaxY));
   }
   const clipW = Math.max(0, maxX - minX + 1);
   const clipH = Math.max(0, maxY - minY + 1);
@@ -134,8 +139,8 @@ export function blendRegionInto(
 ): void {
   for (let cy = 0; cy < clip.h; cy++) {
     for (let cx = 0; cx < clip.w; cx++) {
-      const docX = clip.originX + cx;
-      const docY = clip.originY + cy;
+      const docX = Math.round(clip.originX) + cx;
+      const docY = Math.round(clip.originY) + cy;
       if (docX < 0 || docX >= dstW || docY < 0 || docY >= dstH) continue;
       const srcI = (cy * clip.w + cx) * 4;
       const dstI = (docY * dstW + docX) * 4;
@@ -143,7 +148,6 @@ export function blendRegionInto(
       if (sA === 0) continue;
       const dA = dst[dstI + 3] / 255;
       const outA = sA + dA * (1 - sA);
-      if (outA === 0) { dst[dstI + 3] = 0; continue; }
       dst[dstI]     = Math.round((clip.pixels[srcI]     * sA + dst[dstI]     * dA * (1 - sA)) / outA);
       dst[dstI + 1] = Math.round((clip.pixels[srcI + 1] * sA + dst[dstI + 1] * dA * (1 - sA)) / outA);
       dst[dstI + 2] = Math.round((clip.pixels[srcI + 2] * sA + dst[dstI + 2] * dA * (1 - sA)) / outA);
