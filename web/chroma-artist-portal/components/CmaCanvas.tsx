@@ -378,6 +378,9 @@ export function CmaCanvas({
   useEffect(() => {
     const mgr = layerMgrRef.current;
     const gl = engineRef.current?.gl ?? null;
+    // gl may be null on first render (mount effect runs after sync effect).
+    // Raster layers added before GL is ready are registered CPU-only; the mount
+    // effect's loadLayer() call will upload the GPU texture once GL is available.
     if (!mgr) return;
     const registeredIds = new Set(mgr.getLayers().map(l => l.id));
     for (const layer of layers) {
@@ -393,12 +396,12 @@ export function CmaCanvas({
           layerType: layer.layerType ?? 'raster',
           adjustmentType: layer.adjustmentType,
           adjustmentParams: layer.adjustmentParams,
-        }, isAdj ? undefined : (gl ?? undefined));
+        }, isAdj ? undefined : (gl ?? undefined)); // addLayer takes gl? not gl|null
       } else {
         mgr.setOpacity(layer.id, layer.opacity);
         mgr.setBlendMode(layer.id, layer.blendMode as any);
         mgr.setVisible(layer.id, layer.visible);
-        if (layer.adjustmentType && layer.adjustmentParams !== undefined) {
+        if (layer.layerType === 'adjustment' && layer.adjustmentParams !== undefined) {
           mgr.setAdjustmentParams(layer.id, layer.adjustmentParams);
         }
       }
