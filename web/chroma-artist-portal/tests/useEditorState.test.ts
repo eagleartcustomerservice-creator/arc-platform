@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useEditorState } from '../hooks/useEditorState';
+import type { AdjustmentType } from '@arc/chroma-engine';
 
 describe('useEditorState', () => {
   it('initialises with brush tool active', () => {
@@ -92,5 +93,35 @@ describe('useEditorState', () => {
     expect(result.current.swatches.length).toBe(initialLen + 1);
     act(() => result.current.removeSwatch(initialLen));
     expect(result.current.swatches.length).toBe(initialLen);
+  });
+});
+
+describe('useEditorState adjustment layers', () => {
+  it('addAdjustmentLayer adds a layer with layerType adjustment', () => {
+    const { result } = renderHook(() => useEditorState(100, 100));
+    act(() => result.current.addAdjustmentLayer('hue_sat', { hue: 0, saturation: 0, lightness: 0 }));
+    const adjLayer = result.current.layers.find(l => l.layerType === 'adjustment');
+    expect(adjLayer).toBeTruthy();
+    expect(adjLayer?.adjustmentType).toBe('hue_sat');
+    expect(adjLayer?.adjustmentParams).toEqual({ hue: 0, saturation: 0, lightness: 0 });
+  });
+
+  it('addAdjustmentLayer inserts above the currently selected layer', () => {
+    const { result } = renderHook(() => useEditorState(100, 100));
+    const baseId = result.current.layers[0].id;
+    act(() => result.current.addAdjustmentLayer('levels', { blackPoint: 0, whitePoint: 255, gamma: 1.0 }));
+    const ids = result.current.layers.map(l => l.id);
+    const baseIdx = ids.indexOf(baseId);
+    const adjIdx = ids.findIndex(id => result.current.layers.find(l => l.id === id)?.layerType === 'adjustment');
+    expect(adjIdx).toBeGreaterThan(baseIdx);
+  });
+
+  it('updateAdjustmentParams updates the params on the layer', () => {
+    const { result } = renderHook(() => useEditorState(100, 100));
+    act(() => result.current.addAdjustmentLayer('hue_sat', { hue: 0, saturation: 0, lightness: 0 }));
+    const adjLayer = result.current.layers.find(l => l.layerType === 'adjustment')!;
+    act(() => result.current.updateAdjustmentParams(adjLayer.id, { hue: 45, saturation: 20, lightness: 0 }));
+    const updated = result.current.layers.find(l => l.id === adjLayer.id)!;
+    expect(updated.adjustmentParams).toEqual({ hue: 45, saturation: 20, lightness: 0 });
   });
 });

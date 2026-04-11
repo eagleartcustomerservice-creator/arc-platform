@@ -1,6 +1,7 @@
 // web/chroma-engine/src/LayerCompositor.ts
 import type { EngineCore, FBO } from './EngineCore';
 import type { LayerState, BlendMode } from './LayerManager';
+import { AdjustmentRenderer } from './AdjustmentRenderer';
 
 const BLEND_MODE_INT: Record<BlendMode, number> = {
   'normal': 0, 'multiply': 1, 'screen': 2, 'overlay': 3,
@@ -113,6 +114,7 @@ export class LayerCompositor {
   private vbo: WebGLBuffer;
   private fboA: FBO;
   private fboB: FBO;
+  private adjustmentRenderer: AdjustmentRenderer;
 
   // Uniform locations
   private uBase: WebGLUniformLocation | null;
@@ -144,6 +146,7 @@ export class LayerCompositor {
 
     this.fboA = engine.createFBO(docWidth, docHeight);
     this.fboB = engine.createFBO(docWidth, docHeight);
+    this.adjustmentRenderer = new AdjustmentRenderer(engine);
 
     this.uBase      = gl.getUniformLocation(this.program, 'u_base');
     this.uLayer     = gl.getUniformLocation(this.program, 'u_layer');
@@ -182,7 +185,20 @@ export class LayerCompositor {
     let target  = this.fboB; // draw into here, then swap
 
     for (const layer of layers) {
-      if (!layer.visible || !layer.gpuTexture) continue;
+      if (!layer.visible) continue;
+
+      // Adjustment layer: transform accumulated result in-place, no texture needed
+      if (layer.layerType === 'adjustment' && layer.adjustmentType) {
+        this.adjustmentRenderer.applyGpu(
+          current, target,
+          layer.adjustmentType,
+          (layer.adjustmentParams ?? {}) as Record<string, unknown>,
+        );
+        [current, target] = [target, current];
+        continue;
+      }
+
+      if (!layer.gpuTexture) continue;
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
       gl.viewport(0, 0, this.docWidth, this.docHeight);
@@ -229,5 +245,6 @@ export class LayerCompositor {
     gl.deleteProgram(this.program);
     gl.deleteVertexArray(this.vao);
     gl.deleteBuffer(this.vbo);
+    this.adjustmentRenderer.destroy();
   }
 }

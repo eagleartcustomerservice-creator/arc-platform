@@ -24,7 +24,7 @@ export type { VectorObject, VectorObjectType } from './VectorRenderer.js';
 export { TextureLayerRenderer }      from './TextureLayerRenderer.js';
 export type { TextureLayerConfig }   from './TextureLayerRenderer.js';
 
-export { AdjustmentRenderer, applyLevelsCpu, applyHueSatCpu, applyBrightnessContrastCpu } from './AdjustmentRenderer.js';
+export { AdjustmentRenderer, applyLevelsCpu, applyHueSatCpu, applyBrightnessContrastCpu, ADJUSTMENT_DEFAULTS, interpolateCurveLUT } from './AdjustmentRenderer.js';
 export type {
   AdjustmentType, LevelsParams, HueSatParams,
   BrightnessContrastParams, VibranceParams, CurvesParams,

@@ -7,6 +7,7 @@ import type { CmaDocument } from '@arc/shared/lib/types';
 import type { EngineCore } from '@arc/chroma-engine';
 import type { BrushEngine } from '@arc/chroma-engine';
 import type { SaveStatus } from '@arc/chroma-engine';
+import { ADJUSTMENT_DEFAULTS } from '@arc/chroma-engine';
 import { CmaCanvas, type SelectionOps } from '@/components/CmaCanvas';
 import { LeftToolbar } from '@/components/editor/LeftToolbar';
 import { ToolOptionsBar } from '@/components/editor/ToolOptionsBar';
@@ -220,6 +221,9 @@ export default function EditorPage() {
           onLayerVisibility={state.toggleLayerVisibility}
           onLayerRename={state.renameLayer}
           getLayerTexture={(id) => brushRef.current?.getTexture() ?? null}
+          selectedLayer={state.layers.find(l => l.id === state.activeLayerId) ?? null}
+          onUpdateAdjustmentParams={state.updateAdjustmentParams}
+          onAddAdjustment={(type) => state.addAdjustmentLayer(type, ADJUSTMENT_DEFAULTS[type])}
         />
       </div>
     </>

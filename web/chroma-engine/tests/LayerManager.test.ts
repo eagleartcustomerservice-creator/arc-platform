@@ -74,3 +74,44 @@ describe('LayerManager CPU compositing', () => {
     expect(mgr.getCpuPixels('lyr1')![0]).toBe(42);
   });
 });
+
+describe('LayerManager.setAdjustmentParams', () => {
+  it('updates adjustmentParams on an existing adjustment layer', () => {
+    const mgr = new LayerManager(null as any, 1, 1);
+    mgr.addLayerCPU({
+      id: 'adj1', name: 'Hue/Sat', opacity: 100,
+      blendMode: 'normal', visible: true,
+      layerType: 'adjustment', adjustmentType: 'hue_sat',
+      adjustmentParams: { hue: 0, saturation: 0, lightness: 0 },
+    });
+    mgr.setAdjustmentParams('adj1', { hue: 90, saturation: 20, lightness: 0 });
+    const layers = mgr.getLayers();
+    expect(layers[0].adjustmentParams).toEqual({ hue: 90, saturation: 20, lightness: 0 });
+  });
+
+  it('is a no-op for unknown layer id', () => {
+    const mgr = new LayerManager(null as any, 1, 1);
+    expect(() => mgr.setAdjustmentParams('nonexistent', {})).not.toThrow();
+  });
+});
+
+describe('LayerManager adjustment layer setup', () => {
+  it('addLayerCPU with layerType adjustment stores adjustmentType and adjustmentParams', () => {
+    const mgr = new LayerManager(null as any, 2, 2);
+    mgr.addLayerCPU({
+      id: 'adj1', name: 'Curves 1', opacity: 100,
+      blendMode: 'normal', visible: true,
+      layerType: 'adjustment', adjustmentType: 'curves',
+      adjustmentParams: { composite: [[0,0],[255,255]], r: [[0,0],[255,255]], g: [[0,0],[255,255]], b: [[0,0],[255,255]] },
+    });
+    const layers = mgr.getLayers();
+    expect(layers[0].layerType).toBe('adjustment');
+    expect(layers[0].adjustmentType).toBe('curves');
+    expect(layers[0].adjustmentParams).toEqual({
+      composite: [[0,0],[255,255]],
+      r: [[0,0],[255,255]],
+      g: [[0,0],[255,255]],
+      b: [[0,0],[255,255]],
+    });
+  });
+});

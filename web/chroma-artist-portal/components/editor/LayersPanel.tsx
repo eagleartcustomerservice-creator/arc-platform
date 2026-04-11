@@ -2,6 +2,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import type { Layer, BlendMode } from '@/hooks/useEditorState';
+import type { AdjustmentType } from '@arc/chroma-engine';
 
 const BLEND_MODES: { value: BlendMode; label: string }[] = [
   { value: 'normal',      label: 'Normal' },
@@ -18,11 +19,21 @@ const BLEND_MODES: { value: BlendMode; label: string }[] = [
   { value: 'exclusion',   label: 'Exclusion' },
 ];
 
+const ADJUSTMENT_TYPES: { type: AdjustmentType; label: string }[] = [
+  { type: 'levels',              label: 'Levels' },
+  { type: 'hue_sat',             label: 'Hue / Sat' },
+  { type: 'brightness_contrast', label: 'Brightness / Contrast' },
+  { type: 'color_balance',       label: 'Color Balance' },
+  { type: 'vibrance',            label: 'Vibrance' },
+  { type: 'curves',              label: 'Curves' },
+];
+
 interface Props {
   layers: Layer[];
   activeLayerId: string;
   onSelect: (id: string) => void;
   onAdd: () => void;
+  onAddAdjustment?: (type: AdjustmentType) => void;
   onDelete: (id: string) => void;
   onReorder: (id: string, newIndex: number) => void;
   onOpacityChange: (id: string, opacity: number) => void;
@@ -46,6 +57,7 @@ function LayerRow({ layer, isActive, onSelect, onDelete, onOpacityChange, onBlen
 }) {
   const [editing, setEditing] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const isAdj = layer.layerType === 'adjustment';
 
   return (
     <div
@@ -72,8 +84,14 @@ function LayerRow({ layer, isActive, onSelect, onDelete, onOpacityChange, onBlen
           </svg>
         </button>
 
-        {/* Thumbnail placeholder */}
-        <div className="w-7 h-7 bg-white rounded-sm border border-arc-border-1 shrink-0 overflow-hidden" />
+        {/* Adjustment badge OR thumbnail */}
+        {isAdj ? (
+          <div className="w-7 h-7 bg-[#f0a030]/20 border border-[#f0a030]/40 rounded-sm shrink-0 flex items-center justify-center">
+            <span className="text-[8px] text-[#f0a030] font-bold">fx</span>
+          </div>
+        ) : (
+          <div className="w-7 h-7 bg-white rounded-sm border border-arc-border-1 shrink-0 overflow-hidden" />
+        )}
 
         {/* Name */}
         <div className="flex-1 min-w-0">
@@ -89,7 +107,7 @@ function LayerRow({ layer, isActive, onSelect, onDelete, onOpacityChange, onBlen
           ) : (
             <span
               onDoubleClick={e => { e.stopPropagation(); setEditing(true); }}
-              className="text-[0.65rem] text-arc-text-1 truncate block"
+              className={`text-[0.65rem] truncate block ${isAdj ? 'text-[#f0a030]' : 'text-arc-text-1'}`}
             >
               {layer.name}
             </span>
@@ -110,35 +128,50 @@ function LayerRow({ layer, isActive, onSelect, onDelete, onOpacityChange, onBlen
         )}
       </div>
 
-      {/* Opacity + Blend mode */}
-      <div className="flex items-center gap-1.5 mt-1 ml-5">
-        <input
-          type="number" min={0} max={100} value={layer.opacity}
-          onClick={e => e.stopPropagation()}
-          onChange={e => onOpacityChange(Math.max(0, Math.min(100, Number(e.target.value))))}
-          className="w-10 bg-arc-bg-2 border border-arc-border-1 rounded px-1 py-0.5 text-[0.6rem] text-arc-text-2 text-right focus:outline-none"
-        />
-        <span className="text-[0.55rem] text-arc-text-3">%</span>
-        <select
-          value={layer.blendMode}
-          onClick={e => e.stopPropagation()}
-          onChange={e => onBlendModeChange(e.target.value as BlendMode)}
-          className="flex-1 bg-arc-bg-2 border border-arc-border-1 rounded px-1 py-0.5 text-[0.6rem] text-arc-text-2 focus:outline-none"
-        >
-          {BLEND_MODES.map(m => (
-            <option key={m.value} value={m.value}>{m.label}</option>
-          ))}
-        </select>
-      </div>
+      {/* Opacity + Blend mode (raster only) */}
+      {!isAdj && (
+        <div className="flex items-center gap-1.5 mt-1 ml-5">
+          <input
+            type="number" min={0} max={100} value={layer.opacity}
+            onClick={e => e.stopPropagation()}
+            onChange={e => onOpacityChange(Math.max(0, Math.min(100, Number(e.target.value))))}
+            className="w-10 bg-arc-bg-2 border border-arc-border-1 rounded px-1 py-0.5 text-[0.6rem] text-arc-text-2 text-right focus:outline-none"
+          />
+          <span className="text-[0.55rem] text-arc-text-3">%</span>
+          <select
+            value={layer.blendMode}
+            onClick={e => e.stopPropagation()}
+            onChange={e => onBlendModeChange(e.target.value as BlendMode)}
+            className="flex-1 bg-arc-bg-2 border border-arc-border-1 rounded px-1 py-0.5 text-[0.6rem] text-arc-text-2 focus:outline-none"
+          >
+            {BLEND_MODES.map(m => (
+              <option key={m.value} value={m.value}>{m.label}</option>
+            ))}
+          </select>
+        </div>
+      )}
     </div>
   );
 }
 
-export function LayersPanel({ layers, activeLayerId, onSelect, onAdd, onDelete, onReorder, onOpacityChange, onBlendModeChange, onVisibilityToggle, onRename, getLayerTexture, onAddTextureLayer }: Props) {
+type AddMenuState = 'closed' | 'type-select' | 'adj-picker';
+
+export function LayersPanel({ layers, activeLayerId, onSelect, onAdd, onAddAdjustment, onDelete, onReorder, onOpacityChange, onBlendModeChange, onVisibilityToggle, onRename, getLayerTexture, onAddTextureLayer }: Props) {
   const dragId = useRef<string | null>(null);
+  const [addMenu, setAddMenu] = useState<AddMenuState>('closed');
+
+  function handleAddRaster() {
+    onAdd();
+    setAddMenu('closed');
+  }
+
+  function handleAddAdjType(type: AdjustmentType) {
+    onAddAdjustment?.(type);
+    setAddMenu('closed');
+  }
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col relative">
       <div className="flex items-center justify-between px-3 py-2 border-b border-arc-border-1">
         <span className="text-[0.6rem] font-semibold text-arc-text-2 uppercase tracking-wide">Layers</span>
         <div className="flex items-center gap-1.5">
@@ -151,9 +184,62 @@ export function LayersPanel({ layers, activeLayerId, onSelect, onAdd, onDelete, 
               + Texture
             </button>
           )}
-          <button title="Add layer" onClick={onAdd} className="text-[#67e8f9] hover:text-[#a5f3fc] text-sm leading-none">+</button>
+          <button
+            title="Add layer"
+            onClick={() => setAddMenu(m => m === 'closed' ? 'type-select' : 'closed')}
+            className="text-[#67e8f9] hover:text-[#a5f3fc] text-sm leading-none"
+          >
+            +
+          </button>
         </div>
       </div>
+
+      {/* Add layer menu */}
+      {addMenu !== 'closed' && (
+        <div className="absolute top-9 right-2 z-20 bg-[#252525] border border-[#444] rounded shadow-xl min-w-[160px]">
+          {addMenu === 'type-select' && (
+            <>
+              <button
+                onClick={handleAddRaster}
+                className="w-full text-left px-3 py-2 text-[10px] text-arc-text-1 hover:bg-white/10 flex items-center gap-2"
+              >
+                <span className="text-[#67e8f9] text-xs">▪</span> Raster layer
+              </button>
+              <button
+                onClick={() => setAddMenu('adj-picker')}
+                className="w-full text-left px-3 py-2 text-[10px] text-[#f0a030] hover:bg-white/10 flex items-center gap-2"
+              >
+                <span className="text-xs">fx</span> Adjustment layer
+              </button>
+            </>
+          )}
+          {addMenu === 'adj-picker' && (
+            <>
+              <div className="px-3 py-1.5 text-[9px] text-arc-text-3 border-b border-white/10">
+                Pick type
+              </div>
+              {ADJUSTMENT_TYPES.map(({ type, label }) => (
+                <button
+                  key={type}
+                  onClick={() => handleAddAdjType(type)}
+                  className="w-full text-left px-3 py-2 text-[10px] text-arc-text-1 hover:bg-white/10"
+                >
+                  {label}
+                </button>
+              ))}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Click-away to close menu */}
+      {addMenu !== 'closed' && (
+        <div
+          className="fixed inset-0 z-10"
+          onClick={() => setAddMenu('closed')}
+        />
+      )}
+
       <div className="overflow-y-auto">
         {[...layers].reverse().map((layer, reverseIdx) => {
           const realIdx = layers.length - 1 - reverseIdx;
