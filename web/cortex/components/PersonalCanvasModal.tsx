@@ -7,6 +7,7 @@ import { StoryboardContent } from './StoryboardContent';
 import { CalendarContent } from './CalendarContent';
 import { RoutineContent } from './RoutineContent';
 import { FinanceContent } from './FinanceContent';
+import { AIChatSidebar } from './AIChatSidebar';
 
 type Tab = 'canvas' | 'calendar' | 'storyboard' | 'finance' | 'routine';
 
@@ -14,7 +15,7 @@ const TABS: { id: Tab; label: string; warn?: boolean }[] = [
   { id: 'canvas',     label: 'Canvas'     },
   { id: 'storyboard', label: 'Storyboard' },
   { id: 'calendar',   label: 'Calendar'   },
-  { id: 'routine',    label: 'Routine',   warn: true },
+  { id: 'routine',    label: 'Routine'    },
   { id: 'finance',    label: 'Finance' },
 ];
 
@@ -29,6 +30,7 @@ function StubTab({ name }: { name: string }) {
 export function PersonalCanvasModal() {
   const { canvasOpen, closeCanvas, sessionId, health, storyboard } = usePersonalAI();
   const [activeTab, setActiveTab] = useState<Tab>('canvas');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const canvasUrl =
     process.env.NEXT_PUBLIC_CANVAS_URL ?? 'http://localhost:5173';
 
@@ -87,6 +89,12 @@ export function PersonalCanvasModal() {
         {/* Right: actions */}
         <div className="flex items-center gap-3 shrink-0">
           <button
+            onClick={() => setSidebarOpen((o) => !o)}
+            className="text-[10px] text-arc-text-3 hover:text-arc-text-1 transition-colors"
+          >
+            {sidebarOpen ? '✦ Hide AI' : '✦ AI'}
+          </button>
+          <button
             onClick={() => window.open(canvasUrl, '_blank', 'noopener,noreferrer')}
             className="text-[10px] text-arc-text-2 hover:text-arc-text-1 transition-colors"
           >
@@ -102,12 +110,15 @@ export function PersonalCanvasModal() {
       </div>
 
       {/* Tab content */}
-      <div className="flex-1 min-h-0 overflow-hidden px-4 pt-4">
-        {activeTab === 'canvas'     && <PersonalCanvasContent />}
-        {activeTab === 'calendar'   && <CalendarContent />}
-        {activeTab === 'storyboard' && <StoryboardContent entries={storyboard} />}
-        {activeTab === 'finance'    && <FinanceContent />}
-        {activeTab === 'routine'    && <RoutineContent />}
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-hidden px-4 pt-4">
+          {activeTab === 'canvas'     && <PersonalCanvasContent />}
+          {activeTab === 'calendar'   && <CalendarContent />}
+          {activeTab === 'storyboard' && <StoryboardContent entries={storyboard} />}
+          {activeTab === 'finance'    && <FinanceContent />}
+          {activeTab === 'routine'    && <RoutineContent />}
+        </div>
+        {sidebarOpen && <AIChatSidebar />}
       </div>
     </div>
   );
