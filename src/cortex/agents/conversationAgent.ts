@@ -337,10 +337,13 @@ export class ConversationAgent {
             // Execute each tool and append results
             actions.push(`tool_round:${toolRound + 1}`);
             for (const tc of llmResponse.tool_calls) {
-              const result = await this.executePersonalTool(
-                tc.function.name,
-                JSON.parse(tc.function.arguments),
-              );
+              let parsedArgs: Record<string, unknown>;
+              try {
+                parsedArgs = JSON.parse(tc.function.arguments);
+              } catch {
+                parsedArgs = {};
+              }
+              const result = await this.executePersonalTool(tc.function.name, parsedArgs);
               llmMessages.push({ role: 'tool', tool_call_id: tc.id, content: result });
             }
             toolRound++;
@@ -531,7 +534,8 @@ export class ConversationAgent {
    * Returns null silently on any failure (chat proceeds without snapshot).
    */
   private async fetchPersonalSnapshot(): Promise<string | null> {
-    const url = process.env.PERSONAL_AI_URL ?? 'http://localhost:8080';
+    const url = process.env.PERSONAL_AI_URL;
+    if (!url) return null;
     try {
       const res = await fetch(`${url}/personal/context/snapshot`, {
         signal: AbortSignal.timeout(3_000),
@@ -552,7 +556,8 @@ export class ConversationAgent {
     tool: string,
     args: Record<string, unknown>,
   ): Promise<string> {
-    const url = process.env.PERSONAL_AI_URL ?? 'http://localhost:8080';
+    const url = process.env.PERSONAL_AI_URL;
+    if (!url) return '(sidecar not configured)';
     try {
       const res = await fetch(`${url}/personal/context/tool`, {
         method: 'POST',
@@ -560,6 +565,7 @@ export class ConversationAgent {
         body: JSON.stringify({ tool, args }),
         signal: AbortSignal.timeout(5_000),
       });
+      if (!res.ok) return `Tool execution failed: HTTP ${res.status}`;
       const data = await res.json() as { result?: string; error?: string };
       return data.error ? `Error: ${data.error}` : (data.result ?? '(no data)');
     } catch (err) {
