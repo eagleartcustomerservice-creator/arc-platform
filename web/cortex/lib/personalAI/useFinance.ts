@@ -84,7 +84,7 @@ export function useFinance(accountId?: string): UseFinanceReturn {
   // Refresh month data whenever selectedMonth or accountId changes
   useEffect(() => {
     refreshMonth(selectedMonth);
-  }, [selectedMonth, refreshMonth, accountId]);
+  }, [selectedMonth, refreshMonth]);
 
   const setMonth = useCallback((m: string) => setSelectedMonth(m), []);
 
@@ -93,24 +93,24 @@ export function useFinance(accountId?: string): UseFinanceReturn {
     try {
       const txn = await createTransaction(data);
       setTransactions((prev) => [txn, ...prev]);
-      const sum = await getSummary(selectedMonth);
+      const sum = await getSummary(selectedMonth, accountId);
       setSummary(sum);
     } catch (e) {
       setError(String(e));
     }
-  }, [selectedMonth]);
+  }, [selectedMonth, accountId]);
 
   const removeTransaction = useCallback(async (id: string) => {
     setError(null);
     try {
       await deleteTransaction(id);
       setTransactions((prev) => prev.filter((t) => t.id !== id));
-      const sum = await getSummary(selectedMonth);
+      const sum = await getSummary(selectedMonth, accountId);
       setSummary(sum);
     } catch (e) {
       setError(String(e));
     }
-  }, [selectedMonth]);
+  }, [selectedMonth, accountId]);
 
   const addBudget = useCallback(async (data: Omit<Budget, 'id'>) => {
     setError(null);
@@ -151,13 +151,13 @@ export function useFinance(accountId?: string): UseFinanceReturn {
       try {
         const updated = await apiDepositGoal(id, amount, date);
         setGoals((prev) => prev.map((g) => (g.id === id ? updated : g)));
-        const sum = await getSummary(selectedMonth);
+        const sum = await getSummary(selectedMonth, accountId);
         setSummary(sum);
       } catch (e) {
         setError(String(e));
       }
     },
-    [selectedMonth],
+    [selectedMonth, accountId],
   );
 
   const removeGoal = useCallback(async (id: string) => {

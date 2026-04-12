@@ -26,6 +26,7 @@ export function useFinanceAccounts(): UseFinanceAccountsReturn {
 
   const fetchAccounts = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const list = await financeAccountsApi.listAccounts();
       setAccounts(list);
@@ -39,6 +40,7 @@ export function useFinanceAccounts(): UseFinanceAccountsReturn {
   const { open: openLink, ready } = usePlaidLink({
     token: linkToken,
     onSuccess: async (public_token, metadata) => {
+      setError(null);
       try {
         const plaid_account_id = metadata.accounts[0]?.id ?? '';
         await financeAccountsApi.exchangeToken(public_token, plaid_account_id);
@@ -82,6 +84,7 @@ export function useFinanceAccounts(): UseFinanceAccountsReturn {
   }, [fetchAccounts]);
 
   const deleteAccount = useCallback(async (id: string) => {
+    setError(null);
     try {
       await financeAccountsApi.deleteAccount(id);
       setAccounts(prev => prev.filter(a => a.id !== id));
