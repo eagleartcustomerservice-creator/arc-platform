@@ -178,6 +178,25 @@ export class ConversationAgent {
         }
       }
 
+      // ── Phase 1.4: Domain Knowledge Base retrieval ──
+      if (inputText.length > 3) {
+        try {
+          const kbChunks = await this.queryDomainKB(inputText);
+          if (kbChunks.length > 0) {
+            contextFragments.push(
+              '[Domain Knowledge Base — use this as your primary source of truth for the question below]',
+            );
+            for (const chunk of kbChunks) {
+              const header = `[KB: ${chunk.domain}${chunk.title ? ' — ' + chunk.title : ''}]`;
+              contextFragments.push(`${header}\n${chunk.text}`);
+            }
+            actions.push(`kb_retrieval:${kbChunks.length}`);
+          }
+        } catch {
+          // KB retrieval failure is non-critical
+        }
+      }
+
       // ── Phase 1.5: Intelligence Context ──
       await this.assembleIntelligenceContext(intent, entityId, contextFragments, actions);
 
@@ -272,6 +291,25 @@ export class ConversationAgent {
         summary: `Conversation processing failed: ${(err as Error).message}`,
       };
     }
+  }
+
+  /**
+   * Query the domain knowledge base via the EF sidecar and return the top-K chunks.
+   */
+  private async queryDomainKB(
+    text: string,
+    topK = 5,
+  ): Promise<Array<{ text: string; domain: string; title: string }>> {
+    const sidecarUrl = process.env.PERSONAL_AI_URL ?? 'http://localhost:8080';
+    const res = await fetch(`${sidecarUrl}/kb/search`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: text, top_k: topK }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return [];
+    const data = await res.json() as { chunks: Array<{ text: string; domain: string; title: string; score: number }> };
+    return data.chunks ?? [];
   }
 
   /**
