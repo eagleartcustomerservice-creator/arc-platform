@@ -6,6 +6,7 @@ import type { Transaction, Budget, Goal } from '@/lib/personalAI/financeClient';
 import { FinanceTransactions } from './FinanceTransactions';
 import { FinanceBudget } from './FinanceBudget';
 import { FinanceGoals } from './FinanceGoals';
+import { FinanceOverview } from './FinanceOverview';
 
 type SubTab = 'overview' | 'transactions' | 'budget' | 'goals';
 
@@ -90,8 +91,8 @@ function GoalBar({ goal }: { goal: Goal }) {
   );
 }
 
-export function FinanceContent() {
-  const finance = useFinance();
+function FinanceAccountView({ accountId, onBack }: { accountId: string; onBack: () => void }) {
+  const finance = useFinance(accountId);
   const {
     summary, transactions, budgets, goals,
     loading, error, selectedMonth, setMonth,
@@ -160,6 +161,12 @@ export function FinanceContent() {
 
       {/* Sub-tab bar */}
       <div className="flex items-center border-b border-white/10 px-4 shrink-0 h-9 gap-1">
+        <button
+          onClick={onBack}
+          className="text-[11px] text-white/30 hover:text-white/60 mr-2 shrink-0"
+        >
+          ← Back
+        </button>
         {SUB_TABS.map((tab) => (
           <button
             key={tab.id}
@@ -357,5 +364,20 @@ export function FinanceContent() {
         <FinanceGoals finance={finance} addingOpen={addingOpen} setAddingOpen={setAddingOpen} />
       )}
     </div>
+  );
+}
+
+export function FinanceContent() {
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+
+  if (selectedAccountId === null) {
+    return <FinanceOverview onSelectAccount={setSelectedAccountId} />;
+  }
+
+  return (
+    <FinanceAccountView
+      accountId={selectedAccountId}
+      onBack={() => setSelectedAccountId(null)}
+    />
   );
 }
