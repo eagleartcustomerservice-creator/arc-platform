@@ -119,3 +119,158 @@ describe('LLMClient — chatWithTools', () => {
     assert.ok(client.systemPrompt.length > 0);
   });
 });
+
+describe('ConversationAgent — personal context', () => {
+  let db: Database.Database;
+  let originalFetch: typeof globalThis.fetch;
+
+  before(() => {
+    originalFetch = globalThis.fetch;
+    db = new Database(':memory:');
+    db.pragma('journal_mode = WAL');
+  });
+
+  after(() => {
+    globalThis.fetch = originalFetch;
+    db.close();
+  });
+
+  beforeEach(() => { clearCircuitBreakerRegistry(); });
+
+  function makeLLM(fetchImpl?: typeof globalThis.fetch) {
+    return new LLMClient(logger, {
+      enabled: true,
+      apiKey: 'test-key',
+      baseUrl: 'http://localhost:9999',
+    });
+  }
+
+  it('injects personal_snapshot action when sidecar responds', async () => {
+    const snapshotFetch = async (url: unknown) => {
+      const u = url as string;
+      if (u.includes('/personal/context/snapshot')) {
+        return {
+          ok: true,
+          json: async () => ({ snapshot: 'Today: Monday\nCALENDAR: 2 events', assembled_at: '' }),
+        } as any;
+      }
+      // LLM call
+      return {
+        ok: true,
+        text: async () => '',
+        json: async () => ({
+          choices: [{ message: { content: 'You have 2 events.' }, finish_reason: 'stop' }],
+          model: 'gpt-4o-mini',
+          usage: { prompt_tokens: 50, completion_tokens: 20, total_tokens: 70 },
+        }),
+      } as any;
+    };
+    globalThis.fetch = snapshotFetch;
+
+    const agent = new ConversationAgent(db, logger, null, null, makeLLM());
+    const result = await agent.handle({
+      category: 'user_request',
+      sub_category: 'query',
+      confidence: 0.9,
+      entities: {},
+      parameters: { text: 'What is on my calendar today?' },
+    });
+
+    assert.equal(result.success, true);
+    assert.ok(result.actions.includes('personal_snapshot'));
+  });
+
+  it('proceeds without snapshot when sidecar is down', async () => {
+    globalThis.fetch = async (url: unknown) => {
+      const u = url as string;
+      if (u.includes('/personal/context/snapshot')) {
+        throw new Error('connection refused');
+      }
+      return {
+        ok: true,
+        text: async () => '',
+        json: async () => ({
+          choices: [{ message: { content: 'I can help with that.' }, finish_reason: 'stop' }],
+          model: 'gpt-4o-mini',
+          usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+        }),
+      } as any;
+    };
+
+    const agent = new ConversationAgent(db, logger, null, null, makeLLM());
+    const result = await agent.handle({
+      category: 'user_request',
+      sub_category: 'query',
+      confidence: 0.9,
+      entities: {},
+      parameters: { text: 'Hello' },
+    });
+
+    assert.equal(result.success, true);
+    assert.ok(!result.actions.includes('personal_snapshot'));
+  });
+
+  it('executes tool call loop and returns final response', async () => {
+    let callCount = 0;
+    globalThis.fetch = async (url: unknown) => {
+      const u = url as string;
+      if (u.includes('/personal/context/snapshot')) {
+        return {
+          ok: true,
+          json: async () => ({ snapshot: 'Today: Monday', assembled_at: '' }),
+        } as any;
+      }
+      if (u.includes('/personal/context/tool')) {
+        return {
+          ok: true,
+          json: async () => ({ result: JSON.stringify([{ id: '1', title: 'Standup' }]), error: null }),
+        } as any;
+      }
+      // LLM: first call returns tool_calls, second returns final answer
+      callCount++;
+      if (callCount === 1) {
+        return {
+          ok: true,
+          text: async () => '',
+          json: async () => ({
+            choices: [{
+              message: {
+                content: '',
+                tool_calls: [{
+                  id: 'call_1',
+                  type: 'function',
+                  function: { name: 'get_calendar_events', arguments: '{"date":"2026-04-12"}' },
+                }],
+              },
+              finish_reason: 'tool_calls',
+            }],
+            model: 'gpt-4o-mini',
+            usage: { prompt_tokens: 30, completion_tokens: 10, total_tokens: 40 },
+          }),
+        } as any;
+      }
+      return {
+        ok: true,
+        text: async () => '',
+        json: async () => ({
+          choices: [{ message: { content: 'You have Standup at 09:00.' }, finish_reason: 'stop' }],
+          model: 'gpt-4o-mini',
+          usage: { prompt_tokens: 50, completion_tokens: 15, total_tokens: 65 },
+        }),
+      } as any;
+    };
+
+    const agent = new ConversationAgent(db, logger, null, null, makeLLM());
+    const result = await agent.handle({
+      category: 'user_request',
+      sub_category: 'query',
+      confidence: 0.9,
+      entities: {},
+      parameters: { text: 'What is on my calendar today?' },
+    });
+
+    assert.equal(result.success, true);
+    assert.ok(result.actions.some((a: string) => a.startsWith('tool_round:')));
+    assert.equal(result.summary, 'You have Standup at 09:00.');
+  });
+});

@@ -9,7 +9,7 @@ import type { RoutedIntent } from '../brain/intentRouter.js';
 import type { AgentResult } from './index.js';
 import type { CortexMemoryEngine } from '../core/MemoryEngine.js';
 import type { KnowledgeEngine } from '../knowledge/knowledgeEngine.js';
-import type { LLMClient } from '../adapters/llm/LLMClient.js';
+import type { LLMClient, ToolDefinition, ToolCall } from '../adapters/llm/LLMClient.js';
 import type { CmsAutomationBridge } from '../intelligence/CmsAutomationBridge.js';
 import type { LicensingAdvisor } from '../intelligence/LicensingAdvisor.js';
 import type { RevenueAnalytics } from '../intelligence/RevenueAnalytics.js';
@@ -24,6 +24,79 @@ export interface IntelligenceModules {
   licensingAdvisor?: LicensingAdvisor | null;
   revenueAnalytics?: RevenueAnalytics | null;
 }
+
+const PERSONAL_CONTEXT_TOOLS: ToolDefinition[] = [
+  {
+    type: 'function',
+    function: {
+      name: 'get_calendar_events',
+      description: 'Get calendar events. Use when the user asks about their schedule, upcoming events, or appointments.',
+      parameters: {
+        type: 'object',
+        properties: {
+          date: { type: 'string', description: 'Start date YYYY-MM-DD (default: today)' },
+          days: { type: 'integer', description: 'Number of days to look ahead (default: 7)' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_transactions',
+      description: 'Get financial transactions. Use when the user asks about spending, transactions, or budget details.',
+      parameters: {
+        type: 'object',
+        properties: {
+          month: { type: 'string', description: 'Month in YYYY-MM format (default: current month)' },
+          account_id: { type: 'string', description: 'Filter by account ID' },
+          category: { type: 'string', description: 'Filter by category name' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_emails',
+      description: 'Get email summaries from inbox. Use when the user asks about emails, messages, or their inbox.',
+      parameters: {
+        type: 'object',
+        properties: {
+          limit: { type: 'integer', description: 'Max number of emails to return (default: 10)' },
+          unread_only: { type: 'boolean', description: 'Return only unread emails (default: true)' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_routine_tasks',
+      description: "Get daily routine tasks. Use when the user asks about their tasks, to-do list, or daily routine.",
+      parameters: {
+        type: 'object',
+        properties: {
+          date: { type: 'string', description: 'Date in YYYY-MM-DD format (default: today)' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_contacts',
+      description: 'Look up contacts by name or keyword.',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Name or keyword to search for' },
+        },
+        required: ['query'],
+      },
+    },
+  },
+];
 
 export class ConversationAgent {
   private readonly db: Database;
@@ -197,6 +270,13 @@ export class ConversationAgent {
         }
       }
 
+      // ── Phase 1.45: Personal context snapshot ──
+      const personalSnapshot = await this.fetchPersonalSnapshot();
+      if (personalSnapshot) {
+        contextFragments.push(`[Personal Context]\n${personalSnapshot}`);
+        actions.push('personal_snapshot');
+      }
+
       // ── Phase 1.5: Intelligence Context ──
       await this.assembleIntelligenceContext(intent, entityId, contextFragments, actions);
 
@@ -213,29 +293,70 @@ export class ConversationAgent {
 
       // ── Phase 2: LLM Response Generation ──
 
-      let summary: string;
+      let summary: string = '';
 
       if (this.llm?.isEnabled && inputText.length > 0) {
-        // Build context string for the LLM
         const contextBlock = contextFragments.length > 0
           ? contextFragments.join('\n')
           : 'No relevant context found in memory or knowledge systems.';
 
         try {
-          const llmResponse = await this.llm.ask(inputText, contextBlock);
-          summary = llmResponse.content;
-          actions.push('llm_response');
+          // Build initial messages with system prompt + context + history + user message
+          const systemContent = `${this.llm.systemPrompt}\n\nRelevant context:\n${contextBlock}`;
+          const llmMessages: Array<{ role: 'system' | 'user' | 'assistant' | 'tool'; content: string; tool_call_id?: string; tool_calls?: ToolCall[] }> = [
+            { role: 'system', content: systemContent },
+            ...(conversationHistory?.slice(-6) ?? []).map((h) => ({
+              role: h.role as 'user' | 'assistant',
+              content: h.content,
+            })),
+            { role: 'user', content: inputText },
+          ];
 
-          if (llmResponse.tokens_used.total > 0) {
-            actions.push(`tokens:${llmResponse.tokens_used.total}`);
+          const MAX_TOOL_ROUNDS = 5;
+          let toolRound = 0;
+
+          while (toolRound < MAX_TOOL_ROUNDS) {
+            const llmResponse = await this.llm.chatWithTools(llmMessages, PERSONAL_CONTEXT_TOOLS);
+
+            if (!llmResponse.tool_calls?.length) {
+              summary = llmResponse.content;
+              actions.push('llm_response');
+              if (llmResponse.tokens_used.total > 0) {
+                actions.push(`tokens:${llmResponse.tokens_used.total}`);
+              }
+              break;
+            }
+
+            // Append assistant tool_calls message (required before tool results)
+            llmMessages.push({
+              role: 'assistant',
+              content: '',
+              tool_calls: llmResponse.tool_calls,
+            });
+
+            // Execute each tool and append results
+            actions.push(`tool_round:${toolRound + 1}`);
+            for (const tc of llmResponse.tool_calls) {
+              const result = await this.executePersonalTool(
+                tc.function.name,
+                JSON.parse(tc.function.arguments),
+              );
+              llmMessages.push({ role: 'tool', tool_call_id: tc.id, content: result });
+            }
+            toolRound++;
+          }
+
+          if (toolRound >= MAX_TOOL_ROUNDS) {
+            // Force final response without tools
+            const finalResponse = await this.llm.chat(llmMessages);
+            summary = finalResponse.content;
+            actions.push('tool_limit_reached');
           }
         } catch {
-          // LLM failure — fall back to context summary
           summary = this.buildFallbackSummary(contextFragments, intent);
           actions.push('llm_fallback');
         }
       } else {
-        // No LLM available — return assembled context as the response
         summary = this.buildFallbackSummary(contextFragments, intent);
         if (contextFragments.length > 0) actions.push('context_response');
       }
@@ -300,7 +421,8 @@ export class ConversationAgent {
     text: string,
     topK = 5,
   ): Promise<Array<{ text: string; domain: string; title: string }>> {
-    const sidecarUrl = process.env.PERSONAL_AI_URL ?? 'http://localhost:8080';
+    const sidecarUrl = process.env.PERSONAL_AI_URL;
+    if (!sidecarUrl) return [];
     const res = await fetch(`${sidecarUrl}/kb/search`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -308,8 +430,9 @@ export class ConversationAgent {
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return [];
-    const data = await res.json() as { chunks: Array<{ text: string; domain: string; title: string; score: number }> };
-    return data.chunks ?? [];
+    const data = await res.json() as { chunks?: Array<{ text: string; domain: string; title: string; score: number }> };
+    if (!Array.isArray(data.chunks)) throw new Error('Invalid KB response: missing chunks array');
+    return data.chunks;
   }
 
   /**
@@ -400,6 +523,47 @@ export class ConversationAgent {
           actions.push('edition_intelligence');
         }
       } catch { /* non-critical */ }
+    }
+  }
+
+  /**
+   * Fetch daily personal context snapshot from the Python sidecar.
+   * Returns null silently on any failure (chat proceeds without snapshot).
+   */
+  private async fetchPersonalSnapshot(): Promise<string | null> {
+    const url = process.env.PERSONAL_AI_URL ?? 'http://localhost:8080';
+    try {
+      const res = await fetch(`${url}/personal/context/snapshot`, {
+        signal: AbortSignal.timeout(3_000),
+      });
+      if (!res.ok) return null;
+      const data = await res.json() as { snapshot: string };
+      return data.snapshot ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Execute a personal data tool call via the Python sidecar.
+   * Returns a string result for inclusion in LLM messages.
+   */
+  private async executePersonalTool(
+    tool: string,
+    args: Record<string, unknown>,
+  ): Promise<string> {
+    const url = process.env.PERSONAL_AI_URL ?? 'http://localhost:8080';
+    try {
+      const res = await fetch(`${url}/personal/context/tool`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tool, args }),
+        signal: AbortSignal.timeout(5_000),
+      });
+      const data = await res.json() as { result?: string; error?: string };
+      return data.error ? `Error: ${data.error}` : (data.result ?? '(no data)');
+    } catch (err) {
+      return `Tool execution failed: ${(err as Error).message}`;
     }
   }
 
