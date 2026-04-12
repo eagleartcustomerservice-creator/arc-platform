@@ -54,7 +54,13 @@ function AccountCard({
       </div>
       <div className="text-[11px] text-white/60 truncate mb-1">{account.account_name}</div>
       <div className={`text-base font-semibold ${balanceColor}`}>
-        {account.balance === null ? '—' : `${isCredit ? '-' : ''}$${fmt(displayBalance)}`}
+        {account.balance === null
+          ? '—'
+          : (() => {
+              const isNeg = displayBalance < 0 || isCredit;
+              return `${isNeg ? '-' : ''}$${fmt(displayBalance)}`;
+            })()
+        }
       </div>
       {account.mask && (
         <div className="text-[9px] text-white/20 mt-1">····{account.mask}</div>
@@ -88,10 +94,13 @@ export function FinanceOverview({ onSelectAccount }: { onSelectAccount: (id: str
 
   // Refresh transaction feed whenever accounts list changes
   useEffect(() => {
+    let cancelled = false;
     getTransactions().then(txns => {
+      if (cancelled) return;
       const sorted = [...txns].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 75);
       setTransactions(sorted);
     }).catch(() => {});
+    return () => { cancelled = true; };
   }, [accounts]);
 
   const netWorth = accounts.reduce((sum, a) => sum + (a.balance ?? 0), 0);
