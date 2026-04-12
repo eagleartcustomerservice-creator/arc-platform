@@ -39,6 +39,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ path
   return proxy(req, path);
 }
 
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  const { path } = await params;
+  return proxy(req, path);
+}
+
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
   return proxy(req, path);
