@@ -8,9 +8,10 @@ import { CalendarContent } from './CalendarContent';
 import { RoutineContent } from './RoutineContent';
 import { FinanceContent } from './FinanceContent';
 import { ContactsContent } from './ContactsContent';
+import { EmailContent } from './EmailContent';
 import { AIChatSidebar } from './AIChatSidebar';
 
-type Tab = 'canvas' | 'calendar' | 'storyboard' | 'finance' | 'routine' | 'contacts';
+type Tab = 'canvas' | 'calendar' | 'storyboard' | 'finance' | 'routine' | 'contacts' | 'email';
 
 const TABS: { id: Tab; label: string; warn?: boolean }[] = [
   { id: 'canvas',     label: 'Canvas'     },
@@ -19,6 +20,7 @@ const TABS: { id: Tab; label: string; warn?: boolean }[] = [
   { id: 'routine',    label: 'Routine'    },
   { id: 'finance',    label: 'Finance' },
   { id: 'contacts',   label: 'Contacts' },
+  { id: 'email',      label: 'Email'    },
 ];
 
 function StubTab({ name }: { name: string }) {
@@ -120,6 +122,7 @@ export function PersonalCanvasModal() {
           {activeTab === 'finance'    && <FinanceContent />}
           {activeTab === 'routine'    && <RoutineContent />}
           {activeTab === 'contacts'   && <ContactsContent />}
+          {activeTab === 'email'      && <EmailContent />}
         </div>
         {sidebarOpen && <AIChatSidebar />}
       </div>
