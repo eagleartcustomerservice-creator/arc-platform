@@ -487,7 +487,7 @@ export class LLMClient {
         'LLM chatWithTools completion',
       );
 
-      if (choice.finish_reason === 'tool_calls' && choice.message.tool_calls?.length) {
+      if (choice.message.tool_calls?.length) {
         return {
           content: choice.message.content ?? '',
           model: data.model,
