@@ -6,6 +6,7 @@ export interface Transaction {
   description: string;
   type: 'income' | 'expense';
   recurring_id: string | null;
+  account_id?: string | null;
 }
 
 export interface RecurringTemplate {
@@ -53,16 +54,21 @@ const voidDelete = (res: Response): void => {
   if (!res.ok) throw new Error(`Finance API ${res.status}`);
 };
 
-export const getSummary = (month: string): Promise<MonthlySummary> =>
-  fetch(`${BASE}/summary?month=${month}`).then(json);
+export const getSummary = (month: string, accountId?: string): Promise<MonthlySummary> => {
+  const params = new URLSearchParams({ month });
+  if (accountId) params.set('account_id', accountId);
+  return fetch(`${BASE}/summary?${params.toString()}`).then(json);
+};
 
 export const getTransactions = (
   month?: string,
   category?: string,
+  accountId?: string,
 ): Promise<Transaction[]> => {
   const params = new URLSearchParams();
   if (month) params.set('month', month);
   if (category) params.set('category', category);
+  if (accountId) params.set('account_id', accountId);
   const qs = params.toString() ? `?${params.toString()}` : '';
   return fetch(`${BASE}/transactions${qs}`).then(json);
 };

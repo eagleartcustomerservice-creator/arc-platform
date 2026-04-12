@@ -38,7 +38,7 @@ export interface UseFinanceReturn {
   removeRecurring: (id: string) => Promise<void>;
 }
 
-export function useFinance(): UseFinanceReturn {
+export function useFinance(accountId?: string): UseFinanceReturn {
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthStr);
   const [summary, setSummary] = useState<MonthlySummary | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -53,8 +53,8 @@ export function useFinance(): UseFinanceReturn {
     setError(null);
     try {
       const [sum, txns] = await Promise.all([
-        getSummary(month),
-        getTransactions(month),
+        getSummary(month, accountId),
+        getTransactions(month, undefined, accountId),
       ]);
       setSummary(sum);
       setTransactions(txns);
@@ -63,7 +63,7 @@ export function useFinance(): UseFinanceReturn {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [accountId]);
 
   // Fetch static data (budgets, goals, recurring) once on mount
   useEffect(() => {
@@ -81,10 +81,10 @@ export function useFinance(): UseFinanceReturn {
     return () => { cancelled = true; };
   }, []);
 
-  // Refresh month data whenever selectedMonth changes
+  // Refresh month data whenever selectedMonth or accountId changes
   useEffect(() => {
     refreshMonth(selectedMonth);
-  }, [selectedMonth, refreshMonth]);
+  }, [selectedMonth, refreshMonth, accountId]);
 
   const setMonth = useCallback((m: string) => setSelectedMonth(m), []);
 
