@@ -455,6 +455,7 @@ function buildSidebar(activeChNum = null) {
       <div class="vis-hdr">Visuals</div>
       <a class="vis-link" href="/map"   data-path="/map">Platform Map</a>
       <a class="vis-link" href="/flows" data-path="/flows">Data Flows</a>
+      <a class="vis-link" href="/ai"    data-path="/ai" style="color:#00d4ff">AI Architecture ★</a>
       <a class="vis-link" href="/roles" data-path="/roles">Roles &amp; Users</a>
       <a class="vis-link" href="/subsystem/cortex" data-path="/subsystem/cortex" style="padding-left:36px;font-size:.75rem">Cortex</a>
       <a class="vis-link" href="/subsystem/eagle"  data-path="/subsystem/eagle"  style="padding-left:36px;font-size:.75rem">EAGLE + EFOS</a>
@@ -548,9 +549,10 @@ function renderHome() {
     </a>`).join('');
 
   const guides = [
-    { href: '/map',         label: 'Platform Map',  desc: 'All 22 portals by subsystem',     icon: '◼' },
-    { href: '/flows',       label: 'Data Flows',    desc: 'End-to-end system flow diagrams',  icon: '→' },
-    { href: '/roles',       label: 'Roles & Users', desc: 'Who uses ARC and what they do',   icon: '◎' },
+    { href: '/map',         label: 'Platform Map',   desc: 'All 22 portals by subsystem',          icon: '◼' },
+    { href: '/flows',       label: 'Data Flows',     desc: 'End-to-end system flow diagrams',       icon: '→' },
+    { href: '/ai',          label: 'AI Architecture',desc: 'LLM · Ollama · KB · Sidecar diagram',   icon: '⬡' },
+    { href: '/roles',       label: 'Roles & Users',  desc: 'Who uses ARC and what they do',         icon: '◎' },
     { href: '/connections', label: 'Connections',   desc: 'How the four subsystems relate',  icon: '⬡' },
   ];
   const guideCards = guides.map(g => `
@@ -1827,6 +1829,308 @@ function renderWorkflowPortalPage(id) {
     </div>`);
 }
 
+// ── AI Architecture page ──────────────────────────────────────────────────────
+
+let _aiFlowId = 0;
+
+function aiPipelineSvg() {
+  const fid = `aip${++_aiFlowId}`;
+  return `<svg viewBox="0 0 820 300" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+<defs>
+  <marker id="${fid}n" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#555"/></marker>
+  <marker id="${fid}c" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#00d4ff"/></marker>
+  <marker id="${fid}g" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#10b981"/></marker>
+  <marker id="${fid}a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#f59e0b"/></marker>
+  <marker id="${fid}p" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#8b5cf6"/></marker>
+</defs>
+<text x="410" y="14" text-anchor="middle" fill="#555" font-size="10" font-weight="600">Cortex AI — Conversation Request Pipeline</text>
+
+<!-- ── Row 1: main actors ─────────────────────────────────────────────── -->
+
+<!-- Cortex Chat UI -->
+<rect x="8" y="24" width="112" height="52" rx="7" fill="#061820" stroke="#00d4ff" stroke-width="1.5"/>
+<text x="64" y="44" text-anchor="middle" fill="#00d4ff" font-size="10" font-weight="700">Cortex AI</text>
+<text x="64" y="57" text-anchor="middle" fill="#2a7a8a" font-size="8.5">Next.js :3960</text>
+<text x="64" y="69" text-anchor="middle" fill="#2a7a8a" font-size="8">user types message</text>
+<line x1="120" y1="50" x2="158" y2="50" stroke="#00d4ff" stroke-width="1.5" marker-end="url(#${fid}c)"/>
+
+<!-- ConversationAgent -->
+<rect x="158" y="24" width="162" height="52" rx="7" fill="#131828" stroke="#444466" stroke-width="1.5"/>
+<text x="239" y="44" text-anchor="middle" fill="#ccccee" font-size="10" font-weight="700">ConversationAgent</text>
+<text x="239" y="57" text-anchor="middle" fill="#555" font-size="8.5">arc-core TypeScript</text>
+<text x="239" y="69" text-anchor="middle" fill="#555" font-size="8">assembles context · 6 phases</text>
+
+<!-- Arrow to LLM -->
+<line x1="320" y1="50" x2="562" y2="50" stroke="#555" stroke-width="1.5" marker-end="url(#${fid}n)"/>
+<text x="440" y="43" text-anchor="middle" fill="#444" font-size="8">contextBlock (all fragments joined)</text>
+
+<!-- LLM -->
+<rect x="562" y="24" width="148" height="52" rx="7" fill="#1e1208" stroke="#f59e0b" stroke-width="1.5"/>
+<text x="636" y="44" text-anchor="middle" fill="#f59e0b" font-size="10" font-weight="700">Ollama — LLM</text>
+<text x="636" y="57" text-anchor="middle" fill="#8a5f20" font-size="8.5">llama3.1:8b · :11434/v1</text>
+<text x="636" y="69" text-anchor="middle" fill="#8a5f20" font-size="8">POST /chat/completions</text>
+
+<!-- Response -->
+<line x1="710" y1="50" x2="738" y2="50" stroke="#10b981" stroke-width="1.5" marker-end="url(#${fid}g)"/>
+<rect x="738" y="30" width="74" height="40" rx="6" fill="#051f10" stroke="#10b981" stroke-width="1.2"/>
+<text x="775" y="47" text-anchor="middle" fill="#10b981" font-size="9" font-weight="700">Response</text>
+<text x="775" y="60" text-anchor="middle" fill="#1a7a45" font-size="8">to user</text>
+
+<!-- ── Connector: ConversationAgent drops to context row ───────────────── -->
+<line x1="239" y1="76" x2="239" y2="104" stroke="#333" stroke-width="1" stroke-dasharray="3,2"/>
+<!-- Horizontal spine -->
+<line x1="68" y1="104" x2="550" y2="104" stroke="#2a2a3a" stroke-width="1"/>
+<!-- Drop lines to context boxes -->
+<line x1="68" y1="104" x2="68" y2="122" stroke="#2a2a3a" stroke-width="1"/>
+<line x1="190" y1="104" x2="190" y2="122" stroke="#2a2a3a" stroke-width="1"/>
+<line x1="340" y1="104" x2="340" y2="116" stroke="#00d4ff" stroke-width="1.5"/>
+<line x1="490" y1="104" x2="490" y2="122" stroke="#2a2a3a" stroke-width="1"/>
+
+<!-- ── Row 2: context sources ──────────────────────────────────────────── -->
+
+<!-- Knowledge Graph -->
+<rect x="18" y="122" width="102" height="46" rx="6" fill="#0e0e1e" stroke="#2a2a44" stroke-width="1"/>
+<text x="69" y="139" text-anchor="middle" fill="#7777aa" font-size="9" font-weight="600">Knowledge Graph</text>
+<text x="69" y="151" text-anchor="middle" fill="#3a3a55" font-size="8">KnowledgeEngine</text>
+<text x="69" y="162" text-anchor="middle" fill="#3a3a55" font-size="8">entity facts · relations</text>
+
+<!-- Semantic Memory -->
+<rect x="138" y="122" width="104" height="46" rx="6" fill="#0e0e1e" stroke="#2a2a44" stroke-width="1"/>
+<text x="190" y="139" text-anchor="middle" fill="#7777aa" font-size="9" font-weight="600">Semantic Memory</text>
+<text x="190" y="151" text-anchor="middle" fill="#3a3a55" font-size="8">MemoryEngine.semanticRecall</text>
+<text x="190" y="162" text-anchor="middle" fill="#3a3a55" font-size="8">past conversation vectors</text>
+
+<!-- Domain KB (highlighted - NEW) -->
+<rect x="285" y="116" width="114" height="58" rx="7" fill="#061820" stroke="#00d4ff" stroke-width="2"/>
+<text x="342" y="134" text-anchor="middle" fill="#00d4ff" font-size="9.5" font-weight="700">Domain KB ★ NEW</text>
+<text x="342" y="146" text-anchor="middle" fill="#2a7a8a" font-size="8">Phase 1.4 · queryDomainKB()</text>
+<text x="342" y="157" text-anchor="middle" fill="#2a7a8a" font-size="8">top-5 chunks · 59k vectors</text>
+<text x="342" y="168" text-anchor="middle" fill="#2a7a8a" font-size="8">6 academic domains</text>
+
+<!-- Chat History -->
+<rect x="438" y="122" width="110" height="46" rx="6" fill="#0e0e1e" stroke="#2a2a44" stroke-width="1"/>
+<text x="493" y="139" text-anchor="middle" fill="#7777aa" font-size="9" font-weight="600">Session History</text>
+<text x="493" y="151" text-anchor="middle" fill="#3a3a55" font-size="8">last 6 conversation turns</text>
+<text x="493" y="162" text-anchor="middle" fill="#3a3a55" font-size="8">short-term memory TTL</text>
+
+<!-- ── Row 3: KB detail ─────────────────────────────────────────────────── -->
+<line x1="342" y1="174" x2="342" y2="195" stroke="#00d4ff" stroke-width="1.2"/>
+<!-- Horizontal sub-spine for KB row -->
+<line x1="272" y1="195" x2="620" y2="195" stroke="#1a3040" stroke-width="1"/>
+<line x1="290" y1="195" x2="290" y2="208" stroke="#1a3040" stroke-width="1"/>
+<line x1="430" y1="195" x2="430" y2="208" stroke="#1a3040" stroke-width="1"/>
+<line x1="560" y1="195" x2="560" y2="208" stroke="#1a3040" stroke-width="1"/>
+
+<!-- EF Sidecar -->
+<rect x="228" y="208" width="126" height="44" rx="6" fill="#101428" stroke="#6366f1" stroke-width="1.5"/>
+<text x="291" y="225" text-anchor="middle" fill="#818cf8" font-size="9" font-weight="600">EF Sidecar :8080</text>
+<text x="291" y="237" text-anchor="middle" fill="#3a3a88" font-size="8">FastAPI · POST /kb/search</text>
+<text x="291" y="247" text-anchor="middle" fill="#3a3a88" font-size="8">embed → search → return chunks</text>
+
+<!-- Arrow EF Sidecar → Ollama embed -->
+<line x1="354" y1="230" x2="384" y2="230" stroke="#555" stroke-width="1.2" marker-end="url(#${fid}a)"/>
+
+<!-- Ollama embed -->
+<rect x="384" y="208" width="120" height="44" rx="6" fill="#1e1208" stroke="#f59e0b" stroke-width="1"/>
+<text x="444" y="225" text-anchor="middle" fill="#f59e0b" font-size="9" font-weight="600">Ollama embed</text>
+<text x="444" y="237" text-anchor="middle" fill="#8a5f20" font-size="8">nomic-embed-text</text>
+<text x="444" y="247" text-anchor="middle" fill="#8a5f20" font-size="8">768-dim query vector</text>
+
+<!-- Arrow Ollama embed → ChromaDB -->
+<line x1="504" y1="230" x2="534" y2="230" stroke="#555" stroke-width="1.2" marker-end="url(#${fid}p)"/>
+
+<!-- ChromaDB -->
+<rect x="534" y="208" width="122" height="44" rx="6" fill="#0e0820" stroke="#8b5cf6" stroke-width="1.5"/>
+<text x="595" y="225" text-anchor="middle" fill="#a78bfa" font-size="9" font-weight="600">ChromaDB</text>
+<text x="595" y="237" text-anchor="middle" fill="#4a3a88" font-size="8">cosine similarity · top-K</text>
+<text x="595" y="247" text-anchor="middle" fill="#4a3a88" font-size="8">~/knowledge_base/vectors/</text>
+
+<!-- ── Legend ───────────────────────────────────────────────────────────── -->
+<rect x="10" y="278" width="8" height="8" rx="2" fill="#061820" stroke="#00d4ff" stroke-width="1"/>
+<text x="22" y="285" fill="#555" font-size="8">Cortex AI layer</text>
+<rect x="105" y="278" width="8" height="8" rx="2" fill="#1e1208" stroke="#f59e0b" stroke-width="1"/>
+<text x="117" y="285" fill="#555" font-size="8">Ollama inference</text>
+<rect x="210" y="278" width="8" height="8" rx="2" fill="#0e0820" stroke="#8b5cf6" stroke-width="1"/>
+<text x="222" y="285" fill="#555" font-size="8">ChromaDB vector store</text>
+<rect x="345" y="278" width="8" height="8" rx="2" fill="#101428" stroke="#6366f1" stroke-width="1"/>
+<text x="357" y="285" fill="#555" font-size="8">EF Sidecar (FastAPI)</text>
+<rect x="462" y="278" width="8" height="8" rx="2" fill="#0e0e1e" stroke="#2a2a44" stroke-width="1"/>
+<text x="474" y="285" fill="#555" font-size="8">Memory / context sources</text>
+</svg>`;
+}
+
+function aiStackSvg() {
+  const fid = `ais${++_aiFlowId}`;
+  return `<svg viewBox="0 0 820 200" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+<defs>
+  <marker id="${fid}n" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#555"/></marker>
+  <marker id="${fid}c" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#00d4ff"/></marker>
+  <marker id="${fid}p" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#8b5cf6"/></marker>
+</defs>
+<text x="410" y="14" text-anchor="middle" fill="#555" font-size="10" font-weight="600">AI Service Stack — Ports &amp; Responsibilities</text>
+
+<!-- Cortex AI (Next.js) -->
+<rect x="12" y="24" width="155" height="148" rx="8" fill="#061820" stroke="#00d4ff" stroke-width="1.5"/>
+<text x="89" y="44" text-anchor="middle" fill="#00d4ff" font-size="10.5" font-weight="700">Cortex AI</text>
+<text x="89" y="58" text-anchor="middle" fill="#2a7a8a" font-size="8.5">Next.js App · :3960</text>
+<line x1="22" y1="65" x2="157" y2="65" stroke="#00d4ff" stroke-width="0.5" stroke-opacity="0.3"/>
+<text x="89" y="80" text-anchor="middle" fill="#3a8090" font-size="8">ConversationAgent.ts</text>
+<text x="89" y="92" text-anchor="middle" fill="#3a8090" font-size="8">LLMClient.ts</text>
+<text x="89" y="104" text-anchor="middle" fill="#3a8090" font-size="8">MemoryEngine.ts</text>
+<text x="89" y="116" text-anchor="middle" fill="#3a8090" font-size="8">KnowledgeEngine.ts</text>
+<text x="89" y="130" text-anchor="middle" fill="#2a7a8a" font-size="8.5" font-weight="600">→ calls /kb/search</text>
+<text x="89" y="142" text-anchor="middle" fill="#2a7a8a" font-size="8.5" font-weight="600">→ calls Ollama LLM</text>
+<text x="89" y="154" text-anchor="middle" fill="#2a7a8a" font-size="8.5" font-weight="600">→ reads ARC DB</text>
+<text x="89" y="166" text-anchor="middle" fill="#2a7a8a" font-size="8">env: PERSONAL_AI_URL</text>
+
+<!-- Arrows left cluster to center -->
+<line x1="167" y1="80" x2="220" y2="80" stroke="#00d4ff" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#${fid}c)"/>
+<text x="193" y="74" text-anchor="middle" fill="#00d4ff" font-size="7.5">/kb/search</text>
+<line x1="167" y1="130" x2="220" y2="130" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#${fid}n)"/>
+<text x="193" y="124" text-anchor="middle" fill="#f59e0b" font-size="7.5">LLM chat</text>
+
+<!-- EF Sidecar -->
+<rect x="220" y="24" width="155" height="148" rx="8" fill="#0c1028" stroke="#6366f1" stroke-width="1.5"/>
+<text x="297" y="44" text-anchor="middle" fill="#818cf8" font-size="10.5" font-weight="700">EF Sidecar</text>
+<text x="297" y="58" text-anchor="middle" fill="#3a3a88" font-size="8.5">FastAPI · :8080</text>
+<line x1="230" y1="65" x2="365" y2="65" stroke="#6366f1" stroke-width="0.5" stroke-opacity="0.3"/>
+<text x="297" y="80" text-anchor="middle" fill="#4a4a99" font-size="8">/kb/search (NEW)</text>
+<text x="297" y="92" text-anchor="middle" fill="#4a4a99" font-size="8">/pyramid/run</text>
+<text x="297" y="104" text-anchor="middle" fill="#4a4a99" font-size="8">/personal/*</text>
+<text x="297" y="116" text-anchor="middle" fill="#4a4a99" font-size="8">/inference/*</text>
+<text x="297" y="130" text-anchor="middle" fill="#4a4a99" font-size="8">/management/*</text>
+<text x="297" y="144" text-anchor="middle" fill="#4a4a99" font-size="8">/fleet/* · /finance/*</text>
+<text x="297" y="158" text-anchor="middle" fill="#3a3a88" font-size="8.5" font-weight="600">bridges TS → Python AI</text>
+
+<!-- Arrow sidecar to Ollama -->
+<line x1="375" y1="80" x2="425" y2="80" stroke="#f59e0b" stroke-width="1.2" marker-end="url(#${fid}n)"/>
+<text x="400" y="74" text-anchor="middle" fill="#f59e0b" font-size="7.5">embed</text>
+
+<!-- Ollama -->
+<rect x="425" y="24" width="155" height="148" rx="8" fill="#1a0e06" stroke="#f59e0b" stroke-width="1.5"/>
+<text x="502" y="44" text-anchor="middle" fill="#f59e0b" font-size="10.5" font-weight="700">Ollama</text>
+<text x="502" y="58" text-anchor="middle" fill="#7a5020" font-size="8.5">Local inference · :11434</text>
+<line x1="435" y1="65" x2="570" y2="65" stroke="#f59e0b" stroke-width="0.5" stroke-opacity="0.3"/>
+<text x="502" y="80" text-anchor="middle" fill="#8a6030" font-size="8" font-weight="600">llama3.1:8b</text>
+<text x="502" y="92" text-anchor="middle" fill="#6a4820" font-size="8">conversation LLM</text>
+<text x="502" y="108" text-anchor="middle" fill="#8a6030" font-size="8" font-weight="600">nomic-embed-text</text>
+<text x="502" y="120" text-anchor="middle" fill="#6a4820" font-size="8">768-dim embeddings</text>
+<text x="502" y="134" text-anchor="middle" fill="#6a4820" font-size="8">POST /api/embed</text>
+<text x="502" y="148" text-anchor="middle" fill="#6a4820" font-size="8">POST /v1/chat/completions</text>
+<text x="502" y="162" text-anchor="middle" fill="#7a5020" font-size="8">fully local · no API key</text>
+
+<!-- Arrow Ollama to ChromaDB -->
+<line x1="580" y1="80" x2="630" y2="80" stroke="#8b5cf6" stroke-width="1.2" marker-end="url(#${fid}p)"/>
+<text x="605" y="74" text-anchor="middle" fill="#8b5cf6" font-size="7.5">vectors</text>
+
+<!-- ChromaDB -->
+<rect x="630" y="24" width="178" height="148" rx="8" fill="#08051a" stroke="#8b5cf6" stroke-width="1.5"/>
+<text x="719" y="44" text-anchor="middle" fill="#a78bfa" font-size="10.5" font-weight="700">ChromaDB</text>
+<text x="719" y="58" text-anchor="middle" fill="#3a2a66" font-size="8.5">persistent · ~/knowledge_base/</text>
+<line x1="640" y1="65" x2="798" y2="65" stroke="#8b5cf6" stroke-width="0.5" stroke-opacity="0.3"/>
+<text x="719" y="80" text-anchor="middle" fill="#5a4a99" font-size="8">59,895 chunks total</text>
+<text x="719" y="95" text-anchor="middle" fill="#4a3a88" font-size="8">color_science</text>
+<text x="719" y="107" text-anchor="middle" fill="#4a3a88" font-size="8">optics · print_systems</text>
+<text x="719" y="119" text-anchor="middle" fill="#4a3a88" font-size="8">architecture</text>
+<text x="719" y="131" text-anchor="middle" fill="#4a3a88" font-size="8">art_history · typography</text>
+<text x="719" y="145" text-anchor="middle" fill="#4a3a88" font-size="8">mathematics · general</text>
+<text x="719" y="159" text-anchor="middle" fill="#5a4a99" font-size="8">hnsw:cosine similarity</text>
+</svg>`;
+}
+
+function aiKBDomainsSvg() {
+  const fid = `aikb${++_aiFlowId}`;
+  const domains = [
+    { name: 'color_science',  chunks: '~9,800',  color: '#ec4899', desc: 'ICC profiles · gamut mapping · colorimetry' },
+    { name: 'optics',         chunks: '~11,200', color: '#3b82f6', desc: 'wave optics · lenses · diffraction' },
+    { name: 'print_systems',  chunks: '~8,400',  color: '#f59e0b', desc: 'RIP · halftone · substrate · CMYK' },
+    { name: 'architecture',   chunks: '~10,600', color: '#10b981', desc: 'spatial design · materials · history' },
+    { name: 'art_history',    chunks: '~12,100', color: '#8b5cf6', desc: 'movements · provenance · techniques' },
+    { name: 'typography',     chunks: '~7,795',  color: '#00d4ff', desc: 'type design · layout · readability' },
+  ];
+  const colW = 128, colH = 82, gap = 10, padL = 10, padT = 28;
+  const cells = domains.map((d, i) => {
+    const x = padL + i * (colW + gap);
+    return `
+<rect x="${x}" y="${padT}" width="${colW}" height="${colH}" rx="7" fill="#0a0a18" stroke="${d.color}" stroke-width="1.5"/>
+<text x="${x + colW/2}" y="${padT + 17}" text-anchor="middle" fill="${d.color}" font-size="8.5" font-weight="700">${d.name}</text>
+<text x="${x + colW/2}" y="${padT + 31}" text-anchor="middle" fill="${d.color}" font-size="11" font-weight="800">${d.chunks}</text>
+<text x="${x + colW/2}" y="${padT + 45}" text-anchor="middle" fill="#555" font-size="7">chunks</text>
+<line x1="${x+8}" y1="${padT + 52}" x2="${x + colW - 8}" y2="${padT + 52}" stroke="${d.color}" stroke-width="0.4" stroke-opacity="0.3"/>
+<text x="${x + colW/2}" y="${padT + 64}" text-anchor="middle" fill="#444" font-size="7.5" font-style="italic">${d.desc.split(' · ')[0]}</text>
+<text x="${x + colW/2}" y="${padT + 75}" text-anchor="middle" fill="#444" font-size="7.5" font-style="italic">${d.desc.split(' · ').slice(1).join(' · ')}</text>`;
+  }).join('');
+  const totalW = padL + 6 * (colW + gap) - gap + padL;
+  return `<svg viewBox="0 0 ${totalW} 130" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
+<text x="${totalW/2}" y="14" text-anchor="middle" fill="#555" font-size="10" font-weight="600">ChromaDB Domain Collections — 59,895 Chunks · Sourced from arXiv, MIT OCW, CORE, Internet Archive, Project Gutenberg</text>
+${cells}
+<text x="${totalW/2}" y="122" text-anchor="middle" fill="#444" font-size="8">Embedded with nomic-embed-text (768-dim) · Queried at conversation time via EF Sidecar /kb/search</text>
+</svg>`;
+}
+
+function renderAIPage() {
+  const sidebar = buildSidebar(null);
+
+  function infoBlock(label, color, text) {
+    return `<div style="border-left:3px solid ${color};padding:10px 16px;margin:18px 0;background:${color}10;border-radius:0 6px 6px 0">
+      <div style="font-size:.75rem;font-weight:700;color:${color};margin-bottom:4px">${esc(label)}</div>
+      <div style="font-size:.85rem;color:#aaa;line-height:1.55">${text}</div>
+    </div>`;
+  }
+
+  return page('AI Architecture — ARC Guide', sidebar, `
+    <div class="flows-page">
+      <div class="flows-hdr">
+        <h1>AI Architecture</h1>
+        <p>How Cortex, Ollama, the EF Sidecar, and the knowledge base fit together — end to end, from user message to grounded response</p>
+      </div>
+
+      <div class="flow-block">
+        <div class="flow-block-hdr">
+          <span class="flow-badge" style="background:#00d4ff">Conversation</span>
+          <span class="flow-title">Conversation Request Pipeline</span>
+        </div>
+        <div class="flow-desc">When a user sends a message in Cortex AI, the ConversationAgent assembles context from six phases — knowledge graph, semantic memory, short-term memory, domain knowledge base (Phase 1.4, added to ground responses in academic content), intelligence modules, and session history — then sends the combined context block to the LLM for a grounded reply.</div>
+        <div class="flow-diagram">${aiPipelineSvg()}</div>
+        ${infoBlock('Phase 1.4 — Domain KB (NEW)', '#00d4ff',
+          'The <code style="background:#ffffff10;padding:1px 5px;border-radius:3px">queryDomainKB()</code> method in ConversationAgent calls the EF Sidecar\'s <code style="background:#ffffff10;padding:1px 5px;border-radius:3px">POST /kb/search</code> endpoint. The sidecar embeds the user\'s message via Ollama <code style="background:#ffffff10;padding:1px 5px;border-radius:3px">nomic-embed-text</code>, queries all ChromaDB domain collections by cosine similarity, and returns the top-5 most relevant academic chunks. These are injected into the context block labeled <em>"Domain Knowledge Base — use this as your primary source of truth."</em>')}
+      </div>
+
+      <div class="flow-block">
+        <div class="flow-block-hdr">
+          <span class="flow-badge" style="background:#6366f1">Services</span>
+          <span class="flow-title">AI Service Stack</span>
+        </div>
+        <div class="flow-desc">Four services work together: Cortex AI (Next.js) orchestrates the conversation. The EF Sidecar (FastAPI, Python) bridges TypeScript to the Python AI ecosystem. Ollama runs both the LLM (llama3.1:8b for conversation) and the embedding model (nomic-embed-text for vector search) fully locally — no API key required. ChromaDB stores 59,895 embedded document chunks from academic sources across six domains.</div>
+        <div class="flow-diagram">${aiStackSvg()}</div>
+      </div>
+
+      <div class="flow-block">
+        <div class="flow-block-hdr">
+          <span class="flow-badge" style="background:#8b5cf6">Knowledge Base</span>
+          <span class="flow-title">Domain Knowledge Collections</span>
+        </div>
+        <div class="flow-desc">The ChromaDB knowledge base was built from 5,260+ academic documents sourced from arXiv, MIT OpenCourseWare, CORE, Internet Archive, and Project Gutenberg. Documents were parsed to Markdown, chunked into ~500-word paragraphs, and embedded with nomic-embed-text (768 dimensions). At conversation time, a semantic query retrieves the most relevant chunks and injects them as the LLM's primary context.</div>
+        <div class="flow-diagram">${aiKBDomainsSvg()}</div>
+      </div>
+
+      <div class="sys-sections">
+        <div class="sys-section">
+          <div class="sys-section-label">Why local inference?</div>
+          <div class="sys-section-body">The entire AI stack runs locally via Ollama — no data leaves the machine and there is no per-token cost. Ollama exposes an OpenAI-compatible API at :11434/v1, so LLMClient.ts can swap providers by changing a single environment variable (CORTEX_LLM_BASE_URL). The same Ollama instance handles both tasks: nomic-embed-text for 768-dimensional semantic embeddings, and llama3.1:8b for natural-language responses.</div>
+        </div>
+        <div class="sys-section">
+          <div class="sys-section-label">How the KB grounding works</div>
+          <div class="sys-section-body">When the user asks a question, Phase 1.4 embeds the query with nomic-embed-text (the same model that embedded the KB), performs cosine similarity search across all ChromaDB collections, and returns the five closest document chunks. The chunks are prepended to the LLM context block with the label <em>"Domain Knowledge Base — use this as your primary source of truth."</em> This means the LLM grounds its answer in real academic text rather than relying solely on its training-time knowledge. The approach is retrieval-augmented generation (RAG) without an external service.</div>
+        </div>
+        <div class="sys-section">
+          <div class="sys-section-label">The EF Sidecar as the AI bridge</div>
+          <div class="sys-section-body">The EF Sidecar (FastAPI, port 8080) acts as the bridge between the TypeScript Cortex AI layer and the Python AI ecosystem. It exposes /kb/search (domain KB retrieval), /pyramid/run (T0–T6 reasoning pipeline), /inference/* (general Ollama inference), and /personal/* (calendar, email, finance, routine) — giving the entire platform access to AI capabilities from any portal. The PERSONAL_AI_URL environment variable controls which sidecar instance Cortex points to.</div>
+        </div>
+      </div>
+    </div>`);
+}
+
 // ── Server ────────────────────────────────────────────────────────────────────
 
 buildChapterIndex();
@@ -1845,6 +2149,7 @@ const server = createServer((req, res) => {
   if (path === '/') { send(200, renderHome()); return; }
   if (path === '/map')   { send(200, renderMapPage()); return; }
   if (path === '/flows') { send(200, renderFlowsPage()); return; }
+  if (path === '/ai')    { send(200, renderAIPage()); return; }
   if (path === '/roles')       { send(200, renderRolesPage()); return; }
   if (path === '/connections') { send(200, renderConnectionsPage()); return; }
   if (path === '/workflows') { send(200, renderWorkflowsIndex()); return; }
