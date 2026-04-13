@@ -545,7 +545,7 @@ export class CortexEngine {
         confidence: intent.confidence,
         risk_level: risk.overall_risk,
         agent_result: agentResult?.summary ?? null,
-        agent_data: agentResult?.data ?? null,   // ADD THIS LINE
+        agent_data: agentResult?.data ?? null,
       }, 'cortex_engine');
 
       // 11. Record in DB-backed short-term memory
