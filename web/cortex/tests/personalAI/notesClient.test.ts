@@ -71,6 +71,11 @@ describe('notesClient', () => {
     );
   });
 
+  it('deleteNote throws on non-ok response', async () => {
+    fetchSpy.mockResolvedValueOnce({ ok: false, status: 404 } as unknown as Response);
+    await expect(deleteNote('abc')).rejects.toThrow('Notes API 404');
+  });
+
   it('searchNotes GETs with q param', async () => {
     await searchNotes('groceries');
     const url: string = fetchSpy.mock.calls[0][0];
