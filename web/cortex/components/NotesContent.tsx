@@ -74,7 +74,7 @@ export function NotesContent() {
       </div>
 
       {/* AI Digest bar */}
-      {digest && digest.themes.length > 0 && (
+      {digest && (
         <div className="shrink-0 px-3 py-2 border-b border-arc-border-1 bg-arc-bg-3/50">
           <div className="flex items-center gap-1.5">
             <div className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -94,7 +94,7 @@ export function NotesContent() {
           placeholder="Search notes…"
           className="w-full rounded border border-arc-border-2 bg-arc-bg-3 px-2 py-1 text-[11px] text-arc-text-1 placeholder:text-arc-text-3 focus:outline-none"
         />
-        {allTags.length >= 2 && (
+        {allTags.length > 0 && (
           <div className="flex flex-wrap gap-1">
             <button
               onClick={() => setActiveTag(null)}
@@ -129,11 +129,9 @@ export function NotesContent() {
             >
               <div className="p-3">
                 <div className="flex items-start justify-between gap-1 mb-1">
-                  {note.title && (
-                    <span className="text-[11px] font-medium text-arc-text-1 leading-snug line-clamp-1">
-                      {note.title}
-                    </span>
-                  )}
+                  <span className="text-[11px] font-medium text-arc-text-1 leading-snug line-clamp-1">
+                    {note.title || note.body.slice(0, 40)}
+                  </span>
                   {note.pinned && <span className="text-[11px] shrink-0">📌</span>}
                 </div>
                 {expandedId === note.id ? (
@@ -141,7 +139,7 @@ export function NotesContent() {
                 ) : (
                   <p className="text-[10px] text-arc-text-3 leading-relaxed line-clamp-2">{note.body}</p>
                 )}
-                {expandedId === note.id && note.tags.length > 0 && (
+                {note.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-1.5">
                     {note.tags.map((tag) => (
                       <span key={tag} className="rounded px-1.5 py-0.5 text-[9px] bg-purple-500/10 border border-purple-500/20 text-purple-400">{tag}</span>

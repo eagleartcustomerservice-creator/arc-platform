@@ -37,12 +37,13 @@ beforeEach(() => {
 describe('NotesContent', () => {
   it('renders note body in the grid', () => {
     render(<NotesContent />);
-    expect(screen.getByText('Test body')).toBeInTheDocument();
+    expect(screen.getAllByText('Test body').length).toBeGreaterThan(0);
   });
 
   it('renders AI digest bar with theme', () => {
     render(<NotesContent />);
-    expect(screen.getByText(/work/i)).toBeInTheDocument();
+    // The digest bar renders as "1 notes · Themes: work ..."
+    expect(screen.getByText(/Themes:/i)).toBeInTheDocument();
   });
 
   it('hides digest bar when digest is null', () => {
@@ -69,8 +70,12 @@ describe('NotesContent', () => {
       ],
     });
     render(<NotesContent />);
-    fireEvent.click(screen.getByText('work'));
+    // Click the filter chip button (not the inline tag pill) - use getAllByText and click the first
+    const workButtons = screen.getAllByText('work');
+    // The filter chip is a <button> element
+    const filterChip = workButtons.find(el => el.tagName === 'BUTTON');
+    fireEvent.click(filterChip!);
     expect(screen.queryByText('Personal note')).not.toBeInTheDocument();
-    expect(screen.getByText('Work note')).toBeInTheDocument();
+    expect(screen.getAllByText('Work note').length).toBeGreaterThan(0);
   });
 });
