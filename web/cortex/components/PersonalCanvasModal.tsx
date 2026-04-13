@@ -9,15 +9,17 @@ import { RoutineContent } from './RoutineContent';
 import { FinanceContent } from './FinanceContent';
 import { ContactsContent } from './ContactsContent';
 import { EmailContent } from './EmailContent';
-import { AIChatSidebar } from './AIChatSidebar';
+import { PersonalAISidebar } from './PersonalAISidebar';
+import { NotesContent } from './NotesContent';
 
-type Tab = 'canvas' | 'calendar' | 'storyboard' | 'finance' | 'routine' | 'contacts' | 'email';
+type Tab = 'canvas' | 'calendar' | 'storyboard' | 'finance' | 'routine' | 'notes' | 'contacts' | 'email';
 
 const TABS: { id: Tab; label: string; warn?: boolean }[] = [
   { id: 'canvas',     label: 'Canvas'     },
   { id: 'storyboard', label: 'Storyboard' },
   { id: 'calendar',   label: 'Calendar'   },
   { id: 'routine',    label: 'Routine'    },
+  { id: 'notes' as const, label: 'Notes' },
   { id: 'finance',    label: 'Finance' },
   { id: 'contacts',   label: 'Contacts' },
   { id: 'email',      label: 'Email'    },
@@ -121,10 +123,11 @@ export function PersonalCanvasModal() {
           {activeTab === 'storyboard' && <StoryboardContent entries={storyboard} />}
           {activeTab === 'finance'    && <FinanceContent />}
           {activeTab === 'routine'    && <RoutineContent />}
+          {activeTab === 'notes'      && <NotesContent />}
           {activeTab === 'contacts'   && <ContactsContent />}
           {activeTab === 'email'      && <EmailContent />}
         </div>
-        {sidebarOpen && <AIChatSidebar />}
+        {sidebarOpen && <PersonalAISidebar activeTab={activeTab} />}
       </div>
     </div>
   );
