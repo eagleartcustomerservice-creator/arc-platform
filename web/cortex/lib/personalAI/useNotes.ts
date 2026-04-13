@@ -24,6 +24,7 @@ export function useNotes(): UseNotesReturn {
   const [error, setError] = useState<string | null>(null);
 
   const loadAll = useCallback(() => {
+    setError(null);
     setLoading(true);
     Promise.all([c.listNotes(), c.getDigest()])
       .then(([n, d]) => { setNotes(n); setDigest(d); })
@@ -39,14 +40,14 @@ export function useNotes(): UseNotesReturn {
   const createNote = useCallback(async (data: { title?: string; body: string; tags?: string[] }) => {
     const note = await c.createNote(data);
     setNotes((prev) => [note, ...prev]);
-    refreshDigest();
+    refreshDigest(); // fire-and-forget: digest sync is background
     return note;
   }, [refreshDigest]);
 
   const updateNote = useCallback(async (id: string, data: Partial<Pick<Note, 'title' | 'body' | 'tags'>>) => {
     const updated = await c.updateNote(id, data);
     setNotes((prev) => prev.map((n) => n.id === id ? updated : n));
-    refreshDigest();
+    refreshDigest(); // fire-and-forget: digest sync is background
   }, [refreshDigest]);
 
   const pinNote = useCallback(async (id: string, pinned: boolean) => {
@@ -57,7 +58,7 @@ export function useNotes(): UseNotesReturn {
   const deleteNote = useCallback(async (id: string) => {
     await c.deleteNote(id);
     setNotes((prev) => prev.filter((n) => n.id !== id));
-    refreshDigest();
+    refreshDigest(); // fire-and-forget: digest sync is background
   }, [refreshDigest]);
 
   const searchNotes = useCallback((query: string) => c.searchNotes(query), []);
