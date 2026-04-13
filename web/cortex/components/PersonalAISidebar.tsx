@@ -43,7 +43,7 @@ interface Props { activeTab: Tab; unreadEmailCount?: number; }
 export function PersonalAISidebar({ activeTab, unreadEmailCount = 0 }: Props) {
   const {
     messages, isStreaming, currentStream,
-    sendMessage, confirmAction, cancelAction,
+    sendMessage, confirmAction, cancelAction, newChat,
   } = useCortexChat();
   const { alerts, dismissAlert, triggerScan } = useAIChat();
   const [showGrid, setShowGrid] = useState(false);
@@ -97,7 +97,7 @@ export function PersonalAISidebar({ activeTab, unreadEmailCount = 0 }: Props) {
             ⌘K
           </button>
           <button onClick={triggerScan} className="text-[9px] uppercase tracking-widest text-arc-text-3 hover:text-arc-text-1 transition-colors">Scan</button>
-          <button onClick={() => sendMessage('')} className="text-[9px] uppercase tracking-widest text-arc-text-3 hover:text-arc-text-1 transition-colors">Clear</button>
+          <button onClick={newChat} className="text-[9px] uppercase tracking-widest text-arc-text-3 hover:text-arc-text-1 transition-colors">Clear</button>
         </div>
       </div>
 
@@ -115,7 +115,7 @@ export function PersonalAISidebar({ activeTab, unreadEmailCount = 0 }: Props) {
               ].join(' ')}
             >
               <span>{alert.message}</span>
-              <button onClick={() => dismissAlert(alert.id)} className="shrink-0 opacity-60 hover:opacity-100 text-[9px]" aria-label="dismiss">✕</button>
+              <button onClick={() => dismissAlert(alert.id)} className="shrink-0 opacity-60 hover:opacity-100 text-[9px]" aria-label={`dismiss alert: ${alert.message}`}>✕</button>
             </div>
           ))}
         </div>
@@ -199,6 +199,7 @@ export function PersonalAISidebar({ activeTab, unreadEmailCount = 0 }: Props) {
       <div className="shrink-0 border-t border-arc-border-1/50 p-2">
         <div className="flex gap-2">
           <textarea
+            aria-label="Message Cortex AI"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
