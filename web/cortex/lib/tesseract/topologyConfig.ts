@@ -1,3 +1,5 @@
+export type PortalCluster = 'community' | 'production' | 'creative' | 'governance' | 'cortex';
+
 export interface PortalNode {
   id: string;
   name: string;
@@ -7,6 +9,7 @@ export interface PortalNode {
   angle: number;
   radius: number;
   subsystems: number[];
+  cluster: PortalCluster;
 }
 
 export interface ModuleNeuron {
@@ -19,19 +22,51 @@ export interface ModuleNeuron {
   subsystems: number[];
 }
 
+export const PORTAL_CLUSTER_COLORS: Record<PortalCluster, [number, number, number]> = {
+  community:  [251, 191,  36],  // amber  — people/trade
+  production: [251, 146,  60],  // orange — manufacturing/fulfilment
+  creative:   [103, 232, 249],  // cyan   — creation/studio
+  governance: [ 52, 211, 153],  // emerald — trust/oversight
+  cortex:     [167, 139, 250],  // violet — AI hub
+};
+
+export const PORTAL_CLUSTER_LABELS: Record<PortalCluster, string> = {
+  community:  'COMMUNITY',
+  production: 'PRODUCTION',
+  creative:   'CREATIVE',
+  governance: 'GOVERNANCE',
+  cortex:     'CORTEX',
+};
+
+// Portals grouped into 5 constellations (from Freeform board, 2026-04-05):
+//   COMMUNITY  (top-right,   5.40–0.05 rad): Community, Marketplace, Creator
+//   PRODUCTION (right,       0.50–1.70 rad): Eagle, Merch, Customer, Print
+//   CREATIVE   (bottom-left, 2.30–3.15 rad): Chroma, CMS, CMA
+//   GOVERNANCE (left/top,    3.65–5.00 rad): Trust, Licensing, Dev, Exchange, Gallery
+//   CORTEX     (standalone,  2.00 rad):      Lab (no constellation lines — single node)
+// NOTE: clear localStorage key 'cortex-portal-positions' if drag positions look stale.
 export const PORTAL_NODES: PortalNode[] = [
-  { id: 'marketplace',      name: 'Marketplace',       shortName: 'Market',     description: 'Discover, collect, and trade verified artwork',        port: 3100, angle: 0.00,  radius: 280, subsystems: [3, 4, 5] },
-  { id: 'artist-portal',    name: 'Artist Portal',     shortName: 'Artist',     description: 'Creator dashboard — earnings, production, analytics',  port: 3200, angle: 0.52,  radius: 280, subsystems: [3, 1, 4, 12] },
-  { id: 'public-portal',    name: 'Trust Center',      shortName: 'Trust',      description: 'Public-facing information and trust center',           port: 3400, angle: 1.05,  radius: 280, subsystems: [4, 12] },
-  { id: 'eagle-customer',   name: 'Eagle Customer',    shortName: 'Print',      description: 'Print job submission and tracking',                    port: 3800, angle: 1.57,  radius: 280, subsystems: [3, 7] },
-  { id: 'eagle-merch',      name: 'Eagle Merch',       shortName: 'Merch',      description: 'Custom merch design studio and shop',                  port: 3850, angle: 2.09,  radius: 280, subsystems: [3, 7, 8, 14] },
-  { id: 'chroma-public',    name: 'Chroma Public',     shortName: 'Chroma',     description: 'Public capture booking and intake',                    port: 3900, angle: 2.62,  radius: 280, subsystems: [3, 7] },
-  { id: 'cortex',           name: 'Cortex Lab',        shortName: 'Lab',        description: 'AI experimentation environment',                       port: 3960, angle: 3.14,  radius: 280, subsystems: [13, 6, 4] },
-  { id: 'developer-portal', name: 'Developer Portal',  shortName: 'Dev',        description: 'API documentation and developer console',              port: 4100, angle: 3.67,  radius: 280, subsystems: [14, 4, 15] },
-  { id: 'licensing-portal', name: 'Licensing Portal',  shortName: 'Licensing',  description: 'Enterprise licensing deals and contracts',             port: 4200, angle: 4.19,  radius: 280, subsystems: [11, 5, 4] },
-  { id: 'gallery-exchange', name: 'Gallery Exchange',  shortName: 'Gallery',    description: 'Fractional art trading platform',                      port: 4300, angle: 4.71,  radius: 280, subsystems: [5, 11, 3] },
-  { id: 'arc-exchange',     name: 'ARC Exchange',      shortName: 'Exchange',   description: 'ARC token marketplace and trading',                    port: 4400, angle: 5.24,  radius: 280, subsystems: [5, 3, 11] },
-  { id: 'arc-community',    name: 'ARC Community',     shortName: 'Community',  description: 'Community forums, workspaces, and reputation',         port: 3055, angle: 5.76,  radius: 280, subsystems: [4, 1, 6] },
+  // ── COMMUNITY cluster ────────────────────────────────────────────────────
+  { id: 'arc-community',    name: 'ARC Community',     shortName: 'Community', description: 'Community forums, workspaces, and reputation',              port: 3055, angle: 5.40, radius: 280, subsystems: [4, 1, 6],       cluster: 'community'  },
+  { id: 'marketplace',      name: 'Marketplace',       shortName: 'Market',    description: 'Discover, collect, and trade verified artwork',              port: 3100, angle: 5.75, radius: 280, subsystems: [3, 4, 5],       cluster: 'community'  },
+  { id: 'artist-portal',    name: 'Creator Portal',    shortName: 'Creator',   description: 'Creator dashboard — earnings, production, analytics',        port: 3200, angle: 0.05, radius: 280, subsystems: [3, 1, 4, 12],   cluster: 'community'  },
+  // ── PRODUCTION cluster ───────────────────────────────────────────────────
+  { id: 'eagle-portal',     name: 'Eagle Production',  shortName: 'Eagle',     description: 'Eagle production hub — job orchestration and device mgmt',   port: 3700, angle: 0.50, radius: 280, subsystems: [3, 7],           cluster: 'production' },
+  { id: 'eagle-merch',      name: 'Eagle Merch',       shortName: 'Merch',     description: 'Custom merch design studio and shop',                        port: 3850, angle: 0.90, radius: 280, subsystems: [3, 7, 8, 14],   cluster: 'production' },
+  { id: 'eagle-customer',   name: 'Eagle Customer',    shortName: 'Customer',  description: 'Customer portal — order submission and job tracking',         port: 3800, angle: 1.30, radius: 280, subsystems: [3, 7],           cluster: 'production' },
+  { id: 'eagle-print',      name: 'Eagle Print',       shortName: 'Print',     description: 'Print shop — direct print order fulfilment',                  port: 3820, angle: 1.70, radius: 280, subsystems: [3, 7, 8],       cluster: 'production' },
+  // ── CREATIVE cluster ─────────────────────────────────────────────────────
+  { id: 'chroma-public',    name: 'Chroma Public',     shortName: 'Chroma',    description: 'Public capture booking and intake',                          port: 3900, angle: 2.30, radius: 280, subsystems: [3, 7],           cluster: 'creative'   },
+  { id: 'cms-portal',       name: 'CMS Studio',        shortName: 'CMS',       description: 'Chroma Master Studio — retouching, mastering, and colour',    port: 3950, angle: 2.75, radius: 280, subsystems: [4, 6, 14],       cluster: 'creative'   },
+  { id: 'chroma-artist',    name: 'Chroma Artist',     shortName: 'CMA',       description: 'Chroma Artist — digital painting and illustration studio',    port: 3510, angle: 3.15, radius: 280, subsystems: [3, 1, 4, 12],   cluster: 'creative'   },
+  // ── GOVERNANCE cluster ───────────────────────────────────────────────────
+  { id: 'public-portal',    name: 'Trust Center',      shortName: 'Trust',     description: 'Public-facing information and trust center',                  port: 3400, angle: 3.65, radius: 280, subsystems: [4, 12],           cluster: 'governance' },
+  { id: 'licensing-portal', name: 'Licensing Portal',  shortName: 'Licensing', description: 'Enterprise licensing deals and contracts',                    port: 4200, angle: 3.95, radius: 280, subsystems: [11, 5, 4],       cluster: 'governance' },
+  { id: 'developer-portal', name: 'Developer Portal',  shortName: 'Dev',       description: 'API documentation and developer console',                     port: 4100, angle: 4.30, radius: 280, subsystems: [14, 4, 15],      cluster: 'governance' },
+  { id: 'arc-exchange',     name: 'ARC Exchange',      shortName: 'Exchange',  description: 'ARC token marketplace and trading',                           port: 4400, angle: 4.65, radius: 280, subsystems: [5, 3, 11],       cluster: 'governance' },
+  { id: 'gallery-exchange', name: 'Gallery Exchange',  shortName: 'Gallery',   description: 'Fractional art trading platform',                             port: 4300, angle: 5.00, radius: 280, subsystems: [5, 11, 3],       cluster: 'governance' },
+  // ── CORTEX standalone ────────────────────────────────────────────────────
+  { id: 'cortex',           name: 'Cortex Lab',        shortName: 'Lab',       description: 'AI experimentation environment',                              port: 3960, angle: 2.00, radius: 280, subsystems: [13, 6, 4],       cluster: 'cortex'     },
 ];
 
 export const MODULE_NEURONS: ModuleNeuron[] = [

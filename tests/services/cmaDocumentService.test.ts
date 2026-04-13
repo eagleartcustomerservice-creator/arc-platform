@@ -24,6 +24,8 @@ describe('CmaDocumentService', () => {
         canvas_dpi         INTEGER NOT NULL DEFAULT 300,
         status             TEXT    NOT NULL DEFAULT 'active'
           CHECK (status IN ('active', 'archived', 'deleted')),
+        color_profile      TEXT    NOT NULL DEFAULT 'sRGB',
+        color_profile_icc_path TEXT DEFAULT NULL,
         created_at         TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
         updated_at         TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
       );

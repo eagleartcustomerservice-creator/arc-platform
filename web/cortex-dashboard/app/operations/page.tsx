@@ -53,7 +53,7 @@ export default function OperationsPage() {
 
 /* ── Fleet & Diagnostics Tab ───────────────────────────── */
 function FleetTab() {
-  const { data: fleetData, refresh: refreshFleet } = usePolling(() => api.cortex.fleetStatus(), 10000);
+  const { data: fleetData, refresh: refreshFleet } = usePolling(() => api.cortex.printerFleet(), 10000);
   const [diagResult, setDiagResult] = useState<any>(null);
   const [diagLoading, setDiagLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

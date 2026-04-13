@@ -1,0 +1,74 @@
+{
+  "version": "ptt-mode-policy-config-v2",
+  "classifier": {
+    "regimes": ["D", "Q", "X", "C", "A", "T", "T_core"],
+    "thresholds": {
+      "delta_owned": 0.5,
+      "delta_mixed": 0.15,
+      "bridge_high": 0.15,
+      "threshold_approach": 0.1,
+      "threshold_true": 0.5,
+      "threshold_core": 0.8,
+      "mu_boundary": 0.0
+    },
+    "decision_order": ["T_core", "T", "A", "C", "X", "Q", "D"]
+  },
+  "policies": {
+    "D": {
+      "label": "Stable substrate-owned mode",
+      "routing": {"owner": "D", "routeChurn": "low", "bridgePriority": "low"},
+      "checkpoint": {"cadence": "periodic_lightweight", "immutability": "low", "rollbackRequired": false},
+      "ui": {"emphasis": ["Memory", "Checkpoints", "Provenance"], "warningLevel": "low", "centerLock": false, "animationProfile": "calm"},
+      "scheduler": {"mode": "substrate_first", "preemption": false, "taskBias": ["stateful", "persistent", "indexing"]},
+      "backend": {"profile": "stable_storage_simulation", "allowSwitching": true, "trustedOnly": false}
+    },
+    "Q": {
+      "label": "Stable quantum-owned mode",
+      "routing": {"owner": "Q", "routeChurn": "moderate", "bridgePriority": "QD_support"},
+      "checkpoint": {"cadence": "event_based", "immutability": "low", "rollbackRequired": false},
+      "ui": {"emphasis": ["Tasks", "Lab", "Runtime"], "warningLevel": "low", "centerLock": false, "animationProfile": "active_compute"},
+      "scheduler": {"mode": "compute_first", "preemption": true, "taskBias": ["analysis", "compute", "simulation"]},
+      "backend": {"profile": "compute_inference", "allowSwitching": true, "trustedOnly": false}
+    },
+    "X": {
+      "label": "Ordinary crossover mode",
+      "routing": {"owner": "mixed", "routeChurn": "adaptive", "bridgePriority": "moderate"},
+      "checkpoint": {"cadence": "before_after_reassignment", "immutability": "medium", "rollbackRequired": true},
+      "ui": {"emphasis": ["Runtime", "Routing", "Transitions"], "warningLevel": "medium", "centerLock": false, "animationProfile": "transitional"},
+      "scheduler": {"mode": "adaptive_mixed", "preemption": true, "taskBias": ["reversible", "dual_write", "handoff_safe"]},
+      "backend": {"profile": "balanced_with_fallback", "allowSwitching": true, "trustedOnly": false}
+    },
+    "C": {
+      "label": "Competitive transition mode",
+      "routing": {"owner": "contested", "routeChurn": "high", "bridgePriority": "high"},
+      "checkpoint": {"cadence": "dense", "immutability": "medium_high", "rollbackRequired": true},
+      "ui": {"emphasis": ["Routing", "Bridges", "Threshold", "Diagnostics"], "warningLevel": "high", "centerLock": false, "animationProfile": "intense"},
+      "scheduler": {"mode": "short_cycle_arbitration", "preemption": true, "taskBias": ["reversible", "bridge_assisted", "low_commitment"]},
+      "backend": {"profile": "multi_backend_hot", "allowSwitching": true, "trustedOnly": false}
+    },
+    "A": {
+      "label": "Metric threshold-approach mode",
+      "routing": {"owner": "stable_monitored", "routeChurn": "restricted", "bridgePriority": "moderate"},
+      "checkpoint": {"cadence": "threshold_grade", "immutability": "high", "rollbackRequired": true},
+      "ui": {"emphasis": ["Threshold", "Runtime", "Readiness", "Diagnostics"], "warningLevel": "predictive_high", "centerLock": false, "animationProfile": "measured"},
+      "scheduler": {"mode": "threshold_preparation", "preemption": true, "taskBias": ["safe", "reversible", "verified"]},
+      "backend": {"profile": "threshold_safe_prepared", "allowSwitching": false, "trustedOnly": true}
+    },
+    "T": {
+      "label": "True threshold mode",
+      "routing": {"owner": "balanced_conservative", "routeChurn": "minimal", "bridgePriority": "controlled"},
+      "checkpoint": {"cadence": "immutable_transition", "immutability": "very_high", "rollbackRequired": true},
+      "ui": {"emphasis": ["ThresholdController", "Readiness", "CommitRollback"], "warningLevel": "critical", "centerLock": true, "animationProfile": "stabilized"},
+      "scheduler": {"mode": "safe_only", "preemption": false, "taskBias": ["safe", "verified", "deferred_high_risk"]},
+      "backend": {"profile": "trusted_verified_only", "allowSwitching": false, "trustedOnly": true}
+    },
+    "T_core": {
+      "label": "High-readiness threshold core",
+      "routing": {"owner": "balanced_preserved", "routeChurn": "frozen", "bridgePriority": "threshold_only"},
+      "checkpoint": {"cadence": "canonical_immutable", "immutability": "maximal", "rollbackRequired": true},
+      "ui": {"emphasis": ["ThresholdController", "CommitRollback", "CanonicalSnapshot"], "warningLevel": "critical_blocking", "centerLock": true, "animationProfile": "locked"},
+      "scheduler": {"mode": "threshold_only", "preemption": false, "taskBias": ["threshold_safe_only"]},
+      "backend": {"profile": "single_trusted_path", "allowSwitching": false, "trustedOnly": true}
+    }
+  }
+}

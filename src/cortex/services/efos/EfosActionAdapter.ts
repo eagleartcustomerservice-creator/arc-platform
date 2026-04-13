@@ -54,8 +54,8 @@ export class EfosActionAdapter {
           return this.generatePoq(input);
         case 'efos.verify_poq':
           return this.verifyPoq(input);
-        case 'efos.fleet_status':
-          return this.fleetStatus();
+        case 'efos.printer_fleet':
+          return this.printerFleet();
         default:
           return { ok: false, output: {}, error: `Unknown EFOS action: ${actionId}` };
       }
@@ -224,7 +224,7 @@ export class EfosActionAdapter {
     return { ok: true, output: { certificate: result } };
   }
 
-  private fleetStatus(): EfosActionResult {
+  private printerFleet(): EfosActionResult {
     // Get all known printers from recent print jobs and compute risk for each
     const printers = this.db.prepare(`
       SELECT DISTINCT printer_family FROM efos_print_jobs

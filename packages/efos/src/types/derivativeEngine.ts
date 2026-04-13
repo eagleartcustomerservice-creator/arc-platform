@@ -12,7 +12,7 @@ export type AnalyzeErrorCode = 'spoof_detected' | 'decode_failed' | 'too_large' 
 
 // ── Job Types ──────────────────────────────────────────────────────────────
 
-export type DerivativeJobType = 'analyze.v1' | 'plan.v1' | 'render.v1' | 'validate.v1' | 'replan.v1' | 'tile.v1' | 'print.v1';
+export type DerivativeJobType = 'analyze.v1' | 'plan.v1' | 'render.v1' | 'validate.v1' | 'replan.v1' | 'tile.v1' | 'print.v1' | 'fleet.v1';
 export type DerivativeJobState = 'pending' | 'processing' | 'completed' | 'failed' | 'abandoned' | 'dead_letter';
 export type PriorityClass = 'interactive' | 'standard' | 'backfill';
 

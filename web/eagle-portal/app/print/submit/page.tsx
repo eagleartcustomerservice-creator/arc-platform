@@ -63,6 +63,8 @@ const AQ_PRINTER_FLEET = [
   { model: 'Canon PRO-6600',  width: 60, family: 'canon_prograf_pro' },
 ] as const;
 
+const WIDTH_TO_PRINTER_CLASS: Record<number, string> = { 24: 'AQ24', 44: 'AQ44', 60: 'AQ60', 64: 'AQ64' };
+
 interface InkLevel {
   channel: string;
   abbr: string;
@@ -619,20 +621,49 @@ export default function AqueousSolventPrintPage() {
   // Submit state
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Printer status — fetched from live telemetry
-  const [printerStatus, setPrinterStatus] = useState<PrinterStatus>({
-    connected: false,
-    model: '',
-    status: 'idle',
-    messages: [],
-    inkLevels: [],
-    maintenanceTank: { level: 0, capacity: 100 },
-  });
+  // All registered printers from telemetry — kept fresh by polling
+  const [registeredPrinters, setRegisteredPrinters] = useState<any[]>([]);
 
   // Derive the selected printer's family for ICC filtering
   const selectedPrinterFamily = transportProfiles.find(
     (p) => p.transport_profile_id === selectedTransportProfile,
   )?.printer_family ?? '';
+
+  // Map AQ_PRINTER_FLEET family + model → the manufacturer/printer_class stored in eagle_site_printers
+  const selectedTpEntry = transportProfiles.find((p) => p.transport_profile_id === selectedTransportProfile);
+  const fleetEntry = selectedTpEntry
+    ? AQ_PRINTER_FLEET.find((f) => f.model === selectedTpEntry.printer_model)
+    : undefined;
+  const expectedManufacturer = fleetEntry ? fleetEntry.family.split('_')[0] : '';
+  const expectedClass = fleetEntry ? (WIDTH_TO_PRINTER_CLASS[fleetEntry.width] ?? '') : '';
+
+  // Find the registered physical machine that matches the selected fleet model.
+  // Priority: exact manufacturer+class match → manufacturer-only match (covers cups_discovered entries)
+  // → first enabled → first available.
+  const activePrinter: any = registeredPrinters.find(
+    (p) => p.manufacturer === expectedManufacturer && p.printer_class === expectedClass,
+  ) ?? (expectedManufacturer
+    ? registeredPrinters.find((p) => p.manufacturer === expectedManufacturer)
+    : undefined
+  ) ?? registeredPrinters.find((p) => p.enabled) ?? registeredPrinters[0] ?? null;
+
+  const printerStatus: PrinterStatus = activePrinter
+    ? {
+        connected: activePrinter.connected,
+        model: activePrinter.model || 'Unknown',
+        status: activePrinter.connected ? activePrinter.status : 'idle',
+        messages: activePrinter.messages ?? [],
+        inkLevels: activePrinter.inkLevels?.length > 0 ? activePrinter.inkLevels : [],
+        maintenanceTank: activePrinter.maintenanceTank ?? { level: 0, capacity: 100 },
+      }
+    : {
+        connected: false,
+        model: registeredPrinters.length === 0 ? 'No printers registered' : '',
+        status: 'idle',
+        messages: [],
+        inkLevels: [],
+        maintenanceTank: { level: 0, capacity: 100 },
+      };
 
   // Filter ICC profiles to match the selected printer's family
   const filteredMediaProfiles = selectedPrinterFamily
@@ -647,43 +678,31 @@ export default function AqueousSolventPrintPage() {
   const [optimizeFlash, setOptimizeFlash] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
-  // Poll printer status from telemetry endpoint
+  // Poll printer status via the api-client (handles token refresh automatically).
+  // Wait for auth to finish restoring before first fetch.
   useEffect(() => {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+    if (authLoading) return;
     let mounted = true;
 
     const fetchStatus = async () => {
       try {
-        const token = typeof window !== 'undefined' ? localStorage.getItem('arc_access_token') : null;
-        const headers: Record<string, string> = {};
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-        const res = await fetch(`${baseUrl}/v1/eagle/config/printers/status`, { headers });
-        if (!res.ok) return;
-        const json = await res.json();
-        const printers = json?.data?.printers ?? json?.printers ?? [];
-        if (!mounted || printers.length === 0) {
-          if (mounted) setPrinterStatus((prev) => ({ ...prev, connected: false, status: 'idle', model: prev.model || 'No printers registered' }));
-          return;
-        }
-        // Use the first enabled printer (primary)
-        const primary = printers.find((p: any) => p.enabled) ?? printers[0];
-        setPrinterStatus({
-          connected: primary.connected,
-          model: primary.model || 'Unknown',
-          status: primary.connected ? primary.status : 'idle',
-          messages: primary.messages ?? [],
-          inkLevels: primary.inkLevels?.length > 0 ? primary.inkLevels : [],
-          maintenanceTank: primary.maintenanceTank ?? { level: 0, capacity: 100 },
-        });
+        // Ensure token is configured before calling — this effect may run before
+        // the profiles effect which normally calls configureApi.
+        const stored = typeof window !== 'undefined' ? localStorage.getItem('arc_access_token') : null;
+        if (!stored) return;
+        configureApi({ accessToken: stored });
+        const result = await api.adminEagle.getPrinterStatus();
+        const printers = (result as any)?.printers ?? [];
+        if (mounted) setRegisteredPrinters(printers);
       } catch {
-        if (mounted) setPrinterStatus((prev) => ({ ...prev, connected: false }));
+        // Leave registeredPrinters as-is on transient errors
       }
     };
 
     fetchStatus();
     const interval = setInterval(fetchStatus, 5000);
     return () => { mounted = false; clearInterval(interval); };
-  }, []);
+  }, [authLoading]);
 
   // ── Load profiles after auth is ready ──────────────────────────
 

@@ -17,6 +17,12 @@ export function CortexAIShell({ children }: { children: React.ReactNode }) {
   const { logout, isAuthenticated, isLoading, actor } = useAuth();
   const { connected } = useEventStream({ autoConnect: !isPublicRoute(pathname) });
 
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated && !isPublicRoute(pathname)) {
+      router.push('/login');
+    }
+  }, [isLoading, isAuthenticated, pathname, router]);
+
   const handleSignOut = async () => {
     await logout();
     router.push('/login');

@@ -455,7 +455,8 @@ const securityPlugin: FastifyPluginAsync = async (fastify) => {
   fastify.addHook('onRequest', async (request, reply) => {
     const blocklist = (fastify as any).ipBlocklist as IpBlocklistService | undefined;
     if (!blocklist) return; // Service not yet decorated (e.g. in isolated test)
-    if (blocklist.isBlocked(request.ip)) {
+    const LOOPBACK = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
+    if (!LOOPBACK.includes(request.ip) && blocklist.isBlocked(request.ip)) {
       blocklist.recordAbuseEvent(request.ip, 'blocked_request', request.url);
       return reply.code(403).send({
         ok: false,

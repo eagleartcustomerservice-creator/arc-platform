@@ -16,6 +16,8 @@ import { WakeWordDaemon } from './adapters/wakeword/WakeWordDaemon.js';
 import { STTService } from './adapters/stt/STTService.js';
 import { DraftComposer } from './services/DraftComposer.js';
 import { EfosActionAdapter } from './services/efos/EfosActionAdapter.js';
+import { RegimeService } from './services/regimeService.js';
+import { CheckpointService } from './services/checkpointService.js';
 import { JccService } from './services/jcc/index.js';
 import { GovernanceService } from './governance/index.js';
 import { CortexToolService } from '../services/cortex/index.js';
@@ -41,6 +43,7 @@ import cortexChatRoutes from './routes/cortex.chat.routes.js';
 import cortexTaskRoutes from './routes/cortex.tasks.routes.js';
 import cortexEventsRoutes from './routes/cortex.events.routes.js';
 import cortexGoalRoutes from './routes/cortex.goals.routes.js';
+import cortexRuntimeRoutes from './routes/cortex.runtime.routes.js';
 
 // Phase II — Operational Intelligence
 import { IdentityGraph } from './core/IdentityGraph.js';
@@ -282,6 +285,8 @@ function buildCortexSubsystem(db: Database, logger: FastifyBaseLogger): {
   }
 
   const efosAdapter = new EfosActionAdapter(db, logger);
+  const regimeService = new RegimeService(db);
+  const checkpointService = new CheckpointService(db);
 
   const orchestrator = new CortexOrchestrator(
     repo,
@@ -296,6 +301,8 @@ function buildCortexSubsystem(db: Database, logger: FastifyBaseLogger): {
     wakeWordDaemon,
     draftComposer,
     logger,
+    regimeService,
+    checkpointService,
     efosAdapter,
   );
   orchestratorRef = orchestrator;
@@ -781,6 +788,7 @@ const cortexPlugin: FastifyPluginAsync = async (fastify) => {
   await fastify.register(cortexTaskRoutes);
   await fastify.register(cortexEventsRoutes);
   await fastify.register(cortexGoalRoutes);
+  await fastify.register(cortexRuntimeRoutes);
 };
 
 export default cortexPlugin;

@@ -23,6 +23,8 @@ const cortexChatRoutes: FastifyPluginAsync = async (fastify) => {
         text: string;
         session_id?: string;
         person_id?: string;
+        confirmed?: boolean;
+        pendingAction?: unknown;
       };
 
       if (!body.text || typeof body.text !== 'string' || body.text.trim().length === 0) {
@@ -41,6 +43,8 @@ const cortexChatRoutes: FastifyPluginAsync = async (fastify) => {
         person_id: body.person_id,
         session_id: session.session_id,
         conversation_history: history,
+        confirmed: body.confirmed,
+        pendingAction: body.pendingAction,
       });
 
       // Record assistant turn

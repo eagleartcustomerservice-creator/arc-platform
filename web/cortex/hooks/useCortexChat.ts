@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { api } from '@arc/shared/lib/api-client';
+import type { PendingAction } from '../components/ActionConfirmBubble';
 
 export interface ChatMessage {
   id: string;
@@ -28,6 +29,8 @@ interface UseCortexChatResult {
   sessionId: string | null;
   sessions: ChatSession[];
   sendMessage: (text: string) => Promise<void>;
+  confirmAction: (pendingAction: PendingAction) => Promise<void>;
+  cancelAction: () => void;
   loadSession: (sessionId: string) => Promise<void>;
   newChat: () => void;
   deleteSession: (sessionId: string) => Promise<void>;
@@ -146,6 +149,63 @@ export function useCortexChat(): UseCortexChatResult {
     }
   }, [sessionId, refreshSessions]);
 
+  const confirmAction = useCallback(async (pendingAction: PendingAction) => {
+    // Clear the pendingAction from the last assistant message
+    setMessages((prev) => prev.map((m, i) =>
+      i === prev.length - 1 && m.role === 'assistant'
+        ? { ...m, data: (({ pendingAction: _p, ...rest }) => rest)(m.data ?? {}) }
+        : m,
+    ));
+
+    const userMsg: ChatMessage = {
+      id: `msg-${++msgCounter}`,
+      role: 'user',
+      content: `Confirm: ${pendingAction.summary}`,
+      timestamp: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    setIsStreaming(true);
+    setCurrentStream('');
+
+    try {
+      const result = await api.cortex.confirmAction(
+        `Confirm: ${pendingAction.summary}`,
+        sessionId ?? undefined,
+        pendingAction,
+      );
+      if (result.session_id) setSessionId(result.session_id);
+      const assistantMsg: ChatMessage = {
+        id: `msg-${++msgCounter}`,
+        role: 'assistant',
+        content: result.response ?? result.summary ?? 'Done.',
+        agent: result.agent,
+        actions: result.actions,
+        data: result.data,
+        timestamp: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, assistantMsg]);
+      await refreshSessions();
+    } catch {
+      const errMsg: ChatMessage = {
+        id: `msg-${++msgCounter}`,
+        role: 'assistant',
+        content: 'Action failed. Please try again.',
+        timestamp: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, errMsg]);
+    } finally {
+      setIsStreaming(false);
+    }
+  }, [sessionId, refreshSessions]);
+
+  const cancelAction = useCallback(() => {
+    setMessages((prev) => prev.map((m, i) =>
+      i === prev.length - 1 && m.role === 'assistant'
+        ? { ...m, data: (({ pendingAction: _p, ...rest }) => rest)(m.data ?? {}) }
+        : m,
+    ));
+  }, []);
+
   const loadSession = useCallback(async (sid: string) => {
     try {
       const res = await api.cortex.chatSessionDetail(sid);
@@ -188,6 +248,8 @@ export function useCortexChat(): UseCortexChatResult {
     sessionId,
     sessions,
     sendMessage,
+    confirmAction,
+    cancelAction,
     loadSession,
     newChat,
     deleteSession,

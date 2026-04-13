@@ -93,5 +93,9 @@ efos-tile-cache/
 
 # Native addon build artifacts
 packages/lcms2-native/build/
+packages/chroma-libraw-native/build/
+packages/chroma-libtiff-native/build/
+packages/chroma-turbojpeg-native/build/
 uploads/
 .superpowers/
+.worktrees/

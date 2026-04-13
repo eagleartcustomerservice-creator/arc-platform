@@ -17,6 +17,27 @@ export interface SubsystemPosition {
   y: number;
 }
 
+/** PTT regime classes — subset used for renderer hints. */
+export type RegimeClass = 'D' | 'Q' | 'X' | 'C' | 'A' | 'T' | 'T_core';
+
+/**
+ * Domain→regime affinity table.
+ * Defines which arc-core domains receive elevated glow for each PTT regime.
+ *
+ * D (substrate-led): infrastructure + governance — persistence, coherence, state holding.
+ * Q/X (compute-led): intelligence + production — active execution, reasoning, throughput.
+ * T_core (threshold): all domains converge equally — balanced glow across the constellation.
+ */
+const REGIME_DOMAIN_AFFINITY: Partial<Record<RegimeClass, string[]>> = {
+  D:      ['infrastructure', 'governance'],
+  Q:      ['intelligence', 'production'],
+  X:      ['intelligence', 'production'],
+  C:      ['intelligence', 'infrastructure'],
+  A:      ['infrastructure', 'governance', 'intelligence'],
+  T:      ['intelligence', 'production', 'infrastructure', 'commerce', 'governance', 'recognition'],
+  T_core: ['intelligence', 'production', 'infrastructure', 'commerce', 'governance', 'recognition'],
+};
+
 export interface BrainRenderState {
   projected: ProjectedVertex[];
   intensities: Float32Array;
@@ -33,6 +54,10 @@ export interface BrainRenderState {
   brainCenter?: { x: number; y: number };
   brainScale?: number;
   moduleStats?: Record<string, { requests: number; errors: number; avg_latency_ms: number; last_active: string | null }>;
+  /** PTT regime class — drives domain-selective glow emphasis and T_core lock ring. */
+  regimeClass?: RegimeClass;
+  /** Advances each frame — drives sine wave that travels around the ring. */
+  ringWavePhase?: number;
 }
 
 export function drawBrain(
@@ -82,8 +107,8 @@ export function drawBrain(
   for (const ed of edgeData) {
     if (!ed) continue;
     const { a, b, avgD, domainColor, activityIntens } = ed;
-    const baseAlpha = 0.35 + activityIntens * 0.5; // 0.35 base → 0.85 max
-    const alpha = Math.min(0.85, baseAlpha * (0.85 + 0.3 * glow)) * (active ? 1.0 : 0.7);
+    const baseAlpha = 0.55 + activityIntens * 0.40; // 0.55 base → 0.95 max
+    const alpha = Math.min(1.0, baseAlpha * (0.85 + 0.3 * glow)) * (active ? 1.0 : 0.75);
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
@@ -152,26 +177,52 @@ export function drawBrain(
   for (const sp of subsystemPositions) {
     ctx.beginPath();
     ctx.arc(sp.x, sp.y, 3, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(${GOLD[0]},${GOLD[1]},${GOLD[2]},0.5)`;
+    ctx.fillStyle = `rgba(${GOLD[0]},${GOLD[1]},${GOLD[2]},0.82)`;
     ctx.fill();
   }
 
   // 5. Draw module vertices (domain-colored, intensity-based glow + labels)
+
+  // ── Regime-aware glow boost ──────────────────────────────────────────────
+  // Compute per-vertex glow multiplier based on the current PTT regime.
+  // Only vertices in the regime's affinity domains receive elevated emphasis.
+  const regimeClass: RegimeClass | undefined = state.regimeClass;
+  const affinityDomains = regimeClass ? (REGIME_DOMAIN_AFFINITY[regimeClass] ?? []) : [];
+  const isThresholdRegime = regimeClass === 'T_core';
+
+  function regimeGlowMultiplier(vertexIdx: number): number {
+    if (!regimeClass) return 1.0;
+    const mod = MODULE_NEURONS[vertexIdx];
+    if (!mod) return 1.0;
+    if (isThresholdRegime) {
+      // T_core: uniform high emphasis across all domains
+      return 1.6;
+    }
+    // Affinity domains get a 1.8× boost; non-affinity domains are dimmed slightly
+    return affinityDomains.includes(mod.domain) ? 1.8 : 0.75;
+  }
+  // ────────────────────────────────────────────────────────────────────────
+
   const sortedVerts = [...projected].sort((a, b) => a.depth - b.depth);
   for (const p of sortedVerts) {
     const intensity = intensities[p.index] ?? 0;
-    const baseAlpha = Math.max(0.35, Math.min(1, p.depth * 0.65));
-    const alpha = baseAlpha * (0.4 + intensity * 0.6);
+    const baseAlpha = Math.max(0.55, Math.min(1, p.depth * 0.75));
+    const glowMult = regimeGlowMultiplier(p.index);
+    const alpha = Math.min(1, baseAlpha * (0.6 + intensity * 0.4) * glowMult);
     const r = 3.5 + intensity * 5.5;
     const vertColor = domainColorFor(p.index);
 
-    // Intensity-based glow halo
-    if (intensity > 0.2) {
-      const glowR = r * 3 * (0.8 + 0.4 * glow);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${vertColor[0] | 0},${vertColor[1] | 0},${vertColor[2] | 0},${0.06 + intensity * 0.14})`;
-      ctx.fill();
+    // Intensity-based glow halo (boosted by regime affinity)
+    if (intensity > 0.2 || (regimeClass && glowMult > 1.0)) {
+      const glowThreshold = isThresholdRegime ? 0.0 : 0.2;
+      if (intensity > glowThreshold || glowMult > 1.0) {
+        const baseGlowIntens = Math.max(intensity, isThresholdRegime ? 0.3 : 0);
+        const glowR = r * 3 * (0.8 + 0.4 * glow) * Math.min(2, glowMult);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${vertColor[0] | 0},${vertColor[1] | 0},${vertColor[2] | 0},${Math.min(0.35, 0.06 + baseGlowIntens * 0.14 * glowMult)})`;
+        ctx.fill();
+      }
     }
 
     // Vertex dot
@@ -288,65 +339,147 @@ export function drawBrain(
     }
   }
 
-  // 6c. Saturn ring — translucent orbital band wrapping the brain
+  // 6c. Saturn ring — color-wheel segments with wave-modulated band width
   const bc = state.brainCenter;
   const bs = state.brainScale ?? 131;
   if (bc) {
     const rcx = bc.x;
     const rcy = bc.y;
-    const ringR = bs * 1.81; // ring wraps just outside the dodecahedron (+25%)
-    const tilt = 0.32;
-    const bandWidth = ringR * 0.14;
-    const innerR = ringR - bandWidth / 2;
-    const outerR = ringR + bandWidth / 2;
+    const ringR    = bs * 2.172;
+    const yScale   = 0.35;
+    const shear    = 0.20;
+    const outerR   = ringR * 1.15;
+    const innerR   = ringR * 0.82;
+    const midR     = (outerR + innerR) / 2;
+    const halfBand = (outerR - innerR) / 2;
+    // Tilt amplitude for depth normalization: max |yScale·sin − shear·cos|
+    const TILT_AMP = Math.sqrt(yScale * yScale + shear * shear); // ≈ 0.403
+    const CSEG     = 180;   // color segments
 
-    // Pass 1: Full ring at base (behind-brain) opacity
     ctx.save();
     ctx.translate(rcx, rcy);
-    const baseGrad = ctx.createRadialGradient(0, 0, innerR * 0.95, 0, 0, outerR * 1.05);
-    baseGrad.addColorStop(0.0,  'rgba(103,232,249,0.0)');
-    baseGrad.addColorStop(0.15, 'rgba(103,232,249,0.05)');
-    baseGrad.addColorStop(0.4,  'rgba(103,232,249,0.14)');
-    baseGrad.addColorStop(0.6,  'rgba(103,232,249,0.14)');
-    baseGrad.addColorStop(0.85, 'rgba(103,232,249,0.05)');
-    baseGrad.addColorStop(1.0,  'rgba(103,232,249,0.0)');
-    ctx.save();
-    ctx.scale(1, tilt);
-    ctx.beginPath();
-    ctx.arc(0, 0, outerR, 0, Math.PI * 2);
-    ctx.arc(0, 0, innerR, 0, Math.PI * 2, true);
-    ctx.closePath();
-    ctx.fillStyle = baseGrad;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(0, 0, innerR + 1, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(103,232,249,0.10)';
-    ctx.lineWidth = 0.5;
-    ctx.stroke();
-    ctx.restore();
-    ctx.restore();
 
-    // Pass 2: Bottom boost — near-opaque at overlap so ring feels in front of shape
-    ctx.save();
-    ctx.translate(rcx, rcy);
-    const boostGrad = ctx.createLinearGradient(0, -outerR, 0, outerR);
-    boostGrad.addColorStop(0.0,  'rgba(103,232,249,0.0)');
-    boostGrad.addColorStop(0.3,  'rgba(103,232,249,0.0)');
-    boostGrad.addColorStop(0.5,  'rgba(103,232,249,0.20)');
-    boostGrad.addColorStop(0.7,  'rgba(103,232,249,0.45)');
-    boostGrad.addColorStop(0.85, 'rgba(103,232,249,0.65)');
-    boostGrad.addColorStop(1.0,  'rgba(103,232,249,0.75)');
-    ctx.save();
-    ctx.scale(1, tilt);
-    ctx.beginPath();
-    ctx.arc(0, 0, outerR, 0, Math.PI * 2);
-    ctx.arc(0, 0, innerR, 0, Math.PI * 2, true);
-    ctx.closePath();
-    ctx.fillStyle = boostGrad;
-    ctx.fill();
-    ctx.restore();
+    // ── Color-wheel trapezoid segments ────────────────────────────────────
+    for (let i = 0; i < CSEG; i++) {
+      const t1 = (i / CSEG) * Math.PI * 2;
+      const t2 = ((i + 1) / CSEG) * Math.PI * 2;
+      const hue = 250 + 60 * Math.sin((i / CSEG) * Math.PI * 2); // oscillates 190°–310°, seamless wrap
+
+      const hw1 = halfBand;
+      const hw2 = halfBand;
+
+      // Ellipse transform: x(t,r) = r·cos(t),  y(t,r) = yScale·r·sin(t) − shear·r·cos(t)
+      const ox1 = (midR + hw1) * Math.cos(t1);
+      const oy1 = yScale * (midR + hw1) * Math.sin(t1) - shear * (midR + hw1) * Math.cos(t1);
+      const ox2 = (midR + hw2) * Math.cos(t2);
+      const oy2 = yScale * (midR + hw2) * Math.sin(t2) - shear * (midR + hw2) * Math.cos(t2);
+      const ix1 = (midR - hw1) * Math.cos(t1);
+      const iy1 = yScale * (midR - hw1) * Math.sin(t1) - shear * (midR - hw1) * Math.cos(t1);
+      const ix2 = (midR - hw2) * Math.cos(t2);
+      const iy2 = yScale * (midR - hw2) * Math.sin(t2) - shear * (midR - hw2) * Math.cos(t2);
+
+      // Depth: yScale·sin(t) − shear·cos(t) ranges −TILT_AMP to +TILT_AMP
+      // Positive y in canvas = bottom = ring front → brightest
+      const ySinTilt = yScale * Math.sin(t1) - shear * Math.cos(t1);
+      const depthFactor = (ySinTilt + TILT_AMP) / (2 * TILT_AMP); // 0=top → 1=bottom
+      const alpha = 0.08 + 0.65 * depthFactor;
+
+      ctx.beginPath();
+      ctx.moveTo(ox1, oy1);
+      ctx.lineTo(ox2, oy2);
+      ctx.lineTo(ix2, iy2);
+      ctx.lineTo(ix1, iy1);
+      ctx.closePath();
+      ctx.fillStyle = `hsla(${hue},85%,65%,${alpha})`;
+      ctx.fill();
+    }
+
+    // ── Magenta traveling highlight (Gaussian pulse orbiting the static base) ─
+    const wavePhase = state.ringWavePhase ?? 0;
+    const sigma = 0.55; // spread in radians (~63° FWHM)
+    for (let i = 0; i < CSEG; i++) {
+      const t1 = (i / CSEG) * Math.PI * 2;
+      const t2 = ((i + 1) / CSEG) * Math.PI * 2;
+      const tm = (t1 + t2) / 2;
+      // Wrap-aware angular distance from the travelling peak
+      let d = ((tm - wavePhase) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      if (d > Math.PI) d = Math.PI * 2 - d;
+      const gaussian = Math.exp(-(d * d) / (2 * sigma * sigma));
+      const ySinTilt = yScale * Math.sin(t1) - shear * Math.cos(t1);
+      const depthFactor = (ySinTilt + TILT_AMP) / (2 * TILT_AMP);
+      const alpha = gaussian * 0.72 * depthFactor;
+      if (alpha < 0.01) continue;
+      const ox1 = (midR + halfBand) * Math.cos(t1);
+      const oy1 = yScale * (midR + halfBand) * Math.sin(t1) - shear * (midR + halfBand) * Math.cos(t1);
+      const ox2 = (midR + halfBand) * Math.cos(t2);
+      const oy2 = yScale * (midR + halfBand) * Math.sin(t2) - shear * (midR + halfBand) * Math.cos(t2);
+      const ix1 = (midR - halfBand) * Math.cos(t1);
+      const iy1 = yScale * (midR - halfBand) * Math.sin(t1) - shear * (midR - halfBand) * Math.cos(t1);
+      const ix2 = (midR - halfBand) * Math.cos(t2);
+      const iy2 = yScale * (midR - halfBand) * Math.sin(t2) - shear * (midR - halfBand) * Math.cos(t2);
+      ctx.beginPath();
+      ctx.moveTo(ox1, oy1);
+      ctx.lineTo(ox2, oy2);
+      ctx.lineTo(ix2, iy2);
+      ctx.lineTo(ix1, iy1);
+      ctx.closePath();
+      ctx.fillStyle = `hsla(308, 100%, 68%, ${alpha})`;
+      ctx.fill();
+    }
+
+    // ── Cassini-style band lines over the color wheel ─────────────────────
+    const bandLines = [
+      { r: ringR * 0.950, width: 1.2 },
+      { r: ringR * 0.978, width: 0.6 },
+      { r: ringR * 1.025, width: 1.0 },
+      { r: ringR * 1.085, width: 0.7 },
+    ];
+    const STEPS = 128;
+    for (const band of bandLines) {
+      ctx.beginPath();
+      for (let i = 0; i <= STEPS; i++) {
+        const t = (i / STEPS) * Math.PI * 2;
+        const rw = band.r;
+        const x = rw * Math.cos(t);
+        const y = yScale * rw * Math.sin(t) - shear * rw * Math.cos(t);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = `rgba(255,255,255,0.20)`;
+      ctx.lineWidth = band.width;
+      ctx.stroke();
+    }
+
     ctx.restore();
   }
 
-  // 7. Portal nodes rendered on separate overlay canvas (above sidebar/rail)
+  // 7. T_core lock ring — static concentric halo signalling threshold convergence
+  if (isThresholdRegime && bc) {
+    const rcx = bc.x;
+    const rcy = bc.y;
+    const lockR = (state.brainScale ?? 131) * 0.55;
+    const lockAlpha = 0.15 + 0.08 * glow; // subtle pulse on glow phase
+
+    // Inner locked ring: cyan, tightly scribed
+    ctx.save();
+    ctx.strokeStyle = `rgba(103,232,249,${lockAlpha * 1.8})`;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.arc(rcx, rcy, lockR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Label: "T_CORE LOCK" in tiny monospace
+    ctx.save();
+    ctx.font = '8px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = `rgba(103,232,249,${lockAlpha * 3})`;
+    ctx.fillText('T\u2082 LOCK', rcx, rcy - lockR - 5);
+    ctx.textAlign = 'start';
+    ctx.restore();
+  }
+
+  // 8. Portal nodes rendered on separate overlay canvas (above sidebar/rail)
 }

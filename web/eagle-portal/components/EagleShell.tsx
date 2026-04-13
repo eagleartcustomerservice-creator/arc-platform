@@ -68,6 +68,21 @@ export function EagleShell({ children }: { children: React.ReactNode }) {
 
           <EagleNav />
 
+          <div className="px-3 pb-2">
+            <a
+              href="https://docs.arc.art/manual"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 w-full rounded-[var(--arc-radius-button)] px-3 py-2 text-sm font-medium text-arc-text-3 hover:bg-arc-bg-3 hover:text-arc-text-1 transition-colors"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+              </svg>
+              Platform Manual
+            </a>
+          </div>
+
           <div className="px-5 pb-4">
             <p className="text-[10px] text-arc-text-3 tracking-wide">
               Lab Console v1.2

@@ -7,6 +7,7 @@ import { MessageBubble } from './MessageBubble';
 import { ChatInput } from './ChatInput';
 import CortexBrainViz from './CortexBrainViz';
 import { useEventStream } from '../../shared/hooks/useEventStream';
+import { useDaylightMode } from '../../shared/hooks/useDaylightMode';
 
 export function ChatView() {
   const portalCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -25,6 +26,8 @@ export function ChatView() {
     sessionId,
     sessions,
     sendMessage,
+    confirmAction,
+    cancelAction,
     loadSession,
     newChat,
     deleteSession,
@@ -32,6 +35,7 @@ export function ChatView() {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const eventStream = useEventStream();
+  const { daylight } = useDaylightMode();
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -96,6 +100,7 @@ export function ChatView() {
           eventStream={eventStream}
           chatBarVisible={showInput}
           portalCanvasRef={portalCanvasRef}
+          daylight={daylight}
         />
       </div>
 
@@ -118,7 +123,7 @@ export function ChatView() {
       {/* Center spacer — pointer-events pass through to brain canvas below */}
       <div className="flex-1 min-w-0" />
 
-      {/* ── Conversation + Input — bottom-right panel, appear/hide together ──── */}
+      {/* ── Chat with Cortex + Input — bottom-right panel, appear/hide together ──── */}
       <div
         className="absolute bottom-0 right-0 w-[380px] flex flex-col overflow-hidden border-l border-t border-arc-border-1/50 bg-[#0E0F14]/15 backdrop-blur-md z-30 rounded-tl-xl transition-all duration-500 ease-in-out"
         style={{
@@ -136,7 +141,7 @@ export function ChatView() {
           onPointerMove={onHeaderPointerMove}
           onPointerUp={onHeaderPointerUp}
         >
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-arc-text-3 pointer-events-none">Conversation</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-arc-text-1 pointer-events-none">Chat with Cortex</span>
           <button
             onClick={() => setShowInput(false)}
             className="rounded p-1 text-arc-text-3 hover:bg-arc-bg-3 hover:text-arc-text-1"
@@ -155,7 +160,12 @@ export function ChatView() {
           )}
 
           {messages.map((msg) => (
-            <MessageBubble key={msg.id} message={msg} />
+            <MessageBubble
+              key={msg.id}
+              message={msg}
+              onConfirmAction={confirmAction}
+              onCancelAction={cancelAction}
+            />
           ))}
 
           {/* Streaming bubble */}
@@ -184,6 +194,23 @@ export function ChatView() {
           <ChatInput onSend={(msg) => { sendMessage(msg); revealInput(); }} disabled={isStreaming} />
         </div>
       </div>
+
+      {/* Reopen tab — visible only when chat panel is hidden */}
+      <button
+        onClick={toggleInput}
+        className="absolute bottom-0 right-0 z-30 flex items-center gap-2 px-3 py-2 rounded-tl-lg border-l border-t border-arc-border-1/50 bg-[#0E0F14]/80 backdrop-blur-md text-arc-text-1 hover:text-white hover:bg-[#0E0F14] transition-all duration-300"
+        style={{
+          opacity: showInput ? 0 : 1,
+          pointerEvents: showInput ? 'none' : 'auto',
+          transform: showInput ? 'translateY(100%)' : 'translateY(0)',
+        }}
+        title="Open conversation"
+      >
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+        </svg>
+        <span className="text-[10px] font-semibold uppercase tracking-wider">Chat with Cortex</span>
+      </button>
     </div>
   );
 }

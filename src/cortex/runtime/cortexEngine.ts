@@ -223,6 +223,8 @@ export class CortexEngine {
     session_id?: string;
     force_autonomous?: boolean;
     conversation_history?: Array<{ role: string; content: string }>;
+    confirmed?: boolean;
+    pendingAction?: unknown;
   }): Promise<AgentResult> {
     const payload: Record<string, unknown> = {
       text,
@@ -230,6 +232,8 @@ export class CortexEngine {
       person_id: opts?.person_id,
       session_id: opts?.session_id,
       conversation_history: opts?.conversation_history,
+      ...(opts?.confirmed !== undefined ? { confirmed: opts.confirmed } : {}),
+      ...(opts?.pendingAction !== undefined ? { pendingAction: opts.pendingAction } : {}),
     };
 
     // Pre-classify to check if this is a complex multi-step request
@@ -263,16 +267,18 @@ export class CortexEngine {
     // Retrieve the latest recorded result from memory for the caller
     const recentEvents = this.memoryService.getRecentEvents(1);
     const latest = recentEvents[0];
-    const agentSummary = latest
-      ? String((latest.payload as Record<string, unknown>)?.agent_result ?? 'Request processed')
+    const latestPayload = latest?.payload as Record<string, unknown> | undefined;
+    const agentSummary = latestPayload
+      ? String(latestPayload.agent_result ?? 'Request processed')
       : 'Request processed';
+    const agentData = latestPayload?.agent_data as Record<string, unknown> | undefined;
 
     return {
       agent: 'cortex',
       success: true,
       actions: ['processed_user_request'],
       summary: agentSummary,
-      data: { trace: latest?.id },
+      data: { trace: latest?.id, ...agentData },
     };
   }
 
@@ -539,6 +545,7 @@ export class CortexEngine {
         confidence: intent.confidence,
         risk_level: risk.overall_risk,
         agent_result: agentResult?.summary ?? null,
+        agent_data: agentResult?.data ?? null,
       }, 'cortex_engine');
 
       // 11. Record in DB-backed short-term memory

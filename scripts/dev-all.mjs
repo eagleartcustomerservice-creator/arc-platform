@@ -29,6 +29,7 @@
  *   [ArcExch]  http://localhost:4400  — web/arc-exchange     (public art marketplace)
  *   [Hub]      http://localhost:3050  — web/arc-hub          (ARC Hub dashboard)
  *   [Community] http://localhost:3055 — web/arc-community    (ARC Community portal)
+ *   [PlatDocs]  http://localhost:4041  — scripts/serve-docs.mjs (Platform Intelligence Portal)
  *
  * EFOS Workers (enabled automatically):
  *   - Anchor confirm (15s poll), Anchor supervisor v2 (30s)
@@ -59,7 +60,7 @@ const rootDir    = resolve(__dirname, '..');
 const webDir     = resolve(rootDir, 'web');
 
 // All ports we own — kill anything holding these before we start
-const OUR_PORTS = [3000, 3050, 3055, 3100, 3200, 3300, 3400, 3500, 3600, 3700, 3800, 3850, 3900, 3950, 3960, 3965, 4000, 4100, 4200, 4300, 4400];
+const OUR_PORTS = [3000, 3050, 3055, 3100, 3200, 3300, 3400, 3500, 3510, 3600, 3700, 3800, 3850, 3900, 3950, 3960, 3965, 4000, 4041, 4100, 4200, 4300, 4400, 4500];
 
 // ─── Step 1: Kill stale processes and wait for ports to free ─────────────────
 console.log('🔪 Clearing any stale processes on ports:', OUR_PORTS.join(', '));
@@ -139,6 +140,9 @@ const URLS = [
   { name: 'Cortex',   url: 'http://localhost:3950' },
   { name: 'CortexAI', url: 'http://localhost:3960' },
   { name: 'CortexLab', url: 'http://localhost:3965' },
+  { name: 'Chroma-MA', url: 'http://localhost:3510' },
+  { name: 'PlatDocs',  url: 'http://localhost:4041' },
+  { name: 'Docs',      url: 'http://localhost:4500' },
   { name: 'Exchange', url: 'http://localhost:4300' },
   { name: 'ArcExch',  url: 'http://localhost:4400' },
   { name: 'Hub',       url: 'http://localhost:3050' },
@@ -182,7 +186,7 @@ const concurrentlyBin = resolve(webDir, 'node_modules', '.bin', 'concurrently');
 //   • API uses "cd <rootDir> && node ..." because the API needs rootDir as its cwd
 //     (for db/migrations and db/arc.sqlite path resolution)
 // @arc/shared exports raw .ts files — tsx is required to resolve them at runtime
-const apiCommand = process.env.ARC_API_WATCH === 'true'
+const apiCommand = process.env.ARC_API_WATCH !== 'false'
   ? `cd "${rootDir}" && PORT=3000 npx tsx --watch --enable-source-maps dist-app/server.js`
   : `cd "${rootDir}" && PORT=3000 npx tsx --enable-source-maps dist-app/server.js`;
 
@@ -208,14 +212,17 @@ const commands = [
   'npm -w arc-exchange run dev',
   'npm -w arc-hub run dev',
   'npm -w arc-community run dev',
+  'npm -w chroma-artist-portal run dev',
+  `node "${rootDir}/scripts/serve-docs.mjs"`,
+  'npm -w docs run dev',
 ];
 
 const services = spawn(
   concurrentlyBin,
   [
     '--prefix',        '[{name}]',
-    '--names',         'API,Market,Artist,ARC,Admin,Developer,Public,Chroma,ChromaPub,Eagle,EagleCust,EaglePub,EagleMrch,Licensing,Cortex,CortexAI,CortexLab,Exchange,ArcExch,Hub,Community',
-    '--prefix-colors', 'cyan,blue,green,yellow,red,#06d6a0,gray,magenta,cyanBright,white,#f59e0b,#ff6b35,#f77f00,#b17ce3,#00d4ff,#22d3ee,#a855f7,#10b981,#34d399,#f472b6,#fb923c',
+    '--names',         'API,Market,Artist,ARC,Admin,Developer,Public,Chroma,ChromaPub,Eagle,EagleCust,EaglePub,EagleMrch,Licensing,Cortex,CortexAI,CortexLab,Exchange,ArcExch,Hub,Community,Chroma-MA,PlatDocs,Docs',
+    '--prefix-colors', 'cyan,blue,green,yellow,red,#06d6a0,gray,magenta,cyanBright,white,#f59e0b,#ff6b35,#f77f00,#b17ce3,#00d4ff,#22d3ee,#a855f7,#10b981,#34d399,#f472b6,#fb923c,#e879f9,#818cf8,#facc15',
     ...commands,   // each element = one complete command (not split on spaces)
   ],
   {

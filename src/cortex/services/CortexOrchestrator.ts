@@ -16,6 +16,8 @@ import { LLMService } from '../adapters/llm/LLMService.js';
 import { WakeWordDaemon } from '../adapters/wakeword/WakeWordDaemon.js';
 import { DraftComposer } from './DraftComposer.js';
 import type { EfosActionAdapter } from './efos/EfosActionAdapter.js';
+import { RegimeService, DEFAULT_LAMBDA_EV } from './regimeService.js';
+import { CheckpointService } from './checkpointService.js';
 
 export interface RunCommandInput {
   text: string;
@@ -62,6 +64,8 @@ export class CortexOrchestrator {
     private readonly wakeWordDaemon: WakeWordDaemon,
     private readonly draftComposer: DraftComposer,
     private readonly logger: FastifyBaseLogger,
+    private readonly regimeService: RegimeService,
+    private readonly checkpointService: CheckpointService,
     private readonly efosAdapter?: EfosActionAdapter,
   ) {}
 
@@ -126,7 +130,19 @@ export class CortexOrchestrator {
   }
 
   setMode(mode: CortexMode, ttlMinutes?: number): ReturnType<ModeService['getState']> {
-    return this.modeService.setMode(mode, ttlMinutes);
+    const result = this.modeService.setMode(mode, ttlMinutes);
+    try {
+      this.checkpointService.createCheckpoint(
+        'system',
+        'mode.set',
+        'mode.set',
+        'lightweight',
+        { mode, ttlMinutes, timestamp: new Date().toISOString() },
+      );
+    } catch {
+      // non-fatal: checkpoint failure must not break mode switching
+    }
+    return result;
   }
 
   getRunDetail(runId: string): ReturnType<CortexRepo['getRunDetail']> {
@@ -194,6 +210,8 @@ export class CortexOrchestrator {
       ],
     };
 
+    const regimeState = this.regimeService.computeRegime(DEFAULT_LAMBDA_EV);
+    const regimeClass = regimeState.regime;
     const mode = this.modeService.getState().mode;
     const runId = this.repo.createRun({
       source: 'api',
@@ -202,6 +220,7 @@ export class CortexOrchestrator {
       plan,
       mode,
       riskTier: 1,
+      regimeClass,
     });
 
     this.repo.updateRunStatus(runId, 'executing');
@@ -212,6 +231,7 @@ export class CortexOrchestrator {
       visualConfirmed: false,
       uiConfirmed: false,
       bulkCount: 1,
+      regimeClass,
     });
 
     const firstExecuted = execution.executedActions[0];
@@ -251,6 +271,8 @@ export class CortexOrchestrator {
       intent.providerHint = input.providerHint;
     }
     const currentModeState = this.modeService.getState();
+    const regimeState = this.regimeService.computeRegime(DEFAULT_LAMBDA_EV);
+    const regimeClass = regimeState.regime;
 
     const plan = this.actionRouter.plan(intent);
     const runId = this.repo.createRun({
@@ -260,6 +282,7 @@ export class CortexOrchestrator {
       plan,
       mode: currentModeState.mode,
       riskTier: plan.riskTier,
+      regimeClass,
     });
 
     this.repo.updateRunStatus(runId, 'executing');
@@ -313,6 +336,7 @@ export class CortexOrchestrator {
       visualConfirmed: input.visualConfirmed === true,
       uiConfirmed: input.uiConfirmed === true,
       bulkCount: input.bulkCount ?? 1,
+      regimeClass,
     });
     let hasFailure = execution.hasFailure;
     let hasPendingConfirmation = execution.hasPendingConfirmation;
@@ -324,6 +348,7 @@ export class CortexOrchestrator {
         voiceConfirmed: input.voiceConfirmed === true,
         visualConfirmed: input.visualConfirmed === true,
         uiConfirmed: input.uiConfirmed === true,
+        regimeClass,
       });
       hasFailure = hasFailure || inboxLoop.hasFailure;
       hasPendingConfirmation = hasPendingConfirmation || inboxLoop.hasPendingConfirmation;
@@ -347,6 +372,7 @@ export class CortexOrchestrator {
       visualConfirmed: boolean;
       uiConfirmed: boolean;
       bulkCount: number;
+      regimeClass?: string;
     },
   ): Promise<{
     hasFailure: boolean;
@@ -380,6 +406,7 @@ export class CortexOrchestrator {
         voiceConfirmed: options.voiceConfirmed,
         visualConfirmed: options.visualConfirmed,
         uiConfirmed: options.uiConfirmed,
+        regimeClass: options.regimeClass,
       });
 
       if (policy.outcome === 'deny') {
@@ -610,6 +637,7 @@ export class CortexOrchestrator {
       voiceConfirmed: boolean;
       visualConfirmed: boolean;
       uiConfirmed: boolean;
+      regimeClass?: string;
     },
   ): Promise<{
     hasFailure: boolean;
@@ -735,6 +763,7 @@ export class CortexOrchestrator {
             visualConfirmed: options.visualConfirmed,
             uiConfirmed: options.uiConfirmed,
             bulkCount: 1,
+            regimeClass: options.regimeClass,
           },
         );
         hasFailure = hasFailure || summaryExecution.hasFailure;
@@ -816,6 +845,7 @@ export class CortexOrchestrator {
           visualConfirmed: options.visualConfirmed,
           uiConfirmed: options.uiConfirmed,
           bulkCount: 1,
+          regimeClass: options.regimeClass,
         },
       );
       hasFailure = hasFailure || draftExecution.hasFailure;

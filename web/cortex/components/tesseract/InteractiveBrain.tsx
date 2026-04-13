@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useRef, useEffect, useState, useCallback, memo } from 'react';
+import React, { useRef, useEffect, useState, useCallback, memo, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { VERTICES, EDGES, VERTEX_COUNT, rotate3D, project3Dto2D, hitTestVertex, findEdgePath } from '../../lib/tesseract/DodecahedronGeometry';
 import { BrainTrackball } from '../../lib/tesseract/BrainTrackball';
 import { BrainEventBridge } from '../../lib/tesseract/BrainEventBridge';
 import { drawBrain, type BrainRenderState, type SubsystemPosition } from '../../lib/tesseract/BrainRenderer';
 import type { AmbientParticle, BurstParticle, BreathingHandle } from '../../lib/tesseract/types';
 import type { ProjectedVertex } from '../../lib/tesseract/DodecahedronGeometry';
-import { SUBSYSTEM_NEURONS, MODULE_NEURONS, PORTAL_NODES } from '../../lib/tesseract/topologyConfig';
+import { SUBSYSTEM_NEURONS, MODULE_NEURONS, PORTAL_NODES, PORTAL_CLUSTER_COLORS, PORTAL_CLUSTER_LABELS, type PortalCluster } from '../../lib/tesseract/topologyConfig';
 import { SubsystemPanel } from './SubsystemPanel';
 import { EntityPanel } from './EntityPanel';
 import type { ModuleStatsData } from '../../hooks/useModuleStatsCortex';
@@ -51,7 +52,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
   const processedEventsRef = useRef(new Set<string>());
   const subsystemPositionsRef = useRef<SubsystemPosition[]>([]);
   const hoveredSubsystemRef = useRef<number | null>(null);
-  const portalPositionsRef = useRef<Array<{ id: string; x: number; y: number; status: 'online' | 'offline' | 'unknown' }>>([]);
+  const portalPositionsRef = useRef<Array<{ id: string; x: number; y: number; status: 'online' | 'offline' | 'unknown'; cluster: PortalCluster; shortName: string }>>([]);
   const hoveredPortalRef = useRef<string | null>(null);
   // Custom portal positions (drag-and-drop) — stored as % of viewport
   const customPortalPositions = useRef<Record<string, { xPct: number; yPct: number }>>({});
@@ -61,14 +62,39 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
   const draggingPortalRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
 
   const [openPanel, setOpenPanel] = useState<{ vertexIndex: number; x: number; y: number } | null>(null);
-  const [openEntity, setOpenEntity] = useState<{ type: 'module' | 'portal'; id: string; x: number; y: number } | null>(null);
-  const closeEntity = useCallback(() => setOpenEntity(null), []);
+  const [openWindows, setOpenWindows] = useState<Array<{ type: 'module' | 'portal'; id: string; x: number; y: number; z: number }>>([]);
+
+  const closeWindow = useCallback((id: string) => {
+    setOpenWindows(ws => ws.filter(w => w.id !== id));
+  }, []);
+
+  const focusWindow = useCallback((id: string) => {
+    setOpenWindows(ws => {
+      const maxZ = ws.reduce((m, w) => Math.max(m, w.z), 0);
+      return ws.map(w => w.id === id ? { ...w, z: maxZ + 1 } : w);
+    });
+  }, []);
+
+  const openWindow = useCallback((type: 'module' | 'portal', id: string, x: number, y: number) => {
+    setOpenWindows(ws => {
+      if (ws.some(w => w.id === id)) {
+        const maxZ = ws.reduce((m, w) => Math.max(m, w.z), 0);
+        return ws.map(w => w.id === id ? { ...w, z: maxZ + 1 } : w);
+      }
+      if (ws.length >= 4) return ws;
+      const maxZ = ws.reduce((m, w) => Math.max(m, w.z), 0);
+      return [...ws, { type, id, x, y, z: maxZ + 1 }];
+    });
+  }, []);
 
   // ── Immersive features ──
   const soundscape = useSoundscape();
   const morph = useMorphState();
   const parallax = useParallax(600, 600);
   const canvasSize = useRef({ w: 600, h: 600 });
+
+  // Stable viewport rect — allocated once so EntityPanel prop diffing works correctly
+  const viewportRect = useMemo(() => new DOMRect(0, 0, window.innerWidth, window.innerHeight), []);
 
   // Gesture actions — self-contained (open chat, show tasks, etc.)
   const [gestureOverlay, setGestureOverlay] = useState<'command' | 'tasks' | 'ask' | null>(null);
@@ -124,6 +150,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
 
   // Morph idle timer — counts seconds since last real SSE event
   const idleTimerRef = useRef(0);
+  const ringWavePhaseRef = useRef(0);
 
   // Demo pulse simulator — fires synthetic pulses when no real SSE data is flowing
   const demoTimerRef = useRef(0);
@@ -217,11 +244,11 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
       for (const pp of portalPositionsRef.current) {
         const d = Math.sqrt((x - pp.x) ** 2 + (y - pp.y) ** 2);
         if (d < 12) {
-          if (openEntity?.id === pp.id) {
-            closeEntity();
+          if (openWindows.some(w => w.id === pp.id)) {
+            closeWindow(pp.id);
           } else {
             closePanel();
-            setOpenEntity({ type: 'portal', id: pp.id, x, y });
+            openWindow('portal', pp.id, x, y);
           }
           return;
         }
@@ -241,7 +268,6 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
         if (openPanel?.vertexIndex === subsystemHit) {
           closePanel();
         } else {
-          closeEntity();
           setOpenPanel({ vertexIndex: subsystemHit, x, y });
         }
         return;
@@ -254,18 +280,17 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
         // Find module id by vertex index
         const mod = MODULE_NEURONS.find(m => m.vertexIndex === hit);
         if (mod) {
-          if (openEntity?.id === mod.id) {
-            closeEntity();
+          if (openWindows.some(w => w.id === mod.id)) {
+            closeWindow(mod.id);
           } else {
-            setOpenEntity({ type: 'module', id: mod.id, x, y });
+            openWindow('module', mod.id, x, y);
           }
         }
       } else {
         closePanel();
-        closeEntity();
       }
     }
-  }, [openPanel, openEntity, closePanel, closeEntity]);
+  }, [openPanel, openWindows, closePanel, closeWindow, openWindow]);
 
   // Portal node drag + click handling
   const dragMovedRef = useRef(false);
@@ -318,11 +343,11 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
           // Was a click — open entity panel
           const pp = portalPositionsRef.current.find(p => p.id === drag.id);
           if (pp) {
-            if (openEntity?.id === drag.id) {
-              closeEntity();
+            if (openWindows.some(w => w.id === drag.id)) {
+              closeWindow(drag.id);
             } else {
               setOpenPanel(null);
-              setOpenEntity({ type: 'portal', id: drag.id, x: pp.x, y: pp.y });
+              openWindow('portal', drag.id, pp.x, pp.y);
             }
           }
         }
@@ -337,7 +362,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
       document.removeEventListener('pointermove', onMove, true);
       document.removeEventListener('pointerup', onUp, true);
     };
-  }, [openEntity, closeEntity]);
+  }, [openWindows, closeWindow, openWindow]);
 
   // Animation loop
   useEffect(() => {
@@ -405,6 +430,8 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
 
       // Tick parallax smoothing
       parallax.tick();
+      // Advance ring wave phase (~1 full cycle every 3.5 seconds)
+      ringWavePhaseRef.current = (ringWavePhaseRef.current + dt * 1.8) % (Math.PI * 2);
 
       const scale = 131 + intensity * 28;
       // Apply parallax offset to brain center (holographic depth effect)
@@ -449,7 +476,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
           py = cy + Math.sin(p.angle) * p.radius * pScale + Math.cos(angles.x) * 8;
         }
         const health = portalHealthRef?.current?.[p.id] ?? 'unknown';
-        return { id: p.id, x: px, y: py, status: health as 'online' | 'offline' | 'unknown' };
+        return { id: p.id, x: px, y: py, status: health as 'online' | 'offline' | 'unknown', cluster: p.cluster, shortName: p.shortName };
       });
       portalPositionsRef.current = portalPositions;
 
@@ -472,6 +499,7 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
         brainCenter: { x: cx, y: cy },
         brainScale: scale,
         moduleStats: moduleStatsRef?.current ?? {},
+        ringWavePhase: ringWavePhaseRef.current,
       };
       ctx.clearRect(0, 0, w, h);
       drawBrain(ctx, w, h, renderState);
@@ -483,38 +511,73 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
       if (pCvs) {
         const pCtx = pCvs.getContext('2d');
         if (pCtx) {
-          const dpr = window.devicePixelRatio || 1;
+          const dpr2 = window.devicePixelRatio || 1;
           const pRect = pCvs.getBoundingClientRect();
-          if (pCvs.width !== Math.round(pRect.width * dpr) || pCvs.height !== Math.round(pRect.height * dpr)) {
-            pCvs.width = pRect.width * dpr;
-            pCvs.height = pRect.height * dpr;
-            pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (pCvs.width !== Math.round(pRect.width * dpr2) || pCvs.height !== Math.round(pRect.height * dpr2)) {
+            pCvs.width = pRect.width * dpr2;
+            pCvs.height = pRect.height * dpr2;
+            pCtx.setTransform(dpr2, 0, 0, dpr2, 0, 0);
           }
           pCtx.clearRect(0, 0, pRect.width, pRect.height);
-          const CN = [103, 232, 249];
+
+          // ── Constellation cluster lines ────────────────────────────────
+          const clusterGroups: Record<PortalCluster, Array<{ x: number; y: number }>> = { community: [], production: [], creative: [], governance: [], cortex: [] };
+          for (const pp of portalPositionsRef.current) {
+            clusterGroups[pp.cluster].push({ x: pp.x, y: pp.y });
+          }
+          for (const [ck, pts] of Object.entries(clusterGroups) as [PortalCluster, Array<{x:number;y:number}>][]) {
+            if (pts.length < 2) continue;
+            const [cr, cg, cb] = PORTAL_CLUSTER_COLORS[ck];
+            pCtx.beginPath();
+            pCtx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length; i++) pCtx.lineTo(pts[i].x, pts[i].y);
+            pCtx.strokeStyle = `rgba(${cr},${cg},${cb},0.55)`;
+            pCtx.lineWidth = 1.5;
+            pCtx.setLineDash([3, 6]);
+            pCtx.stroke();
+            pCtx.setLineDash([]);
+            // Cluster label at centroid, pushed outward from brain center
+            const centX = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+            const centY = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+            const bcX = pRect.width / 2;
+            const bcY = pRect.height * 0.46;
+            const dist = Math.hypot(centX - bcX, centY - bcY) || 1;
+            const labelScale = (dist + 24) / dist;
+            pCtx.font = '8px "JetBrains Mono", monospace';
+            pCtx.textAlign = 'center';
+            pCtx.fillStyle = `rgba(${cr},${cg},${cb},0.72)`;
+            pCtx.fillText(PORTAL_CLUSTER_LABELS[ck], bcX + (centX - bcX) * labelScale, bcY + (centY - bcY) * labelScale);
+            pCtx.textAlign = 'left';
+          }
+
+          pCtx.lineWidth = 1; // reset after constellation lines
+
+          // ── Portal node dots (cluster-colored) ────────────────────────
           for (const pp of portalPositionsRef.current) {
             const isH = hoveredPortalRef.current === pp.id;
             const dr = isH ? 7 : 5;
+            const [nr, ng, nb] = PORTAL_CLUSTER_COLORS[pp.cluster];
+            // Outer glow halo
             pCtx.beginPath(); pCtx.arc(pp.x, pp.y, dr * 2, 0, Math.PI * 2);
-            pCtx.fillStyle = `rgba(${CN[0]},${CN[1]},${CN[2]},0.08)`; pCtx.fill();
+            pCtx.fillStyle = `rgba(${nr},${ng},${nb},0.18)`; pCtx.fill();
+            // Core dot
             pCtx.beginPath(); pCtx.arc(pp.x, pp.y, dr, 0, Math.PI * 2);
-            pCtx.fillStyle = `rgba(${CN[0]},${CN[1]},${CN[2]},0.8)`; pCtx.fill();
+            pCtx.fillStyle = `rgba(${nr},${ng},${nb},1.0)`; pCtx.fill();
+            // Health status dot
             const hc = pp.status === 'online' ? '#4ade80' : pp.status === 'offline' ? '#ef4444' : '#888';
             pCtx.beginPath(); pCtx.arc(pp.x, pp.y, isH ? 3 : 2, 0, Math.PI * 2);
             pCtx.fillStyle = hc; pCtx.fill();
-            const portal = PORTAL_NODES.find(p => p.id === pp.id);
-            if (portal) {
-              pCtx.font = `${isH ? 'bold ' : ''}10px 'JetBrains Mono', monospace`;
-              pCtx.fillStyle = `rgba(${CN[0]},${CN[1]},${CN[2]},${isH ? 0.9 : 0.6})`;
-              if (pp.x < pRect.width / 2) {
-                pCtx.textAlign = 'right';
-                pCtx.fillText(portal.shortName, pp.x - dr - 8, pp.y + 3);
-              } else {
-                pCtx.textAlign = 'left';
-                pCtx.fillText(portal.shortName, pp.x + dr + 8, pp.y + 3);
-              }
+            // Short name label
+            pCtx.font = `${isH ? 'bold ' : ''}10px 'JetBrains Mono', monospace`;
+            pCtx.fillStyle = `rgba(${nr},${ng},${nb},${isH ? 1.0 : 0.9})`;
+            if (pp.x < pRect.width / 2) {
+              pCtx.textAlign = 'right';
+              pCtx.fillText(pp.shortName, pp.x - dr - 8, pp.y + 3);
+            } else {
               pCtx.textAlign = 'left';
+              pCtx.fillText(pp.shortName, pp.x + dr + 8, pp.y + 3);
             }
+            pCtx.textAlign = 'left';
           }
         }
       }
@@ -530,6 +593,20 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
   }, [active, intensity]);
 
   const containerRect = containerRef.current?.getBoundingClientRect() ?? new DOMRect(0, 0, 800, 600);
+
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+
+  const onContextMenu = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY });
+  }, []);
+
+  const resetCanvas = useCallback(() => {
+    setOpenWindows([]);
+    customPortalPositions.current = {};
+    try { localStorage.removeItem('cortex-portal-positions'); } catch {}
+    setContextMenu(null);
+  }, []);
 
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [musicPopupOpen, setMusicPopupOpen] = useState(false);
@@ -552,12 +629,13 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onContextMenu={onContextMenu}
       />
       {/* Controls overlay — shifts up when chat bar appears */}
       {showCube && (
         <div
-          className="absolute left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 transition-all duration-500 ease-in-out"
-          style={{ bottom: '5%' }}
+          className="absolute z-30 flex items-center gap-2 transition-all duration-500 ease-in-out"
+          style={{ bottom: '16px', left: '50%', transform: 'translateX(calc(-50% + 20px))' }}
         >
           {/* Music control */}
           <button
@@ -638,19 +716,46 @@ function InteractiveBrainInner({ active, intensity, showCube, eventStream, breat
           onClose={closePanel}
         />
       )}
-      {openEntity && showCube && (
-        <div className="fixed inset-0 z-[60] pointer-events-none">
-          <div className="pointer-events-auto">
-            <EntityPanel
-              entityType={openEntity.type}
-              entityId={openEntity.id}
-              anchorX={openEntity.x}
-              anchorY={openEntity.y}
-              containerRect={new DOMRect(0, 0, window.innerWidth, window.innerHeight)}
-              moduleStats={moduleStatsRef?.current ?? {}}
-              portalHealth={portalHealthRef?.current ?? {}}
-              onClose={closeEntity}
-            />
+      {showCube && openWindows.map(win => createPortal(
+        <EntityPanel
+          key={win.id}
+          entityType={win.type}
+          entityId={win.id}
+          anchorX={win.x}
+          anchorY={win.y}
+          containerRect={viewportRect}
+          moduleStats={moduleStatsRef?.current ?? {}}
+          portalHealth={portalHealthRef?.current ?? {}}
+          onClose={() => closeWindow(win.id)}
+          onFocus={() => focusWindow(win.id)}
+          zIndex={50 + win.z}
+        />,
+        document.body,
+        win.id,
+      ))}
+      {/* Right-click context menu */}
+      {contextMenu && (
+        <div
+          className="fixed inset-0 z-[90]"
+          onPointerDown={() => setContextMenu(null)}
+        >
+          <div
+            className="absolute rounded-lg border border-white/10 bg-[rgba(8,8,12,0.97)] shadow-2xl py-1 min-w-[180px] backdrop-blur-xl"
+            style={{
+              left: Math.min(contextMenu.x, window.innerWidth - 196),
+              top: Math.min(contextMenu.y, window.innerHeight - 60),
+            }}
+            onPointerDown={e => e.stopPropagation()}
+          >
+            <button
+              onClick={resetCanvas}
+              className="w-full text-left px-4 py-2 text-[12px] text-arc-text-2 hover:bg-white/[0.06] hover:text-arc-text-1 transition-colors flex items-center gap-2"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" className="text-arc-text-3 shrink-0">
+                <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+              </svg>
+              Reset panel positions
+            </button>
           </div>
         </div>
       )}

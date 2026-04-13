@@ -67,7 +67,9 @@
     "lint:fix": "eslint src/ --ext .ts --fix",
     "format:check": "prettier --check 'src/**/*.ts'",
     "format": "prettier --write 'src/**/*.ts'",
-    "smoke:portals": "node scripts/smoke-portals.mjs"
+    "smoke:portals": "node scripts/smoke-portals.mjs",
+    "restart:api": "npm run build:app",
+    "start:full": "node start.mjs"
   },
   "dependencies": {
     "@fastify/compress": "^8.3.1",
@@ -122,6 +124,7 @@
     "@typescript-eslint/eslint-plugin": "^7.18.0",
     "@typescript-eslint/parser": "^7.18.0",
     "eslint": "^8.57.1",
+    "pngjs": "^5.0.0",
     "prettier": "^3.8.1",
     "supertest": "^7.2.2",
     "typescript": "^5.6.3"

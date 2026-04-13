@@ -37,11 +37,13 @@ export default function RootLayout({
         <SkeletonStyles />
         <Providers>
           <CortexRailProvider scope="licensing">
-            <TopBar />
-            <main id="main-content" className="cortex-content-offset">
-              {children}
-            </main>
-            <Footer />
+            <div className="cortex-content-offset">
+              <TopBar />
+              <main id="main-content">
+                {children}
+              </main>
+              <Footer />
+            </div>
             <CortexRail />
           </CortexRailProvider>
         </Providers>

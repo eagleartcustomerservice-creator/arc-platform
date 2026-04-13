@@ -6,7 +6,10 @@
     "node": ">=22.10.0 <23.0.0"
   },
   "workspaces": [
+    "packages/ptt-runtime-core",
+    "packages/ptt-operating-kernel",
     "shared",
+    "chroma-engine",
     "admin",
     "marketplace",
     "artist-portal",
@@ -26,10 +29,19 @@
     "arc-exchange",
     "arc-community",
     "arc-hub",
-    "eagle-merch"
+    "eagle-merch",
+    "chroma-artist-portal",
+    "docs",
+    "ef-control"
   ],
   "scripts": {
-    "dev": "concurrently -n market,artist,arc,admin,developer,chroma,chroma-pub,eagle,public,eagle-cust,eagle-pub,licensing -c blue,green,yellow,red,#06d6a0,magenta,cyan,white,gray,#f59e0b,#f77f00,#b17ce3 \"npm run dev:market\" \"npm run dev:artist\" \"npm run dev:arc\" \"npm run dev:admin\" \"npm run dev:developer\" \"npm run dev:chroma\" \"npm run dev:chroma-pub\" \"npm run dev:eagle\" \"npm run dev:public\" \"npm run dev:eagle-customer\" \"npm run dev:eagle-public\" \"npm run dev:licensing\"",
+    "dev": "concurrently -n market,artist,arc,admin,developer,chroma,chroma-pub,eagle,public,eagle-cust,eagle-pub,licensing,eagle-merch,community,hub,cortex,cortex-ai,cortex-lab,exchange,arc-exchange,docs,ef-control -c blue,green,yellow,red,#06d6a0,magenta,cyan,white,gray,#f59e0b,#f77f00,#b17ce3,#e63946,#8338ec,#06b6d4,#00b4d8,#48cae4,#90e0ef,#f4a261,#e76f51,#457b9d,#7c3aed \"npm run dev:market\" \"npm run dev:artist\" \"npm run dev:arc\" \"npm run dev:admin\" \"npm run dev:developer\" \"npm run dev:chroma\" \"npm run dev:chroma-pub\" \"npm run dev:eagle\" \"npm run dev:public\" \"npm run dev:eagle-customer\" \"npm run dev:eagle-public\" \"npm run dev:licensing\" \"npm run dev:eagle-merch\" \"npm run dev:community\" \"npm run dev:hub\" \"npm run dev:cortex\" \"npm run dev:cortex-ai\" \"npm run dev:cortex-lab\" \"npm run dev:exchange\" \"npm run dev:arc-exchange\" \"npm run dev:docs\" \"npm run dev:ef-control\"",
+    "dev:eagle-merch": "npm -w eagle-merch run dev",
+    "start:eagle-merch": "npm -w eagle-merch run start",
+    "dev:hub": "npm -w arc-hub run dev",
+    "start:hub": "npm -w arc-hub run start",
+    "dev:cma": "npm -w chroma-artist-portal run dev",
+    "start:cma": "npm -w chroma-artist-portal run start",
     "dev:admin": "npm -w admin run dev",
     "dev:market": "npm -w marketplace run dev",
     "dev:artist": "npm -w artist-portal run dev",
@@ -66,6 +78,10 @@
     "start:arc-exchange": "npm -w arc-exchange run start",
     "dev:community": "npm -w arc-community run dev",
     "start:community": "npm -w arc-community run start",
+    "dev:docs": "npm -w docs run dev",
+    "start:docs": "npm -w docs run start",
+    "dev:ef-control": "npm -w ef-control run dev",
+    "start:ef-control": "npm -w ef-control run start",
     "clean:generated": "node scripts/clean-generated-duplicates.mjs",
     "prebuild": "npm run clean:generated",
     "pretype-check": "npm run clean:generated",
@@ -90,6 +106,7 @@
     "concurrently": "^9.1.0",
     "fake-indexeddb": "^6.2.5",
     "jsdom": "^26.0.0",
+    "marked": "^4.3.0",
     "typescript": "^5.6.0",
     "vitest": "^4.0.18"
   },

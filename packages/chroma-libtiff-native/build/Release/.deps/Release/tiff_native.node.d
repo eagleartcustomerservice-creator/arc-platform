@@ -1,1 +1,0 @@
-cmd_Release/tiff_native.node := c++ -bundle -undefined dynamic_lookup -Wl,-search_paths_first -mmacosx-version-min=11.0 -arch arm64 -L./Release -stdlib=libc++  -o Release/tiff_native.node Release/obj.target/libtiff_native/src/addon.o Release/obj.target/libtiff_native/src/tiff_write.o Release/nothing.a -L/opt/homebrew/lib -L/usr/local/lib -ltiff

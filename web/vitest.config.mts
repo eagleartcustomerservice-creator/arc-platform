@@ -7,13 +7,14 @@ export default defineConfig({
   resolve: {
     alias: {
       '@arc/shared': resolve(__dirname, 'shared'),
+      '@': resolve(__dirname, 'cortex'),
     },
   },
   test: {
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./vitest.setup.mts'],
-    include: ['shared/**/*.test.{ts,tsx}', '**/tests/**/*.test.{ts,tsx}'],
+    include: ['shared/**/*.test.{ts,tsx}', '**/tests/**/*.test.{ts,tsx}', 'cortex/**/*.test.{ts,tsx}'],
     css: false,
     coverage: {
       provider: 'v8',

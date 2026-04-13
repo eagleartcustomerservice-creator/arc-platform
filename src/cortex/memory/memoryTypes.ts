@@ -25,6 +25,7 @@ export interface EventMemoryPayload {
   confidence?: number;
   risk_level?: number;
   agent_result?: string | null;
+  agent_data?: Record<string, unknown> | null;
   raw?: unknown;
 }
 

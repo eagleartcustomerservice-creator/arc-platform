@@ -1978,6 +1978,12 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   const reqHeaders: Record<string, string> = {
     'Accept': 'application/json',
     'X-Request-Id': requestId,
+    // Node.js 22.10.x (undici) has a TransformStream teardown bug that fires
+    // after a compressed response body is fully consumed.  Disabling
+    // content-encoding negotiation for Node-side fetches avoids the faulty
+    // decompression path entirely.  Browsers override this header themselves
+    // so client-side calls are unaffected.
+    'Accept-Encoding': 'identity',
     ...headers,
   };
 
@@ -3795,6 +3801,16 @@ export const api = {
         if (isAuthOrNetworkError(error)) {
           return demoTopology;
         }
+        throw error;
+      }
+    },
+
+    getPrinterStatus: async (): Promise<{ printers: Record<string, unknown>[] }> => {
+      if (!_accessToken) return { printers: [] };
+      try {
+        return await request<{ printers: Record<string, unknown>[] }>('/eagle/config/printers/status');
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return { printers: [] };
         throw error;
       }
     },
@@ -7155,22 +7171,90 @@ export const api = {
       if (opts?.limit !== undefined) qs.set('limit', String(opts.limit));
       if (opts?.offset !== undefined) qs.set('offset', String(opts.offset));
       const q = qs.toString();
-      return request(`/v1/chroma-artist/documents${q ? `?${q}` : ''}`);
+      return request(`/chroma-artist/documents${q ? `?${q}` : ''}`);
     },
     getDocument: (docId: string) =>
-      request(`/v1/chroma-artist/documents/${encodeURIComponent(docId)}`),
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}`),
     createDocument: (body: { title?: string; canvas_width_px?: number; canvas_height_px?: number; canvas_dpi?: number }) =>
-      request('/v1/chroma-artist/documents', { method: 'POST', body }),
+      request('/chroma-artist/documents', { method: 'POST', body }),
     updateDocument: (docId: string, body: { title?: string; description?: string; status?: string }) =>
-      request(`/v1/chroma-artist/documents/${encodeURIComponent(docId)}`, { method: 'PATCH', body }),
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}`, { method: 'PATCH', body }),
     listVersions: (docId: string) =>
-      request(`/v1/chroma-artist/documents/${encodeURIComponent(docId)}/versions`),
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}/versions`),
     createVersion: (docId: string, body: { doc_json: any; snapshot_label?: string }) =>
-      request(`/v1/chroma-artist/documents/${encodeURIComponent(docId)}/versions`, { method: 'POST', body }),
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}/versions`, { method: 'POST', body }),
     createExport: (body: { doc_id: string; version_id: string; canvas_id: string }) =>
-      request('/v1/chroma-artist/exports', { method: 'POST', body }),
+      request('/chroma-artist/exports', { method: 'POST', body }),
     getExport: (exportId: string) =>
-      request(`/v1/chroma-artist/exports/${encodeURIComponent(exportId)}`),
+      request(`/chroma-artist/exports/${encodeURIComponent(exportId)}`),
+
+    listLayers: (docId: string) =>
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}/layers`),
+
+    upsertLayer: (docId: string, body: {
+      layer_id: string; name?: string; opacity?: number;
+      blend_mode?: string; visible?: number; sort_order?: number;
+    }) =>
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}/layers`, { method: 'POST', body }),
+
+    patchLayer: (docId: string, layerId: string, body: {
+      name?: string; opacity?: number; blend_mode?: string;
+      visible?: number; sort_order?: number;
+    }) =>
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}/layers/${encodeURIComponent(layerId)}`, { method: 'PATCH', body }),
+
+    deleteLayer: (docId: string, layerId: string) =>
+      request(`/chroma-artist/documents/${encodeURIComponent(docId)}/layers/${encodeURIComponent(layerId)}`, { method: 'DELETE' }),
+
+    putLayerPixels: async (docId: string, layerId: string, pixels: Uint8Array): Promise<void> => {
+      const url = `${_baseUrl}${_apiPrefix}/chroma-artist/documents/${encodeURIComponent(docId)}/layers/${encodeURIComponent(layerId)}/pixels`;
+      const headers: Record<string, string> = { 'Content-Type': 'application/octet-stream' };
+      if (_sessionMode) {
+        const csrf = getCsrfTokenFromCookie();
+        if (csrf) headers['X-CSRF-Token'] = csrf;
+      } else if (_accessToken) {
+        headers.Authorization = `Bearer ${_accessToken}`;
+      }
+      const resp = await fetch(url, {
+        method: 'PUT',
+        headers,
+        body: pixels.buffer as ArrayBuffer,
+        ...(_sessionMode ? { credentials: 'include' as RequestCredentials } : {}),
+      });
+      if (!resp.ok) throw new Error(`putLayerPixels failed: ${resp.status}`);
+    },
+
+    getLayerPixels: async (docId: string, layerId: string): Promise<Uint8Array | null> => {
+      const url = `${_baseUrl}${_apiPrefix}/chroma-artist/documents/${encodeURIComponent(docId)}/layers/${encodeURIComponent(layerId)}/pixels`;
+      const headers: Record<string, string> = {};
+      if (_sessionMode) {
+        const csrf = getCsrfTokenFromCookie();
+        if (csrf) headers['X-CSRF-Token'] = csrf;
+      } else if (_accessToken) {
+        headers.Authorization = `Bearer ${_accessToken}`;
+      }
+      const resp = await fetch(url, {
+        headers,
+        ...(_sessionMode ? { credentials: 'include' as RequestCredentials } : {}),
+      });
+      if (resp.status === 404) return null;
+      if (!resp.ok) throw new Error(`getLayerPixels failed: ${resp.status}`);
+      return new Uint8Array(await resp.arrayBuffer());
+    },
+
+    getTextureAssets: (category?: string) => {
+      const qs = category ? `?category=${encodeURIComponent(category)}` : '';
+      return request(`/chroma-artist/assets/textures${qs}`);
+    },
+
+    getPaletteGroups: () =>
+      request('/chroma-artist/palette-groups'),
+
+    addPaletteGroup: (name: string) =>
+      request('/chroma-artist/palette-groups', { method: 'POST', body: { name } }),
+
+    removePaletteSwatch: (groupId: string, swatchId: string) =>
+      request(`/chroma-artist/palette-groups/${encodeURIComponent(groupId)}/swatches/${encodeURIComponent(swatchId)}`, { method: 'DELETE' }),
   },
 
   // --- Cortex Control Dashboard ---
@@ -7271,6 +7355,15 @@ export const api = {
       return request('/cortex/chat', {
         method: 'POST',
         body: { text, session_id: sessionId, scope },
+        unwrapData: false,
+      });
+    },
+
+    /** Execute a previously confirmed pending action */
+    confirmAction: async (text: string, sessionId?: string, pendingAction?: unknown): Promise<any> => {
+      return request('/cortex/chat', {
+        method: 'POST',
+        body: { text, session_id: sessionId, confirmed: true, pendingAction },
         unwrapData: false,
       });
     },
@@ -7403,8 +7496,8 @@ export const api = {
       return request('/cortex/diagnose', { method: 'POST', body: { printer_id, nozzle_health, profile_mismatch }, unwrapData: false });
     },
     /** Fleet-wide risk status */
-    fleetStatus: async (): Promise<any> => {
-      return request('/cortex/fleet-status', { unwrapData: false });
+    printerFleet: async (): Promise<any> => {
+      return request('/cortex/printer-fleet', { unwrapData: false });
     },
     /** Risk assessment for a printer */
     riskAssessment: async (printer_id: string, nozzle_health?: number, profile_mismatch?: number): Promise<any> => {
@@ -7612,6 +7705,178 @@ export const api = {
     /** Get fractional stats */
     getFractionalStats: async (): Promise<any> => {
       return request('/ops/fractional-stats', { unwrapData: false });
+    },
+  },
+
+  // --- Eagle: Sublimation Jobs & Materials ---
+  eagleSublimation: {
+    listMaterials: async (): Promise<any> => {
+      if (!_accessToken) return { materials: [] };
+      try {
+        return await request('/eagle/sublimation/materials', { unwrapData: false });
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return { materials: [] };
+        throw error;
+      }
+    },
+
+    createJob: async (payload: Record<string, any>): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request('/eagle/sublimation/jobs', { method: 'POST', body: payload, unwrapData: false });
+    },
+
+    listTemplates: async (): Promise<any> => {
+      if (!_accessToken) return { templates: [] };
+      try {
+        return await request('/eagle/sublimation/templates', { unwrapData: false });
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return { templates: [] };
+        throw error;
+      }
+    },
+
+    getTemplate: async (templateId: string): Promise<any> => {
+      if (!_accessToken) return null;
+      try {
+        return await request(`/eagle/sublimation/templates/${encodeURIComponent(templateId)}`, { unwrapData: false });
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return null;
+        throw error;
+      }
+    },
+  },
+
+  // --- Eagle: Sublimation Calibration ---
+  eagleCalibration: {
+    listSessions: async (): Promise<any> => {
+      if (!_accessToken) return { sessions: [] };
+      try {
+        return await request('/eagle/sublimation/calibration/sessions', { unwrapData: false });
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return { sessions: [] };
+        throw error;
+      }
+    },
+
+    createSession: async (materialId: string, gridSize: number): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request('/eagle/sublimation/calibration/sessions', {
+        method: 'POST',
+        body: { material_id: materialId, grid_size: gridSize },
+        unwrapData: false,
+      });
+    },
+
+    generateChart: async (sessionId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/sublimation/calibration/sessions/${encodeURIComponent(sessionId)}/chart`, {
+        method: 'POST',
+        unwrapData: false,
+      });
+    },
+
+    markPrinted: async (sessionId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/sublimation/calibration/sessions/${encodeURIComponent(sessionId)}/printed`, {
+        method: 'POST',
+        unwrapData: false,
+      });
+    },
+
+    importMeasurements: async (sessionId: string, file: File): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(
+        `${_baseUrl}${_apiPrefix}/eagle/sublimation/calibration/sessions/${encodeURIComponent(sessionId)}/import`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${_accessToken}`,
+            'X-Request-ID': crypto.randomUUID(),
+          },
+          body: formData,
+        },
+      );
+      return res.json();
+    },
+
+    analyze: async (sessionId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/sublimation/calibration/sessions/${encodeURIComponent(sessionId)}/analyze`, {
+        method: 'POST',
+        unwrapData: false,
+      });
+    },
+
+    applyCorrection: async (sessionId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/sublimation/calibration/sessions/${encodeURIComponent(sessionId)}/apply`, {
+        method: 'POST',
+        unwrapData: false,
+      });
+    },
+  },
+
+  // --- Eagle: Production Queue ---
+  eagleProduction: {
+    listJobs: async (params?: { technology?: string[]; search?: string }): Promise<any> => {
+      if (!_accessToken) return { jobs: [] };
+      try {
+        const qs = new URLSearchParams();
+        if (params?.technology?.length) {
+          params.technology.forEach((t) => qs.append('technology', t));
+        }
+        if (params?.search) qs.set('search', params.search);
+        const q = qs.toString();
+        return await request(`/eagle/production/jobs${q ? `?${q}` : ''}`, { unwrapData: false });
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return { jobs: [] };
+        throw error;
+      }
+    },
+
+    getJob: async (jobId: string): Promise<any> => {
+      if (!_accessToken) return null;
+      try {
+        return await request(`/eagle/production/jobs/${encodeURIComponent(jobId)}`, { unwrapData: false });
+      } catch (error) {
+        if (isAuthOrNetworkError(error)) return null;
+        throw error;
+      }
+    },
+
+    advanceJob: async (jobId: string, toState: string, reason?: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/production/jobs/${encodeURIComponent(jobId)}/advance`, {
+        method: 'POST',
+        body: { to_state: toState, ...(reason ? { reason } : {}) },
+        unwrapData: false,
+      });
+    },
+
+    retryJob: async (jobId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/production/jobs/${encodeURIComponent(jobId)}/retry`, {
+        method: 'POST',
+        unwrapData: false,
+      });
+    },
+
+    cancelJob: async (jobId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/production/jobs/${encodeURIComponent(jobId)}/cancel`, {
+        method: 'POST',
+        unwrapData: false,
+      });
+    },
+
+    reprintJob: async (jobId: string): Promise<any> => {
+      if (!_accessToken) return { ok: false, error: 'Not authenticated' };
+      return request(`/eagle/production/jobs/${encodeURIComponent(jobId)}/reprint`, {
+        method: 'POST',
+        unwrapData: false,
+      });
     },
   },
 };

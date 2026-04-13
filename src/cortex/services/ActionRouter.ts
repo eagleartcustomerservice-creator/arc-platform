@@ -273,13 +273,13 @@ export class ActionRouter {
             { stepId: 'step_efos_case', actionId: 'efos.build_case_file', description: 'Build forensic case file.', riskTier: 0, input: { printer_id: intent.entities.printer_id ?? '', incident_id: intent.entities.incident_id ?? null } },
           ],
         };
-      case 'fleet_status':
+      case 'printer_fleet':
         return {
           summary: 'Report fleet-wide printer risk status.',
           riskTier: 0,
           requiresConfirmation: false,
           steps: [
-            { stepId: 'step_efos_fleet', actionId: 'efos.fleet_status', description: 'Get fleet risk overview.', riskTier: 0, input: {} },
+            { stepId: 'step_efos_fleet', actionId: 'efos.printer_fleet', description: 'Get fleet risk overview.', riskTier: 0, input: {} },
           ],
         };
       case 'predict_eta':

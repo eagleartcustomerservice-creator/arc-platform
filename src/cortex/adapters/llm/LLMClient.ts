@@ -10,8 +10,10 @@ import { openaiCircuitBreaker } from '../../../utils/circuitBreaker.js';
 // ── Types ──
 
 export interface ChatMessage {
-  role: 'system' | 'user' | 'assistant';
+  role: 'system' | 'user' | 'assistant' | 'tool';
   content: string;
+  tool_call_id?: string;    // required when role === 'tool'
+  tool_calls?: ToolCall[];  // present on assistant messages requesting tool calls
 }
 
 export interface LLMResponse {
@@ -29,6 +31,25 @@ export interface LLMClientConfig {
   temperature?: number;
   systemPrompt?: string;
   enabled?: boolean;
+}
+
+export interface ToolDefinition {
+  type: 'function';
+  function: {
+    name: string;
+    description: string;
+    parameters: Record<string, unknown>;
+  };
+}
+
+export interface ToolCall {
+  id: string;
+  type: 'function';
+  function: { name: string; arguments: string };
+}
+
+export interface LLMToolResponse extends LLMResponse {
+  tool_calls?: ToolCall[];
 }
 
 interface LLMLogger {
@@ -87,7 +108,7 @@ export class LLMClient {
   private readonly baseUrl: string;
   private readonly maxTokens: number;
   private readonly temperature: number;
-  private readonly systemPrompt: string;
+  private readonly _systemPrompt: string;
   private readonly enabled: boolean;
   private readonly logger: LLMLogger;
   private readonly db: Database | null;
@@ -100,12 +121,13 @@ export class LLMClient {
     this.baseUrl = config?.baseUrl ?? process.env.CORTEX_LLM_BASE_URL ?? 'https://api.openai.com/v1';
     this.maxTokens = config?.maxTokens ?? 1024;
     this.temperature = config?.temperature ?? 0.7;
-    this.systemPrompt = config?.systemPrompt ?? DEFAULT_SYSTEM_PROMPT;
+    this._systemPrompt = config?.systemPrompt ?? DEFAULT_SYSTEM_PROMPT;
     this.enabled = config?.enabled ?? (process.env.ENABLE_CORTEX_LLM === 'true');
   }
 
   get isEnabled(): boolean {
-    return this.enabled && !!this.apiKey;
+    const isLocal = this.baseUrl.startsWith('http://localhost') || this.baseUrl.startsWith('http://127.');
+    return this.enabled && (!!this.apiKey || isLocal);
   }
 
   /**
@@ -137,7 +159,7 @@ export class LLMClient {
     // Prepend system message if not already present
     const fullMessages = messages[0]?.role === 'system'
       ? messages
-      : [{ role: 'system' as const, content: this.systemPrompt }, ...messages];
+      : [{ role: 'system' as const, content: this._systemPrompt }, ...messages];
 
     try {
       const cb = openaiCircuitBreaker(this.logger);
@@ -146,7 +168,7 @@ export class LLMClient {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${this.apiKey}`,
+            ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
           },
           body: JSON.stringify({
             model: this.model,
@@ -229,7 +251,7 @@ export class LLMClient {
     if (context) {
       messages.push({
         role: 'system',
-        content: `${this.systemPrompt}\n\nRelevant context:\n${context}`,
+        content: `${this._systemPrompt}\n\nRelevant context:\n${context}`,
       });
     }
 
@@ -267,14 +289,14 @@ export class LLMClient {
 
     const fullMessages = messages[0]?.role === 'system'
       ? messages
-      : [{ role: 'system' as const, content: this.systemPrompt }, ...messages];
+      : [{ role: 'system' as const, content: this._systemPrompt }, ...messages];
 
     try {
       const response = await fetch(`${this.baseUrl}/chat/completions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.apiKey}`,
+          ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
         },
         body: JSON.stringify({
           model: this.model,
@@ -358,6 +380,132 @@ export class LLMClient {
       const fb = this.fallbackResponse(messages);
       yield fb.content;
       return fb;
+    }
+  }
+
+  get systemPrompt(): string {
+    return this._systemPrompt;
+  }
+
+  /**
+   * Chat completion with OpenAI function calling support.
+   * Returns tool_calls when finish_reason is 'tool_calls', content otherwise.
+   */
+  async chatWithTools(
+    messages: ChatMessage[],
+    tools: ToolDefinition[],
+    opts?: { temperature?: number; maxTokens?: number },
+  ): Promise<LLMToolResponse> {
+    if (!this.isEnabled) {
+      return { ...this.fallbackResponse(messages) };
+    }
+
+    if (this.db) {
+      try {
+        const { checkBudget } = await import('../../../services/aiCostControl.js');
+        const budget = checkBudget(this.db, 'system:cortex');
+        if (!budget.allowed) {
+          this.logger.warn({}, 'Cortex LLM budget exhausted — using fallback');
+          return { ...this.fallbackResponse(messages) };
+        }
+      } catch { /* non-blocking */ }
+    }
+
+    const fullMessages = messages[0]?.role === 'system'
+      ? messages
+      : [{ role: 'system' as const, content: this._systemPrompt }, ...messages];
+
+    try {
+      const cb = openaiCircuitBreaker(this.logger);
+      const response = await cb.exec(() =>
+        fetch(`${this.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
+          },
+          body: JSON.stringify({
+            model: this.model,
+            messages: fullMessages.map((m) => ({
+              role: m.role,
+              content: m.content,
+              ...(m.tool_call_id ? { tool_call_id: m.tool_call_id } : {}),
+              ...(m.tool_calls ? { tool_calls: m.tool_calls } : {}),
+            })),
+            max_tokens: opts?.maxTokens ?? this.maxTokens,
+            temperature: opts?.temperature ?? this.temperature,
+            tools,
+            tool_choice: 'auto',
+          }),
+          signal: AbortSignal.timeout(30_000),
+        }),
+      );
+
+      if (!response.ok) {
+        const errText = await response.text().catch(() => 'unknown');
+        this.logger.warn({ status: response.status }, `LLM API error: ${errText}`);
+        return { ...this.fallbackResponse(messages) };
+      }
+
+      const data = (await response.json()) as {
+        choices: Array<{
+          message: { content: string; tool_calls?: ToolCall[] };
+          finish_reason: string;
+        }>;
+        model: string;
+        usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
+      };
+
+      const choice = data.choices?.[0];
+      if (!choice) {
+        return { ...this.fallbackResponse(messages) };
+      }
+
+      const tokens = {
+        prompt: data.usage?.prompt_tokens ?? 0,
+        completion: data.usage?.completion_tokens ?? 0,
+        total: data.usage?.total_tokens ?? 0,
+      };
+
+      if (this.db && tokens.total > 0) {
+        try {
+          const { recordUsage } = await import('../../../services/aiCostControl.js');
+          const costUsd = (tokens.prompt * 0.00000015) + (tokens.completion * 0.0000006);
+          recordUsage(this.db, {
+            personId: 'system:cortex',
+            service: 'chat',
+            model: this.model,
+            inputTokens: tokens.prompt,
+            outputTokens: tokens.completion,
+            costUsd,
+          });
+        } catch { /* non-blocking */ }
+      }
+
+      this.logger.info(
+        { model: data.model, tokens: tokens.total, finish_reason: choice.finish_reason },
+        'LLM chatWithTools completion',
+      );
+
+      if (choice.message.tool_calls?.length) {
+        return {
+          content: choice.message.content ?? '',
+          model: data.model,
+          tokens_used: tokens,
+          finish_reason: choice.finish_reason,
+          tool_calls: choice.message.tool_calls,
+        };
+      }
+
+      return {
+        content: choice.message.content ?? '',
+        model: data.model,
+        tokens_used: tokens,
+        finish_reason: choice.finish_reason,
+      };
+    } catch (err: unknown) {
+      this.logger.warn({ error: (err as Error).message }, 'LLM chatWithTools failed — fallback');
+      return { ...this.fallbackResponse(messages) };
     }
   }
 

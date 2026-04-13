@@ -691,6 +691,11 @@ export const CAPABILITIES = {
   // ── ARC Hub ──
   HUB_FEED_READ: 'cap:hub.feed.read',
   HUB_ATLAS_READ: 'cap:hub.atlas.read',
+
+  // ── Enterprise Fleet Dispatch ──
+  EF_DISPATCH_WRITE: 'cap:ef.dispatch.write',
+  EF_DISPATCH_READ: 'cap:ef.dispatch.read',
+  EF_SIDECAR_HEALTH: 'cap:ef.sidecar.health',
 } as const;
 
 export type Capability = (typeof CAPABILITIES)[keyof typeof CAPABILITIES];

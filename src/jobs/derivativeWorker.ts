@@ -1,5 +1,6 @@
 import { randomUUID, createHash } from 'crypto';
 import ObjectStorageService, { computeBufferHashes } from '../services/objectStorage.js';
+import { handleFleetDispatch } from './handlers/fleetDispatchHandler.js';
 import { AssetAnalyzer } from '../services/assetAnalyzer.js';
 import { DerivativeRenderer } from '../services/derivativeRenderer.js';
 import { DerivativeRenderingEngine } from '../services/derivativeRenderingEngine.js';
@@ -34,6 +35,7 @@ const BACKOFF_BASE: Record<string, number> = {
   'replan.v1': 30,
   'tile.v1': 120,
   'print.v1': 90,
+  'fleet.v1': 30,
 };
 
 /**
@@ -225,6 +227,9 @@ export class DerivativeWorker {
           break;
         case 'replan.v1':
           result = await this.processReplan(job);
+          break;
+        case 'fleet.v1':
+          result = await handleFleetDispatch(job, this.db, this.log);
           break;
         default:
           throw new Error(`Unknown job type: ${job.job_type}`);

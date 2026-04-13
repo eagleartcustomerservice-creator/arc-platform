@@ -20,6 +20,7 @@ export interface PolicyEvaluationInput {
   voiceConfirmed?: boolean;
   visualConfirmed?: boolean;
   uiConfirmed?: boolean;
+  regimeClass?: string;
 }
 
 export const CORTEX_RISK_LABELS: Record<CortexRiskTier, 'tier0' | 'tier1' | 'tier2'> = {

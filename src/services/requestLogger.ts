@@ -76,7 +76,7 @@ export class RequestLoggerService {
       clearInterval(this.flushTimer);
       this.flushTimer = null;
     }
-    this.flush();
+    try { this.flush(); } catch { /* already handled inside flush() */ }
   }
 
   /** Non-blocking: add entry to buffer. Flushes when buffer is full. */
@@ -117,7 +117,14 @@ export class RequestLoggerService {
       }
     });
 
-    insertMany(entries);
+    try {
+      insertMany(entries);
+    } catch (err: any) {
+      // Log DB errors but never crash the server — request logs are observability
+      // data and must not take down the process if the table is corrupt or full.
+      console.error('[RequestLogger] flush failed, dropping %d entries: %s', entries.length, err?.message);
+      return 0;
+    }
     return entries.length;
   }
 

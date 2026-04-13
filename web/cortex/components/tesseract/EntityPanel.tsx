@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect } from 'react';
+import { useRef, useState } from 'react';
 import { MODULE_NEURONS, MODULE_DOMAIN_COLORS, PORTAL_NODES } from '../../lib/tesseract/topologyConfig';
 import type { ModuleStatsData } from '../../hooks/useModuleStatsCortex';
 
@@ -110,6 +110,8 @@ interface EntityPanelProps {
   moduleStats: Record<string, ModuleStatsData>;
   portalHealth?: Record<string, 'online' | 'offline' | 'unknown'>;
   onClose: () => void;
+  onFocus?: () => void;
+  zIndex?: number;
 }
 
 function relativeTime(isoStr: string | null): string {
@@ -121,6 +123,14 @@ function relativeTime(isoStr: string | null): string {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
+// Module-level: inject fadeZoomIn keyframes once
+if (typeof document !== 'undefined' && !document.getElementById('cma-fade-zoom-in')) {
+  const s = document.createElement('style');
+  s.id = 'cma-fade-zoom-in';
+  s.textContent = `@keyframes fadeZoomIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }`;
+  document.head.appendChild(s);
+}
+
 export function EntityPanel({
   entityType,
   entityId,
@@ -130,6 +140,8 @@ export function EntityPanel({
   moduleStats,
   portalHealth,
   onClose,
+  onFocus,
+  zIndex,
 }: EntityPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -137,38 +149,55 @@ export function EntityPanel({
   const color = module ? MODULE_DOMAIN_COLORS[module.domain] : ([200, 200, 210] as [number, number, number]);
   const stats = moduleStats[entityId] ?? null;
 
-  // Close on outside click
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) onClose();
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [onClose]);
-
-  // Position clamping — always fully within viewport
   const isPortal = entityType === 'portal';
   const panelW = isPortal ? 320 : 260;
   const vw = containerRect.width;
   const vh = containerRect.height;
   const maxPanelH = Math.min(isPortal ? 380 : 340, vh - 16);
 
-  // Try right of anchor, then left, then clamp
-  let left = anchorX + 20;
-  if (left + panelW > vw - 8) left = anchorX - panelW - 20;
-  if (left < 8) left = 8;
-  if (left + panelW > vw - 8) left = vw - panelW - 8;
+  const initLeft = (() => {
+    let l = anchorX + 20;
+    if (l + panelW > vw - 8) l = anchorX - panelW - 20;
+    if (l < 8) l = 8;
+    if (l + panelW > vw - 8) l = vw - panelW - 8;
+    return l;
+  })();
+  const initTop = (() => {
+    let t = anchorY < maxPanelH / 2 + 8 ? anchorY + 20 : anchorY - maxPanelH / 2;
+    if (t < 8) t = 8;
+    if (t + maxPanelH > vh - 8) t = vh - maxPanelH - 8;
+    return t;
+  })();
 
-  // Try below anchor first if near top, otherwise center on anchor
-  let top: number;
-  if (anchorY < maxPanelH / 2 + 8) {
-    // Node is near top — position panel below the node
-    top = anchorY + 20;
-  } else {
-    top = anchorY - maxPanelH / 2;
-  }
-  if (top < 8) top = 8;
-  if (top + maxPanelH > vh - 8) top = vh - maxPanelH - 8;
+  const [pos, setPos] = useState({ x: initLeft, y: initTop });
+  const isDragging = useRef(false);
+  const dragOrigin = useRef({ mx: 0, my: 0, px: 0, py: 0 });
+
+  const onTitlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    // Don't capture if the click landed on an interactive element (e.g. close button)
+    if ((e.target as HTMLElement).closest('button, a')) return;
+    isDragging.current = true;
+    dragOrigin.current = { mx: e.clientX, my: e.clientY, px: pos.x, py: pos.y };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    onFocus?.();
+  };
+
+  const onTitlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging.current) return;
+    const nx = dragOrigin.current.px + e.clientX - dragOrigin.current.mx;
+    const ny = dragOrigin.current.py + e.clientY - dragOrigin.current.my;
+    // Use live viewport size so clamp stays correct after window resize
+    const liveW = window.innerWidth;
+    const liveH = window.innerHeight;
+    setPos({
+      x: Math.max(8, Math.min(liveW - panelW - 8, nx)),
+      y: Math.max(8, Math.min(liveH - 48, ny)), // keep titlebar reachable
+    });
+  };
+
+  const onTitlePointerUp = () => { isDragging.current = false; };
+  const onTitlePointerCancel = () => { isDragging.current = false; };
 
   const isActive = stats ? stats.requests > 0 : false;
   const colorStr = `rgb(${color[0]},${color[1]},${color[2]})`;
@@ -192,18 +221,20 @@ export function EntityPanel({
     return (
       <div
         ref={panelRef}
-        className="absolute z-50"
-        style={{ left, top, width: panelW, animation: 'fadeZoomIn 200ms ease-out' }}
+        className="fixed"
+        style={{ left: pos.x, top: pos.y, width: panelW, zIndex: zIndex ?? 50, animation: 'fadeZoomIn 200ms ease-out' }}
+        onPointerDown={() => onFocus?.()}
       >
-        <style>{`
-          @keyframes fadeZoomIn {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
-          }
-        `}</style>
         <div className="rounded-[10px] border border-cyan-400/25 bg-[rgba(12,12,12,0.97)] shadow-2xl overflow-hidden" style={{ maxHeight: maxPanelH, overflowY: 'auto' }}>
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-cyan-400/15">
+          <div
+            className="flex items-center justify-between px-4 py-3 border-b border-cyan-400/15"
+            style={{ cursor: 'grab' }}
+            onPointerDown={onTitlePointerDown}
+            onPointerMove={onTitlePointerMove}
+            onPointerUp={onTitlePointerUp}
+            onPointerCancel={onTitlePointerCancel}
+          >
             <div className="flex items-center gap-2">
               <div
                 className="w-2 h-2 rounded-full"
@@ -303,18 +334,20 @@ export function EntityPanel({
   return (
     <div
       ref={panelRef}
-      className="absolute z-50"
-      style={{ left, top, width: panelW, animation: 'fadeZoomIn 200ms ease-out' }}
+      className="fixed"
+      style={{ left: pos.x, top: pos.y, width: panelW, zIndex: zIndex ?? 50, animation: 'fadeZoomIn 200ms ease-out' }}
+      onPointerDown={() => onFocus?.()}
     >
-      <style>{`
-        @keyframes fadeZoomIn {
-          from { opacity: 0; transform: scale(0.95); }
-          to { opacity: 1; transform: scale(1); }
-        }
-      `}</style>
       <div className="rounded-[10px] border border-arc-gold-border/25 bg-[rgba(12,12,12,0.97)] shadow-2xl overflow-hidden" style={{ maxHeight: maxPanelH, overflowY: 'auto' }}>
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-arc-gold-border/15">
+        <div
+          className="flex items-center justify-between px-4 py-3 border-b border-arc-gold-border/15"
+          style={{ cursor: 'grab' }}
+          onPointerDown={onTitlePointerDown}
+          onPointerMove={onTitlePointerMove}
+          onPointerUp={onTitlePointerUp}
+          onPointerCancel={onTitlePointerCancel}
+        >
           <div className="flex items-center gap-2">
             <div
               className="w-2 h-2 rounded-full"

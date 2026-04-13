@@ -220,7 +220,7 @@ const _routes: RouteEntry[] = [
 
   // ── Cortex EFOS Provenance-Native Routes ──
   { method: 'POST', path: '/cortex/diagnose', auth: { type: 'cap', cap: CAPABILITIES.CORTEX_EFOS_WRITE } },
-  { method: 'GET', path: '/cortex/fleet-status', auth: { type: 'cap', cap: CAPABILITIES.CORTEX_EFOS_READ } },
+  { method: 'GET', path: '/cortex/printer-fleet', auth: { type: 'cap', cap: CAPABILITIES.CORTEX_EFOS_READ } },
   { method: 'POST', path: '/cortex/risk-assessment', auth: { type: 'cap', cap: CAPABILITIES.CORTEX_EFOS_READ } },
   { method: 'POST', path: '/cortex/case-file', auth: { type: 'cap', cap: CAPABILITIES.CORTEX_EFOS_WRITE } },
   { method: 'POST', path: '/cortex/poq/generate', auth: { type: 'cap', cap: CAPABILITIES.CORTEX_EFOS_WRITE } },
@@ -326,6 +326,19 @@ const _routes: RouteEntry[] = [
   { method: 'GET', path: '/cortex/memory/stats', auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
   { method: 'GET', path: '/cortex/knowledge/investigate/:entityId', auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
   { method: 'GET', path: '/cortex/subsystem/:slug/status', auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+
+  // ── cortex.runtime.routes (PTT runtime payload + checkpoints) ──
+  { method: 'GET',  path: '/api/runtime/payload',          auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+  { method: 'GET',  path: '/api/runtime/mode',             auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+  { method: 'GET',  path: '/api/runtime/routing',          auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+  { method: 'GET',  path: '/api/runtime/threshold',        auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+  { method: 'POST', path: '/api/runtime/rollback',         auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_WRITE } },
+  { method: 'GET',  path: '/api/checkpoints',              auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+  { method: 'POST', path: '/api/checkpoints',              auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_WRITE } },
+  { method: 'GET',  path: '/api/checkpoints/:id',          auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
+  { method: 'POST', path: '/api/checkpoints/:id/restore',  auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_WRITE } },
+  { method: 'POST', path: '/api/commands',                 auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_WRITE } },
+  { method: 'GET',  path: '/api/events',                   auth: { type: 'cap', cap: CAPABILITIES.OPS_ADMIN_READ } },
 
   // ═══════════════════════════════════════════════════════════════
   // OPS CAPTURE SESSIONS
@@ -1979,6 +1992,13 @@ const _routes: RouteEntry[] = [
   { method: 'GET', path: '/chroma-artist/documents/:docId/versions', auth: { type: 'cap', cap: CAPABILITIES.CMA_VERSIONS_READ } },
   { method: 'POST', path: '/chroma-artist/exports', auth: { type: 'cap', cap: CAPABILITIES.CMA_EXPORT_CREATE } },
   { method: 'GET', path: '/chroma-artist/exports/:exportId', auth: { type: 'cap', cap: CAPABILITIES.CMA_EXPORT_READ } },
+  // ── chroma-artist layer routes ────────────────────────────────────
+  { method: 'GET',    path: '/chroma-artist/documents/:docId/layers',                       auth: { type: 'cap', cap: CAPABILITIES.CMA_DOCUMENTS_READ } },
+  { method: 'POST',   path: '/chroma-artist/documents/:docId/layers',                       auth: { type: 'cap', cap: CAPABILITIES.CMA_DOCUMENTS_UPDATE } },
+  { method: 'PATCH',  path: '/chroma-artist/documents/:docId/layers/:layerId',              auth: { type: 'cap', cap: CAPABILITIES.CMA_DOCUMENTS_UPDATE } },
+  { method: 'DELETE', path: '/chroma-artist/documents/:docId/layers/:layerId',              auth: { type: 'cap', cap: CAPABILITIES.CMA_DOCUMENTS_UPDATE } },
+  { method: 'GET',    path: '/chroma-artist/documents/:docId/layers/:layerId/pixels',       auth: { type: 'cap', cap: CAPABILITIES.CMA_DOCUMENTS_READ } },
+  { method: 'PUT',    path: '/chroma-artist/documents/:docId/layers/:layerId/pixels',       auth: { type: 'cap', cap: CAPABILITIES.CMA_DOCUMENTS_UPDATE } },
 
   // ═══════════════════════════════════════════════════════════════
   // PRICING (src/routes/pricing.ts)
@@ -2231,8 +2251,9 @@ const _routes: RouteEntry[] = [
 
   // ── EAGLE / EFOS Config + Immutable Job Packages (eagleConfig.ts under /eagle/config) ──
   { method: 'GET', path: '/eagle/config/printers/status', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_JOBS_READ } },
+  { method: 'GET', path: '/eagle/config/printers/cups-queues', auth: { type: 'public' } },
   { method: 'GET', path: '/eagle/config/sites', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_JOBS_READ } },
-  { method: 'POST', path: '/eagle/config/sites/topology', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_PRESETS_ADMIN } },
+  { method: 'POST', path: '/eagle/config/sites/topology', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_JOBS_MANAGE } },
   { method: 'GET', path: '/eagle/config/sites/:site_id/topology', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_JOBS_READ } },
   { method: 'POST', path: '/eagle/config/pipeline/stages/start', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_AGENT } },
   { method: 'POST', path: '/eagle/config/pipeline/stages/complete', auth: { type: 'cap', cap: CAPABILITIES.EAGLE_PRINT_AGENT } },
@@ -2667,6 +2688,11 @@ const _routes: RouteEntry[] = [
   { method: 'GET', path: '/hub/feed', auth: { type: 'cap', cap: CAPABILITIES.HUB_FEED_READ } },
   { method: 'GET', path: '/hub/feed/stream', auth: { type: 'cap', cap: CAPABILITIES.HUB_FEED_READ } },
   { method: 'GET', path: '/hub/atlas', auth: { type: 'cap', cap: CAPABILITIES.HUB_ATLAS_READ } },
+
+  // ── Enterprise Fleet Dispatch ──
+  { method: 'POST', path: '/ef/dispatch',         auth: { type: 'cap', cap: CAPABILITIES.EF_DISPATCH_WRITE } },
+  { method: 'GET',  path: '/ef/dispatch/:job_id', auth: { type: 'cap', cap: CAPABILITIES.EF_DISPATCH_READ } },
+  { method: 'GET',  path: '/ef/sidecar/health',   auth: { type: 'cap', cap: CAPABILITIES.EF_SIDECAR_HEALTH } },
   { method: 'POST', path: '/hub/workspaces',                           auth: { type: 'cap', cap: CAPABILITIES.ADMIN_DASHBOARD_READ } },
   { method: 'GET',  path: '/hub/workspaces',                           auth: { type: 'cap', cap: CAPABILITIES.ADMIN_DASHBOARD_READ } },
   { method: 'GET',  path: '/hub/workspaces/:id',                      auth: { type: 'cap', cap: CAPABILITIES.ADMIN_DASHBOARD_READ } },

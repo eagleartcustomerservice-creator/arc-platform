@@ -14,6 +14,12 @@ interface FleetTabProps {
   onError: (msg: string) => void;
 }
 
+interface CupsQueue {
+  queue: string;
+  ready: boolean;
+  description: string;
+}
+
 export default function FleetTab({ topology, onTopologyChange, onError }: FleetTabProps) {
   const printers = topology?.printers ?? [];
   const queues = topology?.dispatch_queues ?? [];
@@ -31,9 +37,29 @@ export default function FleetTab({ topology, onTopologyChange, onError }: FleetT
     manufacturer: 'epson',
     adapter: 'cups',
     host: '',
-    media_source: 'roll_front',
+    media_source: 'device_sensed',
     calibration_max_age_hours: 72,
   });
+
+  // CUPS queue discovery
+  const [cupsQueues, setCupsQueues] = useState<CupsQueue[]>([]);
+  const [discovering, setDiscovering] = useState(false);
+
+  const handleDiscover = async () => {
+    setDiscovering(true);
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+      // cups-queues is a public endpoint (local OS probe, no auth needed)
+      const res = await fetch(`${baseUrl}/v1/eagle/config/printers/cups-queues`);
+      if (!res.ok) throw new Error('Discovery failed');
+      const json = await res.json();
+      setCupsQueues(json?.data?.queues ?? json?.queues ?? []);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'CUPS discovery failed');
+    } finally {
+      setDiscovering(false);
+    }
+  };
 
   // Printer class options filtered by lane
   const printerClassOptions = form.lane === 'AQ'
@@ -65,11 +91,14 @@ export default function FleetTab({ topology, onTopologyChange, onError }: FleetT
       };
       const existingPrinters = topology?.printers ?? [];
       await api.adminEagle.upsertSiteTopology({
-        site_id: topology?.site?.site_id,
+        site: {
+          site_id: topology?.site?.site_id ?? 'site_eagle_single_01',
+          site_name: topology?.site?.site_name ?? 'Eagle Main Production',
+        },
         printers: [...existingPrinters, newPrinter],
         dispatch_queues: topology?.dispatch_queues ?? [],
       });
-      setForm({ printer_id: '', lane: 'AQ', printer_class: 'AQ44', manufacturer: 'epson', adapter: 'cups', host: '', media_source: 'roll_front', calibration_max_age_hours: 72 });
+      setForm({ printer_id: '', lane: 'AQ', printer_class: 'AQ44', manufacturer: 'epson', adapter: 'cups', host: '', media_source: 'device_sensed', calibration_max_age_hours: 72 });
       setShowForm(false);
       onTopologyChange();
     } catch (err) {
@@ -83,8 +112,33 @@ export default function FleetTab({ topology, onTopologyChange, onError }: FleetT
     <div className="space-y-4">
       <InlineFormPanel title="Register Printer" open={showForm} onToggle={() => setShowForm(!showForm)}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <FormField label="Printer ID">
-            <input className={inputCls} value={form.printer_id} onChange={(e) => setForm({ ...form, printer_id: e.target.value })} placeholder="P_AQ64_02" />
+          <FormField label="Printer ID (CUPS queue name)">
+            {form.adapter === 'cups' && cupsQueues.length > 0 ? (
+              <select
+                className={inputCls}
+                value={form.printer_id}
+                onChange={(e) => setForm({ ...form, printer_id: e.target.value })}
+              >
+                <option value="">Select discovered queue...</option>
+                {cupsQueues.map((q) => (
+                  <option key={q.queue} value={q.queue}>
+                    {q.queue}{q.ready ? '' : ' (offline)'}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input className={inputCls} value={form.printer_id} onChange={(e) => setForm({ ...form, printer_id: e.target.value })} placeholder="EPSON_SC-P9570_Series" />
+            )}
+            {form.adapter === 'cups' && (
+              <button
+                type="button"
+                onClick={handleDiscover}
+                disabled={discovering}
+                className="mt-1 text-xs text-arc-info hover:underline disabled:opacity-50"
+              >
+                {discovering ? 'Discovering...' : cupsQueues.length > 0 ? `${cupsQueues.length} queue(s) found — re-scan` : 'Discover CUPS printers'}
+              </button>
+            )}
           </FormField>
           <FormField label="Manufacturer">
             <select className={inputCls} value={form.manufacturer} onChange={(e) => setForm({ ...form, manufacturer: e.target.value })}>
@@ -121,8 +175,8 @@ export default function FleetTab({ topology, onTopologyChange, onError }: FleetT
           </FormField>
           <FormField label="Media Source">
             <select className={inputCls} value={form.media_source} onChange={(e) => setForm({ ...form, media_source: e.target.value })}>
-              <option value="roll_front">Roll Front</option>
-              <option value="roll_rear">Roll Rear</option>
+              <option value="device_sensed">Device Sensed</option>
+              <option value="operator_confirmed">Operator Confirmed</option>
               <option value="sheet">Sheet</option>
             </select>
           </FormField>

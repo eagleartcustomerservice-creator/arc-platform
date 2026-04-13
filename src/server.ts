@@ -74,6 +74,14 @@ import qualityScoringRoutes from './routes/qualityScoring.js';
 import chromaIntakeRoutes from './routes/chromaIntake.js';
 import chromaMasterStudioRoutes from './routes/chromaMasterStudio.js';
 import chromaMasterArtistRoutes from './routes/chromaMasterArtist.js';
+import chromaMasterArtistLayerRoutes from './routes/chromaMasterArtistLayers.js';
+import { chromaMasterArtistAssetsRoutes } from './routes/chromaMasterArtistAssets.js';
+import { chromaMasterArtistBrushPresetRoutes } from './routes/chromaMasterArtistBrushPresets.js';
+import { chromaMasterArtistPaletteRoutes } from './routes/chromaMasterArtistPalettes.js';
+import { CmaAssetService } from './services/cmaAssetService.js';
+import { CmaBrushPresetService } from './services/cmaBrushPresetService.js';
+import { CmaPaletteService } from './services/cmaPaletteService.js';
+import { CmaDocumentService } from './services/cmaDocumentService.js';
 import segmentationRoutes from './routes/segmentation.js';
 import chromaDevelopRoutes from './routes/chromaDevelop.js';
 import chromaBookingRoutes from './routes/chromaBooking.js';
@@ -84,6 +92,7 @@ import cortexRoutes from './routes/cortex.js';
 import musicControlRoutes from './routes/musicControl.js';
 import cortexPlugin from './cortex/index.js';
 import hubCommunityRoutes from './routes/hubCommunity.js';
+import hubRoutes from './routes/hub.js';
 
 // Compliance export routes
 import complianceRoutes from './routes/compliance.js';
@@ -140,6 +149,9 @@ import adminDerivativeGovernanceRoutes from './routes/adminDerivativeGovernance.
 // Public Portal routes (unauthenticated + authenticated licensing hub)
 import portalPublicRoutes from './routes/portalPublic.js';
 import portalLicensingRoutes from './routes/portalLicensing.js';
+
+// Marketplace community overview (lightweight, no commerce dependency)
+import marketplaceCommunityRoutes from './routes/marketplaceCommunity.js';
 
 // ARC Trust Protocol (ATP) — external verification API + admin
 import atpRoutes, { atpAdminRoutes } from './routes/atp.js';
@@ -376,6 +388,12 @@ export async function buildServer() {
 
   const { ContractToRightsReducer } = await import('./services/contractToRightsReducer.js');
   app.decorate('contractToRightsReducer', new ContractToRightsReducer(db, app.log));
+
+  // CMA Asset + Document services (textures, ICC profiles, color profile patch)
+  app.decorate('cmaAssetService', new CmaAssetService(db));
+  app.decorate('cmaBrushPresetService', new CmaBrushPresetService(db));
+  app.decorate('cmaPaletteService', new CmaPaletteService(db));
+  app.decorate('cmaDocumentService', new CmaDocumentService(db, app.log));
 
   // Chroma Booking services (root-scoped for cross-plugin visibility)
   const { ChromaAvailabilityService } = await import('./services/chromaAvailability.js');
@@ -684,6 +702,9 @@ export async function buildServer() {
       await v1.register(cortexRoutes);
       await v1.register(cortexPlugin);
 
+      // Hub routes (atlas, feed, market intelligence, discover)
+      await v1.register(hubRoutes);
+
       // Hub Community (forum, workspaces, reputation)
       await v1.register(hubCommunityRoutes);
       await v1.register(fraudDetectionRoutes);
@@ -700,6 +721,10 @@ export async function buildServer() {
       await v1.register(chromaIntakeRoutes);
       await v1.register(chromaMasterStudioRoutes);
       await v1.register(chromaMasterArtistRoutes);
+      await v1.register(chromaMasterArtistLayerRoutes);
+      await v1.register(chromaMasterArtistAssetsRoutes);
+      await v1.register(chromaMasterArtistBrushPresetRoutes);
+      await v1.register(chromaMasterArtistPaletteRoutes);
       await v1.register((await import('./routes/cmsMerge.js')).default, { prefix: '/cms' });
       await v1.register(segmentationRoutes);
       await v1.register(chromaDevelopRoutes);
@@ -745,6 +770,12 @@ export async function buildServer() {
 
       // Portal Licensing Hub (authenticated routes)
       await v1.register(portalLicensingRoutes);
+
+      // Marketplace community overview (public, lightweight)
+      await v1.register(marketplaceCommunityRoutes);
+
+      // Enterprise Fleet dispatch
+      await v1.register((await import('./routes/enterpriseFleet.js')).default);
 
       // OpenAPI/Swagger documentation (GET /v1/docs, GET /v1/docs/json)
       await v1.register(swaggerRoute);
