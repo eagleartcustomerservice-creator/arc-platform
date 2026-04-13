@@ -14,7 +14,7 @@ function relativeDate(iso: string): string {
 }
 
 export function NotesContent() {
-  const { notes, digest, createNote, pinNote, deleteNote } = useNotes();
+  const { notes, digest, loading, error, createNote, pinNote, deleteNote } = useNotes();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -39,9 +39,13 @@ export function NotesContent() {
     const body = captureBody.trim();
     if (!body) return;
     const tags = captureTags.split(',').map((t) => t.trim()).filter(Boolean);
-    await createNote({ body, tags });
-    setCaptureBody('');
-    setCaptureTags('');
+    try {
+      await createNote({ body, tags });
+      setCaptureBody('');
+      setCaptureTags('');
+    } catch {
+      // leave captured content intact so user can retry
+    }
   };
 
   return (
@@ -117,9 +121,14 @@ export function NotesContent() {
 
       {/* Note grid */}
       <div className="flex-1 overflow-y-auto p-3 min-h-0">
-        {ordered.length === 0 && (
-          <p className="text-[11px] text-arc-text-3 text-center mt-8">No notes yet — capture something above.</p>
+        {error && (
+          <p className="text-[11px] text-red-400 text-center mt-2">{error}</p>
         )}
+        {loading ? (
+          <p className="text-[11px] text-arc-text-3 text-center mt-8">Loading notes…</p>
+        ) : ordered.length === 0 ? (
+          <p className="text-[11px] text-arc-text-3 text-center mt-8">No notes yet — capture something above.</p>
+        ) : null}
         <div className="grid grid-cols-2 gap-3">
           {ordered.map((note: Note) => (
             <div
