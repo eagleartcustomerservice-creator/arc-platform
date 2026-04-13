@@ -274,56 +274,58 @@ function MonthView({
         ))}
       </div>
 
-      {/* Calendar grid */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="grid grid-cols-7 border-l border-t border-white/[0.06]">
-          {cells.map((day, idx) => {
-            const iso    = isoDate(day);
-            const inMonth = day.getMonth() === month;
-            const todayCell = iso === todayIso;
-            const dayHolidays = allHolidays(iso);
-            const dayEvents   = eventsByDate.get(iso) ?? [];
+      {/* Calendar grid — flex rows so every week stretches to fill remaining height */}
+      <div className="flex-1 overflow-hidden flex flex-col border-t border-white/[0.06]">
+        {weeks.map((week, wi) => (
+          <div key={wi} className="flex flex-1 border-b border-white/[0.06] last:border-b-0">
+            {week.map((day, di) => {
+              const iso       = isoDate(day);
+              const inMonth   = day.getMonth() === month;
+              const todayCell = iso === todayIso;
+              const dayHolidays = allHolidays(iso);
+              const dayEvents   = eventsByDate.get(iso) ?? [];
 
-            return (
-              <div
-                key={idx}
-                onClick={() => onDayClick(day)}
-                className={`min-h-[72px] border-b border-r border-white/[0.06] p-1 cursor-pointer transition-colors
-                  ${inMonth ? 'hover:bg-white/[0.03]' : 'opacity-30'}
-                  ${todayCell ? 'bg-arc-gold-1/[0.06]' : ''}
-                `}
-              >
-                {/* Date number */}
-                <div className={`text-[10px] font-semibold leading-none mb-0.5 w-5 h-5 flex items-center justify-center rounded-full
-                  ${todayCell ? 'bg-arc-gold-1 text-black' : inMonth ? 'text-white/60' : 'text-white/25'}`}>
-                  {day.getDate()}
+              return (
+                <div
+                  key={di}
+                  onClick={() => onDayClick(day)}
+                  className={`flex-1 border-r border-white/[0.06] last:border-r-0 p-1.5 cursor-pointer transition-colors flex flex-col
+                    ${inMonth ? 'hover:bg-white/[0.03]' : 'opacity-30'}
+                    ${todayCell ? 'bg-arc-gold-1/[0.06]' : ''}
+                  `}
+                >
+                  {/* Date number */}
+                  <div className={`text-[11px] font-semibold leading-none mb-1 w-5 h-5 flex items-center justify-center rounded-full shrink-0
+                    ${todayCell ? 'bg-arc-gold-1 text-black' : inMonth ? 'text-white/60' : 'text-white/25'}`}>
+                    {day.getDate()}
+                  </div>
+
+                  {/* Holiday names */}
+                  {dayHolidays.slice(0, 2).map((h) => (
+                    <div key={h.name}
+                      className="text-[8px] leading-tight truncate rounded px-1 py-px mb-0.5 font-medium shrink-0"
+                      style={{ color: HOLIDAY_COLORS[h.type], background: `${HOLIDAY_COLORS[h.type]}20` }}>
+                      {h.short}
+                    </div>
+                  ))}
+
+                  {/* Event dots */}
+                  {dayEvents.length > 0 && (
+                    <div className="flex items-center gap-0.5 flex-wrap mt-auto pt-1">
+                      {dayEvents.slice(0, 3).map((ev) => (
+                        <div key={ev.id} className="w-1.5 h-1.5 rounded-full shrink-0"
+                          style={{ background: COLOR_MAP[ev.color]?.border ?? '#3b82f6' }} />
+                      ))}
+                      {dayEvents.length > 3 && (
+                        <span className="text-[7px] text-white/30 leading-none">+{dayEvents.length - 3}</span>
+                      )}
+                    </div>
+                  )}
                 </div>
-
-                {/* Holiday names */}
-                {dayHolidays.slice(0, 2).map((h) => (
-                  <div key={h.name}
-                    className="text-[7.5px] leading-tight truncate rounded px-0.5 mb-0.5 font-medium"
-                    style={{ color: HOLIDAY_COLORS[h.type], background: `${HOLIDAY_COLORS[h.type]}18` }}>
-                    {h.short}
-                  </div>
-                ))}
-
-                {/* Event dots */}
-                {dayEvents.length > 0 && (
-                  <div className="flex items-center gap-0.5 flex-wrap mt-0.5">
-                    {dayEvents.slice(0, 3).map((ev) => (
-                      <div key={ev.id} className="w-1.5 h-1.5 rounded-full shrink-0"
-                        style={{ background: COLOR_MAP[ev.color]?.border ?? '#3b82f6' }} />
-                    ))}
-                    {dayEvents.length > 3 && (
-                      <span className="text-[7px] text-white/30 leading-none">+{dayEvents.length - 3}</span>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
 
       {/* Holiday legend */}
