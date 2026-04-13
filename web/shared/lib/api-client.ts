@@ -7241,6 +7241,20 @@ export const api = {
       if (!resp.ok) throw new Error(`getLayerPixels failed: ${resp.status}`);
       return new Uint8Array(await resp.arrayBuffer());
     },
+
+    getTextureAssets: (category?: string) => {
+      const qs = category ? `?category=${encodeURIComponent(category)}` : '';
+      return request(`/chroma-artist/assets/textures${qs}`);
+    },
+
+    getPaletteGroups: () =>
+      request('/chroma-artist/palette-groups'),
+
+    addPaletteGroup: (name: string) =>
+      request('/chroma-artist/palette-groups', { method: 'POST', body: { name } }),
+
+    removePaletteSwatch: (groupId: string, swatchId: string) =>
+      request(`/chroma-artist/palette-groups/${encodeURIComponent(groupId)}/swatches/${encodeURIComponent(swatchId)}`, { method: 'DELETE' }),
   },
 
   // --- Cortex Control Dashboard ---
@@ -7341,6 +7355,15 @@ export const api = {
       return request('/cortex/chat', {
         method: 'POST',
         body: { text, session_id: sessionId, scope },
+        unwrapData: false,
+      });
+    },
+
+    /** Execute a previously confirmed pending action */
+    confirmAction: async (text: string, sessionId?: string, pendingAction?: unknown): Promise<any> => {
+      return request('/cortex/chat', {
+        method: 'POST',
+        body: { text, session_id: sessionId, confirmed: true, pendingAction },
         unwrapData: false,
       });
     },

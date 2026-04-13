@@ -2,9 +2,13 @@
 
 import type { ChatMessage } from '../hooks/useCortexChat';
 import { ToolCard } from './cards/ToolCard';
+import { ActionConfirmBubble } from './ActionConfirmBubble';
+import type { PendingAction } from './ActionConfirmBubble';
 
 interface MessageBubbleProps {
   message: ChatMessage;
+  onConfirmAction?: (pendingAction: PendingAction) => void;
+  onCancelAction?: () => void;
 }
 
 /** Lightweight markdown renderer — handles code blocks, bold, italic, lists */
@@ -75,7 +79,7 @@ function renderContent(text: string) {
   return parts;
 }
 
-export function MessageBubble({ message }: MessageBubbleProps) {
+export function MessageBubble({ message, onConfirmAction, onCancelAction }: MessageBubbleProps) {
   const isUser = message.role === 'user';
 
   return (
@@ -107,6 +111,15 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           <div className="mt-3">
             <ToolCard data={message.data} />
           </div>
+        )}
+
+        {/* Action confirm bubble */}
+        {message.data?.pendingAction && onConfirmAction && onCancelAction && (
+          <ActionConfirmBubble
+            pendingAction={message.data.pendingAction as PendingAction}
+            onConfirm={onConfirmAction}
+            onCancel={onCancelAction}
+          />
         )}
 
         {/* Actions */}

@@ -26,6 +26,8 @@ export function ChatView() {
     sessionId,
     sessions,
     sendMessage,
+    confirmAction,
+    cancelAction,
     loadSession,
     newChat,
     deleteSession,
@@ -158,7 +160,12 @@ export function ChatView() {
           )}
 
           {messages.map((msg) => (
-            <MessageBubble key={msg.id} message={msg} />
+            <MessageBubble
+              key={msg.id}
+              message={msg}
+              onConfirmAction={confirmAction}
+              onCancelAction={cancelAction}
+            />
           ))}
 
           {/* Streaming bubble */}
