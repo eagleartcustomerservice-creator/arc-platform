@@ -168,10 +168,15 @@ function buildActionSummary(tool: string, args: Record<string, unknown>): string
       return `Move thread ${args.thread_id} to trash`;
     case 'create_contact':
       return `Add contact: ${args.name}${args.email ? ` (${args.email})` : ''}`;
-    case 'create_note':
-      return `Save note: "${args.title ?? (args.body as string).slice(0, 40)}"${args.tags ? ` [${(args.tags as string[]).join(', ')}]` : ''}`;
-    case 'update_note':
-      return `Update note ${args.note_id}${args.body ? `: "${(args.body as string).slice(0, 40)}"` : ''}`;
+    case 'create_note': {
+      const body = typeof args.body === 'string' ? args.body.slice(0, 40) : '';
+      const tags = Array.isArray(args.tags) ? ` [${(args.tags as string[]).join(', ')}]` : '';
+      return `Save note: "${args.title ?? body}"${tags}`;
+    }
+    case 'update_note': {
+      const preview = typeof args.body === 'string' ? `: "${args.body.slice(0, 40)}"` : '';
+      return `Update note ${args.note_id}${preview}`;
+    }
     case 'pin_note':
       return `${args.pinned ? 'Pin' : 'Unpin'} note ${args.note_id}`;
     case 'delete_note':
