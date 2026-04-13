@@ -153,7 +153,7 @@ export function useCortexChat(): UseCortexChatResult {
     // Clear the pendingAction from the last assistant message
     setMessages((prev) => prev.map((m, i) =>
       i === prev.length - 1 && m.role === 'assistant'
-        ? { ...m, data: { ...m.data, pendingAction: undefined } }
+        ? { ...m, data: (({ pendingAction: _p, ...rest }) => rest)(m.data ?? {}) }
         : m,
     ));
 
@@ -184,6 +184,7 @@ export function useCortexChat(): UseCortexChatResult {
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, assistantMsg]);
+      await refreshSessions();
     } catch {
       const errMsg: ChatMessage = {
         id: `msg-${++msgCounter}`,
@@ -195,12 +196,12 @@ export function useCortexChat(): UseCortexChatResult {
     } finally {
       setIsStreaming(false);
     }
-  }, [sessionId]);
+  }, [sessionId, refreshSessions]);
 
   const cancelAction = useCallback(() => {
     setMessages((prev) => prev.map((m, i) =>
       i === prev.length - 1 && m.role === 'assistant'
-        ? { ...m, data: { ...m.data, pendingAction: undefined } }
+        ? { ...m, data: (({ pendingAction: _p, ...rest }) => rest)(m.data ?? {}) }
         : m,
     ));
   }, []);

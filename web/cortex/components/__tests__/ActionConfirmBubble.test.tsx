@@ -54,14 +54,16 @@ describe('ActionConfirmBubble', () => {
       summary: 'Send email to alice@example.com — Subject: "Hello"',
       tier: 'always_confirm' as const,
     };
-    render(
+    const { container } = render(
       <ActionConfirmBubble
         pendingAction={emailPending}
         onConfirm={vi.fn()}
         onCancel={vi.fn()}
       />
     );
-    expect(screen.getByText('Hi Alice!')).toBeTruthy();
+    const pre = container.querySelector('pre');
+    expect(pre).not.toBeNull();
+    expect(pre?.textContent).toBe('Hi Alice!');
   });
 
   it('does not show body preview for confirm tier', () => {
