@@ -96,6 +96,34 @@ const PERSONAL_CONTEXT_TOOLS: ToolDefinition[] = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'get_notes',
+      description: 'Get notes from the personal notes store. Use when the user asks about their notes, memos, or saved thoughts.',
+      parameters: {
+        type: 'object',
+        properties: {
+          tag: { type: 'string', description: 'Filter by tag (optional)' },
+          pinned_only: { type: 'boolean', description: 'Return only pinned notes (default: false)' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'search_notes',
+      description: 'Search notes by keyword. Use when the user asks to find a specific note or mentions a topic from their notes.',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Search term to look for in note titles and bodies' },
+        },
+        required: ['query'],
+      },
+    },
+  },
 ];
 
 // ─── Action Layer ─────────────────────────────────────────────────────────────
@@ -107,14 +135,15 @@ interface PendingAction {
   tier: 'confirm' | 'always_confirm';
 }
 
-const AUTO_EXECUTE_TOOLS = new Set(['mark_habit_done']);
+const AUTO_EXECUTE_TOOLS = new Set(['mark_habit_done', 'create_note']);
 
 const CONFIRM_TOOLS = new Set([
   'create_event', 'log_transaction', 'update_budget', 'create_block', 'create_contact',
+  'update_note', 'pin_note',
 ]);
 
 const ALWAYS_CONFIRM_TOOLS = new Set([
-  'delete_event', 'send_email', 'reply_email', 'trash_thread',
+  'delete_event', 'send_email', 'reply_email', 'trash_thread', 'delete_note',
 ]);
 
 function buildActionSummary(tool: string, args: Record<string, unknown>): string {
@@ -139,6 +168,14 @@ function buildActionSummary(tool: string, args: Record<string, unknown>): string
       return `Move thread ${args.thread_id} to trash`;
     case 'create_contact':
       return `Add contact: ${args.name}${args.email ? ` (${args.email})` : ''}`;
+    case 'create_note':
+      return `Save note: "${args.title ?? (args.body as string).slice(0, 40)}"${args.tags ? ` [${(args.tags as string[]).join(', ')}]` : ''}`;
+    case 'update_note':
+      return `Update note ${args.note_id}${args.body ? `: "${(args.body as string).slice(0, 40)}"` : ''}`;
+    case 'pin_note':
+      return `${args.pinned ? 'Pin' : 'Unpin'} note ${args.note_id}`;
+    case 'delete_note':
+      return `Delete note ${args.note_id}`;
     default:
       return `Execute ${tool}`;
   }
@@ -301,6 +338,69 @@ const PERSONAL_ACTION_TOOLS: ToolDefinition[] = [
           phone: { type: 'string', description: 'Phone number' },
         },
         required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'create_note',
+      description: 'Save a note, memo, or quick thought. Use when the user says "save this", "note that", "remember this", or wants to capture information.',
+      parameters: {
+        type: 'object',
+        properties: {
+          body: { type: 'string', description: 'Note content' },
+          title: { type: 'string', description: 'Optional title' },
+          tags: { type: 'array', items: { type: 'string' }, description: 'Optional tags' },
+          pinned: { type: 'boolean', description: 'Pin the note (default: false)' },
+        },
+        required: ['body'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'update_note',
+      description: 'Edit an existing note. First call get_notes or search_notes to find the note_id, then call this.',
+      parameters: {
+        type: 'object',
+        properties: {
+          note_id: { type: 'string', description: 'ID of the note to update' },
+          title: { type: 'string', description: 'New title' },
+          body: { type: 'string', description: 'New body content' },
+          tags: { type: 'array', items: { type: 'string' }, description: 'New tags (replaces existing)' },
+        },
+        required: ['note_id'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'pin_note',
+      description: 'Pin or unpin a note. First call get_notes or search_notes to find the note_id.',
+      parameters: {
+        type: 'object',
+        properties: {
+          note_id: { type: 'string', description: 'ID of the note to pin/unpin' },
+          pinned: { type: 'boolean', description: 'true to pin, false to unpin' },
+        },
+        required: ['note_id', 'pinned'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'delete_note',
+      description: 'Delete a note permanently. First call get_notes or search_notes to find the note_id.',
+      parameters: {
+        type: 'object',
+        properties: {
+          note_id: { type: 'string', description: 'ID of the note to delete' },
+        },
+        required: ['note_id'],
       },
     },
   },
