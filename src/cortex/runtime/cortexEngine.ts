@@ -267,16 +267,18 @@ export class CortexEngine {
     // Retrieve the latest recorded result from memory for the caller
     const recentEvents = this.memoryService.getRecentEvents(1);
     const latest = recentEvents[0];
-    const agentSummary = latest
-      ? String((latest.payload as Record<string, unknown>)?.agent_result ?? 'Request processed')
+    const latestPayload = latest?.payload as Record<string, unknown> | undefined;
+    const agentSummary = latestPayload
+      ? String(latestPayload.agent_result ?? 'Request processed')
       : 'Request processed';
+    const agentData = latestPayload?.agent_data as Record<string, unknown> | undefined;
 
     return {
       agent: 'cortex',
       success: true,
       actions: ['processed_user_request'],
       summary: agentSummary,
-      data: { trace: latest?.id },
+      data: { trace: latest?.id, ...agentData },
     };
   }
 
@@ -543,6 +545,7 @@ export class CortexEngine {
         confidence: intent.confidence,
         risk_level: risk.overall_risk,
         agent_result: agentResult?.summary ?? null,
+        agent_data: agentResult?.data ?? null,   // ADD THIS LINE
       }, 'cortex_engine');
 
       // 11. Record in DB-backed short-term memory
