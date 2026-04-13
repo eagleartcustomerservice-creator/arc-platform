@@ -223,6 +223,8 @@ export class CortexEngine {
     session_id?: string;
     force_autonomous?: boolean;
     conversation_history?: Array<{ role: string; content: string }>;
+    confirmed?: boolean;
+    pendingAction?: unknown;
   }): Promise<AgentResult> {
     const payload: Record<string, unknown> = {
       text,
@@ -230,6 +232,8 @@ export class CortexEngine {
       person_id: opts?.person_id,
       session_id: opts?.session_id,
       conversation_history: opts?.conversation_history,
+      ...(opts?.confirmed !== undefined ? { confirmed: opts.confirmed } : {}),
+      ...(opts?.pendingAction !== undefined ? { pendingAction: opts.pendingAction } : {}),
     };
 
     // Pre-classify to check if this is a complex multi-step request

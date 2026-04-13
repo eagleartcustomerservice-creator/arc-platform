@@ -343,6 +343,29 @@ export class ConversationAgent {
       const conversationHistory = intent.parameters?.conversation_history as Array<{ role: string; content: string }> | undefined;
       const contextFragments: string[] = [];
 
+      // ── Pre-check: executing a previously confirmed action ──
+      const confirmed = intent.parameters?.confirmed as boolean | undefined;
+      const pendingActionParam = intent.parameters?.pendingAction as PendingAction | undefined;
+
+      if (confirmed && pendingActionParam) {
+        try {
+          const result = await this.executeActionTool(pendingActionParam.tool, pendingActionParam.args);
+          return {
+            agent: 'conversation',
+            success: true,
+            actions: [`action_executed:${pendingActionParam.tool}`],
+            summary: result,
+          };
+        } catch (err) {
+          return {
+            agent: 'conversation',
+            success: false,
+            actions: ['action_failed'],
+            summary: `Action failed: ${(err as Error).message}`,
+          };
+        }
+      }
+
       // ── Phase 1: Context Assembly ──
 
       // 1. Knowledge graph context
@@ -502,6 +525,7 @@ export class ConversationAgent {
       // ── Phase 2: LLM Response Generation ──
 
       let summary: string = '';
+      let pendingAction: PendingAction | undefined;
 
       if (this.llm?.isEnabled && inputText.length > 0) {
         const contextBlock = contextFragments.length > 0
@@ -524,7 +548,8 @@ export class ConversationAgent {
           let toolRound = 0;
 
           while (toolRound < MAX_TOOL_ROUNDS) {
-            const llmResponse = await this.llm.chatWithTools(llmMessages, PERSONAL_CONTEXT_TOOLS);
+            const allTools = [...PERSONAL_CONTEXT_TOOLS, ...PERSONAL_ACTION_TOOLS];
+            const llmResponse = await this.llm.chatWithTools(llmMessages, allTools);
 
             if (!llmResponse.tool_calls?.length) {
               summary = llmResponse.content;
@@ -535,30 +560,48 @@ export class ConversationAgent {
               break;
             }
 
-            // Append assistant tool_calls message (required before tool results)
-            llmMessages.push({
-              role: 'assistant',
-              content: '',
-              tool_calls: llmResponse.tool_calls,
-            });
+            // Check for confirm-tier write tools first — intercept before executing
+            const confirmCall = llmResponse.tool_calls.find(
+              (tc) => CONFIRM_TOOLS.has(tc.function.name) || ALWAYS_CONFIRM_TOOLS.has(tc.function.name),
+            );
+            if (confirmCall) {
+              let parsedArgs: Record<string, unknown>;
+              try { parsedArgs = JSON.parse(confirmCall.function.arguments); } catch { parsedArgs = {}; }
+              const tier: 'confirm' | 'always_confirm' = ALWAYS_CONFIRM_TOOLS.has(confirmCall.function.name)
+                ? 'always_confirm'
+                : 'confirm';
+              pendingAction = {
+                tool: confirmCall.function.name,
+                args: parsedArgs,
+                summary: buildActionSummary(confirmCall.function.name, parsedArgs),
+                tier,
+              };
+              summary = "I've prepared that action for you. Does this look right?";
+              actions.push(`pending_action:${confirmCall.function.name}`);
+              break;
+            }
 
-            // Execute each tool and append results
+            // All remaining tool calls are read tools or auto-execute tools
+            llmMessages.push({ role: 'assistant', content: '', tool_calls: llmResponse.tool_calls });
             actions.push(`tool_round:${toolRound + 1}`);
+
             for (const tc of llmResponse.tool_calls) {
               let parsedArgs: Record<string, unknown>;
-              try {
-                parsedArgs = JSON.parse(tc.function.arguments);
-              } catch {
-                parsedArgs = {};
+              try { parsedArgs = JSON.parse(tc.function.arguments); } catch { parsedArgs = {}; }
+
+              let result: string;
+              if (AUTO_EXECUTE_TOOLS.has(tc.function.name)) {
+                result = await this.executeActionTool(tc.function.name, parsedArgs);
+                actions.push(`auto_executed:${tc.function.name}`);
+              } else {
+                result = await this.executePersonalTool(tc.function.name, parsedArgs);
               }
-              const result = await this.executePersonalTool(tc.function.name, parsedArgs);
               llmMessages.push({ role: 'tool', tool_call_id: tc.id, content: result });
             }
             toolRound++;
           }
 
           if (toolRound >= MAX_TOOL_ROUNDS) {
-            // Force final response without tools
             const finalResponse = await this.llm.chat(llmMessages);
             summary = finalResponse.content;
             actions.push('tool_limit_reached');
@@ -609,6 +652,7 @@ export class ConversationAgent {
           ...(entityId ? { entity_id: entityId } : {}),
           context_fragments: contextFragments.length,
           llm_used: actions.includes('llm_response'),
+          ...(pendingAction ? { pendingAction } : {}),
         },
       };
     } catch (err: unknown) {
