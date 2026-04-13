@@ -19,7 +19,7 @@ const TABS: { id: Tab; label: string; warn?: boolean }[] = [
   { id: 'storyboard', label: 'Storyboard' },
   { id: 'calendar',   label: 'Calendar'   },
   { id: 'routine',    label: 'Routine'    },
-  { id: 'notes' as const, label: 'Notes' },
+  { id: 'notes',        label: 'Notes'      },
   { id: 'finance',    label: 'Finance' },
   { id: 'contacts',   label: 'Contacts' },
   { id: 'email',      label: 'Email'    },
